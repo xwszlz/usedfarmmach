@@ -27,3 +27,12 @@
 *.webp  binary
 *.ico   binary
 *.mp4   binary
+
+# ── 脚本类必须 LF 入库（2026-11-29 新增）─────────────────────────
+# 本机 core.autocrlf=true 会把新增 .sh 转成 CRLF；CI（Linux）执行
+# `bash scripts/build-verify.sh` 时 shebang 变成 `#!/usr/bin/env bash\r`，
+# 直接报 bad interpreter，门禁形同虚设。
+# 只针对脚本与迁移 SQL 指定 LF，不影响上面提到的刻意 CRLF 文件。
+*.sh  text eol=lf
+*.mjs text eol=lf
+*.sql text eol=lf

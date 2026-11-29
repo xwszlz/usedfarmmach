@@ -44,7 +44,10 @@ next-env.d.ts
 # prisma
 prisma/dev.db
 prisma/dev.db-journal
-prisma/migrations/
+# 2026-11-29：migrations 必须入库。CI / ECS 镜像均从 git 内容构建，
+# 忽略该目录会导致 `prisma migrate deploy` 在 CI 与生产上「看不到基线」，
+# 空库报 relation 不存在、已有库报列重复。基线迁移是部署链路的组成部分。
+# （历史上的 2 个增量迁移早已被跟踪，本次一并被 0_init_baseline 取代。）
 
 # uploads
 /public/uploads/
@@ -67,7 +70,10 @@ temp-*
 .next-old*/
 
 # scripts that should not be in repo (temporary utilities + secrets)
-scripts/
+# 用 scripts/* 而非 scripts/：后者会连目录一起忽略，导致 ! 例外规则失效。
+scripts/*
+# 例外：CI 门禁脚本必须入库，否则 CI checkout 后无此文件、step 直接 No such file。
+!scripts/build-verify.sh
 /test-*.js
 
 # windows special files
