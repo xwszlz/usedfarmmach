@@ -77,7 +77,7 @@ export default async function PublishGuidePage({
           </div>
           <div className="flex gap-2">
             <span className="flex-shrink-0 rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">视频</span>
-            <span className="text-gray-600">上传运转视频可提升买家信任度，并纳入估值参考。建议MP4格式，15-120秒，包含：绕机全景、发动机启动、作业演示、仪表展示、铭牌特写。</span>
+            <span className="text-gray-600">上传运转视频可提升买家信任度，并纳入估值参考。建议MP4格式，不超过60秒（小程序端上传更稳），包含：绕机全景、发动机启动、作业演示、仪表展示、铭牌特写。</span>
           </div>
           <div className="flex gap-2">
             <span className="flex-shrink-0 rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">港口</span>
