@@ -98,6 +98,17 @@ is_sub_of() { local d="$1"; shift; local x; for x in "$@"; do [ "$d" = "$x" ] &&
 #      email-smtp.*.amazonaws.com。这是 SMTP 主机名清单，不是调用代码，
 #      却会让 resend / sendgrid / yandex / amazonaws 四个禁用项"同时命中"。
 #   c) Next.js 自身运行时（框架错误页、runtime main chunk、polyfills、webpack runtime）。
+# 仅按「路径」判定 vendored（供域名清点用；内容指纹判定见 is_vendored_hit）。
+is_vendored_path() {
+  case "$1" in
+    */node_modules/*) return 0 ;;
+    */server/pages/_error.js|*/server/pages/_app.js|*/server/pages/404.js|*/server/pages/500.js) return 0 ;;
+    */static/chunks/main-*|*/static/chunks/framework-*|*/static/chunks/polyfills-*|*/static/chunks/webpack-*) return 0 ;;
+  esac
+  return 1
+}
+
+# 仅按「内容指纹」判定 vendored 静态数据（node_modules 之外被打包进来的第三方数据表）。
 is_vendored_hit() {
   local f="$1"
   case "$f" in
@@ -118,7 +129,6 @@ is_vendored_hit() {
 RESIDUAL_ALLOW=(
   "er-api.com|api/cron/benchmark|CommonJS 双用采集引擎（.com Vercel Cron 专用，且要能被 node CLI 直接 require，故不能改成 TS 常量）；.cn 侧该路由入口已按 isComSite 直接 404，运行期零出网，仅字符串常量残留"
   "vercel.app|api-docs|接口文档页里的示例域名文案（纯文本，不发起任何请求）"
-  "neon.tech|seed-cn-base-data|该脚本本身就是「出境守卫」：它比对目标库主机名是否含 neon.tech 才决定中止，故必须保留该字面量；只做字符串比对，不发起请求"
 )
 
 is_allowed_residual() {
@@ -156,6 +166,19 @@ fi
 # ---------- 1. 禁用域名（黑名单，命中即阻断；vendored 静态数据单列） ----------
 echo ""
 echo "🔎  [1/5] 禁用域名扫描"
+
+# 断言：scripts/ 不得被 trace 进 .cn 产物。
+# 背景（2026-11-29 run 46280746608）：/api/agents/seller-scout 的 GET 用
+# process.cwd() 动态列举 scripts/ 下的文件，Next 无法静态分析 → 把整个 scripts/
+# 目录打进 .next/standalone，导致门禁**扫到自己的规则文本**（build-verify.sh 里的
+# 禁用域名清单、domain-baseline.txt、verify-mail-baseline.mjs 的 api.resend.com 正则），
+# 报出「resend.com / github.com 命中本站代码」这类假阳性。
+# next.config.js 已用 outputFileTracingExcludes 排除；此处独立复核，防止配置失效后
+# 又变成「靠 resend 间接暴露」。
+if [ -n "$(find "${BUILD_DIR}" -type d -name "scripts" -print -quit 2>/dev/null)" ]; then
+  fail_now "scripts/ 目录被 trace 进产物（应被 outputFileTracingExcludes 排除）："
+  find "${BUILD_DIR}" -type d -name "scripts" 2>/dev/null | head -5 | sed 's/^/         → /'
+fi
 
 # 扫描文件清单只取一次。⚠️ 不用 `find | xargs grep`：环境变量过大时 xargs 会
 # `environment is too large for exec` 直接失败，输出为空 → 被误判成「0 命中」，
@@ -219,8 +242,20 @@ done
 echo ""
 echo "🔎  [2/5] 外部域名清点（基线对比）"
 BASELINE_FILE="${BASELINE_FILE:-scripts/domain-baseline.txt}"
+
+# 只清点「本站代码」产物。vendored 文件（node_modules / Next 运行时）里的域名是
+# 依赖自带的文档链接与规范 URL（example.com、caniuse.com、bugs.webkit.org…），
+# 与数据出境无关。把它们算进基线有两个后果：基线里 90% 是噪音，且每次依赖升级
+# 都会「新增域名」→ 门禁长期红 → 最终被绕过。排除后基线只剩真正的本方域名。
+OWN_FILES=()
+for f in "${BUILD_FILES[@]}"; do
+  is_vendored_path "$f" || OWN_FILES+=("$f")
+done
+VENDORED_COUNT=$(( ${#BUILD_FILES[@]} - ${#OWN_FILES[@]} ))
+info "本方产物文件 ${#OWN_FILES[@]} 个（排除 vendored ${VENDORED_COUNT} 个）"
+
 CUR_DOMAINS=$(
-  for f in "${BUILD_FILES[@]}"; do
+  for f in "${OWN_FILES[@]}"; do
     grep -ahoE 'https?://[a-zA-Z0-9._-]+\.[a-zA-Z]{2,}' "$f" 2>/dev/null
   done | sed -E 's#^https?://##' | cut -d: -f1 | sort -u | grep -vE '^(localhost|127\.0\.0\.1)$'
 ) || true
@@ -254,7 +289,16 @@ else
 
   if [ -n "${NEW_DOMAINS//[$'\n']/}" ]; then
     fail_now "出现基线外的新外部域名（$(printf '%s' "$NEW_DOMAINS" | grep -c .) 个）"
-    printf '%s' "$NEW_DOMAINS" | head -20 | sed 's/^/         + /'
+    # 🔴 必须同时给出文件位置：只报域名等于让排查者去 2789 个文件里猜
+    #    （2026-11-29 run 46280746608 报了 `+ github.com` 却不知出处，白白多一轮）。
+    while IFS= read -r nd; do
+      [ -z "$nd" ] && continue
+      locs=""
+      for f in "${OWN_FILES[@]}"; do
+        grep -q -F "$nd" "$f" 2>/dev/null && locs="${locs}${f} "
+      done
+      echo "         + ${nd}  ← ${locs:-（未定位到文件，可能来自域名抽取的边界情况）}"
+    done <<< "$NEW_DOMAINS"
   else
     pass "外部域名未超出基线（当前 ${CUR_COUNT} 个，基线 ${#BASE_ARR[@]} 条）"
   fi
