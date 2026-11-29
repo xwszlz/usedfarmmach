@@ -168,6 +168,23 @@ echo "==> 拉起 app + scout 容器（迁移执行体；表结构尚未初始化
 echo "    scout 为 #1 卖方采集定时 sidecar（每日 07:10 北京时间跑爬虫->入库 cn-postgres）"
 docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d --force-recreate app scout
 
+# 🔴 必须紧跟 --force-recreate，且**与后续成败解耦**（2026-11-30 P0）：
+#   nginx 的 `upstream app { server app:3000; }` 只在进程启动 / reload 时
+#   解析一次并固化 IP。recreate app 换 IP 后，如果不在这一步立刻 reload，
+#   后面任何一步失败（数据库迁移最典型）都会让脚本在末尾的 nginx reload
+#   之前 exit ⇒ nginx 仍连旧 IP ⇒ 0.1 秒级全站 502。
+#   实测：run 46284489253 与 46286491140 连续两次迁移失败后，
+#   https://usedfarmmach.cn 返回 HTTP 502 / 0.11s（旧 IP 立即拒连）。
+#   判定口诀：0.1s 级 502 = upstream 立即拒连；330s 级 = 上游假死。
+#   这里只热加载、不 restart nginx；配置校验不过则保持旧进程运行。
+echo "==> 同步 nginx upstream（app 已换容器，先 reload 防止后续失败造成 502）"
+if docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T nginx nginx -t; then
+  docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T nginx nginx -s reload \
+    || echo "WARN: nginx reload 失败，请人工复核（不重启容器）" >&2
+else
+  echo "WARN: nginx -t 未通过，保持现有配置运行（绝不 restart nginx）" >&2
+fi
+
 echo "==> 执行数据库迁移（prisma migrate deploy）"
 DB_URL_CN="$(grep -E '^DATABASE_URL_CN=' "$ENV_FILE" | head -1 | cut -d= -f2-)"
 if [ -z "$DB_URL_CN" ]; then
@@ -187,25 +204,44 @@ run_migrate_deploy() {
     prisma migrate deploy --schema=/app/prisma/schema.prisma 2>&1
 }
 
-# 迁移失败时的现场提示。脚本在「拉起 app + scout」之后才跑迁移，
-# 一旦中途 exit，末尾的 nginx -t / reload 不会执行；而 --force-recreate
-# 已让 app 换容器（可能换 IP），nginx 进程内固化的是旧 upstream IP，
-# 有 0.1 秒级 502 的风险。这里给出可直接粘贴的热加载命令（不停容器）。
-migration_failed_hint() {
-  echo "WARN: 本次已 --force-recreate app/scout，但迁移失败使 nginx reload 未执行。" >&2
-  echo "      若 .cn 出现快速 502，请在 ECS 执行（热加载，不中断服务）：" >&2
-  echo "      docker compose -f $COMPOSE_FILE --env-file $ENV_FILE exec -T nginx nginx -s reload" >&2
+run_migrate_resolve_applied() {
+  docker exec -e DATABASE_URL="$DB_URL_CN" cn-app \
+    prisma migrate resolve --applied 0_init_baseline --schema=/app/prisma/schema.prisma 2>&1
 }
 
-# 判断「库里已有业务表、只是缺 _prisma_migrations 记录」。
-# migrate deploy 在既有库上重放 CREATE TABLE，Prisma **不一定**报 P3005
-# （P3005 主要是 migrate dev 的提示），更常见的是 PostgreSQL 的
-# `relation "..." already exists` / SQLSTATE 42P07。故两者都要匹配。
+run_migrate_resolve_rolledback() {
+  docker exec -e DATABASE_URL="$DB_URL_CN" cn-app \
+    prisma migrate resolve --rolled-back 0_init_baseline --schema=/app/prisma/schema.prisma 2>&1
+}
+
+# 迁移失败时的现场提示。app/scout 换容器后已在 recreate 处立刻 reload 过
+# nginx，故这里只是「万一仍 502」的人工复核命令（热加载，不中断服务）。
+migration_failed_hint() {
+  echo "WARN: 部署中止；nginx upstream 已在 app recreate 后热加载。" >&2
+  echo "      若 .cn 仍出现 0.1s 级快速 502，在 ECS 人工复核（勿 restart nginx）：" >&2
+  echo "      docker compose -f $COMPOSE_FILE --env-file $ENV_FILE exec -T nginx nginx -t && docker compose -f $COMPOSE_FILE --env-file $ENV_FILE exec -T nginx nginx -s reload" >&2
+}
+
+# 判断「目标库已是 baseline 描述的 schema，只需把迁移记录标记成 applied」。
+# 三种真实形态（B2 是 2026-11-29 run 46286491140 实测踩到的）：
+#   B1 有表、无 _prisma_migrations 记录 → 重放 CREATE TABLE 报
+#      `relation "..." already exists` / SQLSTATE 42P07
+#      （P3005 主要是 migrate dev 的提示，deploy 不一定报）
+#   B2 上一次 deploy 失败留下了 **failed 记录** → P3009
+#      "migrate found failed migrations in the target database,
+#       new migrations will not be applied" —— 此时 Prisma 一律拒绝继续
+#   B3 P3005 / schema is not empty
+# 语义依据：生产表由历史 db push 建立，与 0_init_baseline 快照一致，
+# 标记 applied 不丢数据、也不需要重跑 CREATE TABLE。Prisma 官方
+# Patching & hotfixing → Option 2 明确允许对 failed 记录直接
+# `migrate resolve --applied`。
+# ⚠️ 前提：migrations/ 目前只有 0_init_baseline 一条。将来新增增量迁移后，
+#    报 P3009 必须先确认失败的是哪一条，不能无条件标记 baseline。
 # 用 bash 原生匹配而非 echo|grep：pipefail 下 grep -q 提前退出会让管道
 # 整体非零，在 elif 条件位置可能误判。
-is_existing_db_error() {
+needs_baseline_resolve() {
   case "$1" in
-    *P3005*|*"schema is not empty"*|*"already exists"*|*42P07*) return 0 ;;
+    *P3009*|*"failed migrations"*|*P3005*|*"schema is not empty"*|*"already exists"*|*42P07*) return 0 ;;
   esac
   return 1
 }
@@ -237,21 +273,33 @@ else
 
   if [ $MIGRATE_RC -eq 0 ]; then
     echo "==> migrate deploy 成功"
-  elif is_existing_db_error "$MIGRATE_OUT"; then
-    # 场景 B：已有表但无迁移记录（本项首次切换）。基线快照即当前 schema，
-    # 标记为已应用即可；此后 deploy 只会应用基线之后的新增迁移。
-    echo "==> 判定为既有库缺迁移记录，执行 resolve --applied 0_init_baseline"
-    docker exec -e DATABASE_URL="$DB_URL_CN" cn-app \
-      prisma migrate resolve --applied 0_init_baseline --schema=/app/prisma/schema.prisma || {
-        echo "ERROR: 基线标记失败（migrate resolve），部署中止" >&2
-        migration_failed_hint
-        exit 1
-      }
+  elif needs_baseline_resolve "$MIGRATE_OUT"; then
+    echo "==> 判定为既有库 / failed 基线记录，执行 resolve --applied 0_init_baseline"
+    if RESOLVE_OUT="$(run_migrate_resolve_applied)"; then
+      echo "$RESOLVE_OUT"
+    else
+      # 版本兜底：Prisma 官方 Option 1 先 rolled-back 清状态，再 applied。
+      # 也可能是重跑时记录已是 applied（两步都报非零，但不影响结果）——
+      # 所以这里不直接 abort，统一交给下面的二次 migrate deploy 裁决。
+      echo "WARN: --applied 返回非零（版本差异或已是 applied），尝试 rolled-back → applied：" >&2
+      echo "$RESOLVE_OUT" >&2
+      if RB_OUT="$(run_migrate_resolve_rolledback)"; then
+        echo "$RB_OUT"
+      else
+        echo "$RB_OUT" >&2
+      fi
+      if RESOLVE_OUT="$(run_migrate_resolve_applied)"; then
+        echo "$RESOLVE_OUT"
+      else
+        echo "$RESOLVE_OUT" >&2
+        echo "WARN: resolve 均未成功，仍交给二次 migrate deploy 裁决" >&2
+      fi
+    fi
     if RETRY_OUT="$(run_migrate_deploy)"; then
       echo "$RETRY_OUT"
     else
       echo "$RETRY_OUT" >&2
-      echo "ERROR: 基线标记后 migrate deploy 仍失败，部署中止" >&2
+      echo "ERROR: resolve 后 migrate deploy 仍失败，部署中止" >&2
       migration_failed_hint
       exit 1
     fi
