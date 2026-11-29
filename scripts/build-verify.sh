@@ -289,15 +289,24 @@ else
 
   if [ -n "${NEW_DOMAINS//[$'\n']/}" ]; then
     fail_now "出现基线外的新外部域名（$(printf '%s' "$NEW_DOMAINS" | grep -c .) 个）"
-    # 🔴 必须同时给出文件位置：只报域名等于让排查者去 2789 个文件里猜
-    #    （2026-11-29 run 46280746608 报了 `+ github.com` 却不知出处，白白多一轮）。
+    # 🔴 必须同时给出文件位置与上下文：只报域名等于让排查者去 2700+ 个文件里猜
+    #    （2026-11-29 run 46280746608 报了 `+ github.com` 却不知出处，白花一轮）。
+    #    上下文用来一眼区分「依赖自带的文档链接」与「真正的数据通道」。
     while IFS= read -r nd; do
       [ -z "$nd" ] && continue
       locs=""
+      ctx=""
+      nd_esc="${nd//./\\.}"
       for f in "${OWN_FILES[@]}"; do
-        grep -q -F "$nd" "$f" 2>/dev/null && locs="${locs}${f} "
+        grep -q -F "$nd" "$f" 2>/dev/null || continue
+        locs="${locs}${f} "
+        # 每个域名只抓一处上下文，避免刷屏
+        if [ -z "$ctx" ]; then
+          ctx=$(grep -ohE ".{0,70}${nd_esc}.{0,70}" "$f" 2>/dev/null | head -1 | tr -d '\r')
+        fi
       done
       echo "         + ${nd}  ← ${locs:-（未定位到文件，可能来自域名抽取的边界情况）}"
+      [ -n "$ctx" ] && echo "           上下文: ${ctx}"
     done <<< "$NEW_DOMAINS"
   else
     pass "外部域名未超出基线（当前 ${CUR_COUNT} 个，基线 ${#BASE_ARR[@]} 条）"
