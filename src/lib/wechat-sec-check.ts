@@ -18,8 +18,11 @@ import { getAccessToken } from "./wechat-miniprogram";
 import { downloadGuardedImage } from "@/lib/net/download-image";
 import { MAX_UPLOAD_IMAGE_BYTES } from "@/lib/net/ssrf-guard";
 
-const MSG_SEC_CHECK_URL = "https://api.weixin.qq.com/wxa/msgseccheck";
-const IMG_SEC_CHECK_URL = "https://api.weixin.qq.com/wxa/imgseccheck";
+// 微信官方接口路径带下划线：wxa/msg_sec_check、wxa/img_sec_check。
+// 旧值 wxa/msgseccheck / wxa/imgseccheck 会被微信返回 40066 invalid url，
+// 且异常被吞 → 审核永远停在 pending（2026-11-29 存量 106 条视频全 pending 的根因）。
+const MSG_SEC_CHECK_URL = "https://api.weixin.qq.com/wxa/msg_sec_check";
+const IMG_SEC_CHECK_URL = "https://api.weixin.qq.com/wxa/img_sec_check";
 
 export interface TextCheckResult {
   suggest: "pass" | "risky" | "review";

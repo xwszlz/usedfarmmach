@@ -91,23 +91,35 @@ async function tagOne(imageUrl: string): Promise<TaggedAngle | null> {
 }
 
 /**
- * 把产品已识别为「仪表盘」的图挪到 sortOrder = -2（排在封面 -1 之后、第 3 位口径）。
- * 只在确实识别出仪表盘时动，且不改变 isPrimary，封面不受影响。
+ * 把产品已识别为「仪表盘」的图挪到第 3 位（sortOrder = 1）。
+ * 排序口径（全站统一按 sortOrder ASC）：封面 -1 → 第 2 张 0 → 第 3 张 1 → …
+ *
+ * 修复记录（2026-11-29）：旧实现把仪表盘设为 -2 并把 >= -2 的图整体 +1，
+ * 这有两个错误：① -2 < -1，仪表盘会排到封面前面成为第 1 张；
+ * ② 封面 -1 被 +1 变成 0，isPrimary 图失去首位。
+ * 新实现只后移 >= 1 的图，封面(-1) 与第 2 张(0) 均不动。
  */
 async function promoteDashboardImage(productId: string, imageId: string): Promise<void> {
-  // 先把该产品的 sortOrder 整体后移 1 位，避免与其它图撞号；再插到 -2。
+  // 封面本身若被识别为仪表盘，不挪动，避免破坏 isPrimary 的首位。
+  const dashboard = await prisma.productImage.findUnique({
+    where: { id: imageId },
+    select: { isPrimary: true, sortOrder: true },
+  });
+  if (!dashboard || dashboard.isPrimary) return;
+
+  // 把原本在第 3 位及之后的图整体后移一位，给仪表盘腾出 sortOrder = 1。
   await prisma.$executeRaw`
     UPDATE "ProductImage" SET "sortOrder" = "sortOrder" + 1
-    WHERE "productId" = ${productId} AND "sortOrder" >= -2 AND "id" <> ${imageId}
+    WHERE "productId" = ${productId} AND "sortOrder" >= 1 AND "id" <> ${imageId}
   `;
   await prisma.$executeRaw`
-    UPDATE "ProductImage" SET "sortOrder" = -2 WHERE "id" = ${imageId}
+    UPDATE "ProductImage" SET "sortOrder" = 1 WHERE "id" = ${imageId}
   `;
 }
 
 /**
  * fire-and-forget 入口：给指定图片补角度标签。
- * 成功识别出仪表盘的图会被挪到封面之后（第 2 张位置，sortOrder=-2）。
+ * 成功识别出仪表盘的图会被挪到第 3 位（sortOrder=1，封面 -1 与第 2 张 0 不受影响）。
  * 全部异常内部吞掉，绝不影响调用方的发布/补图流程。
  */
 export function fireAngleTagging(imageIds: string[]): void {
