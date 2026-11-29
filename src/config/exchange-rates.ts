@@ -6,7 +6,12 @@
 // 🔴 境外端点必须从 external-endpoints 取，不要在这里写死 URL：
 //    .cn 构建时该模块会被整体替换为境内占位（next.config.js 的 NormalModuleReplacementPlugin），
 //    写死字面量会让境外域名漏进 .cn 产物，被 scripts/build-verify.sh 拦下。
-import { FX_PRIMARY_BASE_URL, FX_FALLBACK_BASE_URL } from './external-endpoints';
+import {
+  FX_PRIMARY_BASE_URL,
+  FX_FALLBACK_BASE_URL,
+  FX_PRIMARY_NAME,
+  FX_FALLBACK_NAME,
+} from './external-endpoints';
 
 /**
  * 支持的货币代码
@@ -54,9 +59,10 @@ export const CURRENCY_INFO: Record<string, { symbol: string; name: string; nameZ
  * 汇率API配置
  */
 export const EXCHANGE_RATE_API = {
-  // 主服务: exchangerate-api.com (免费层: 1500请求/月)
+  // 主服务: FX_PRIMARY_NAME（见 external-endpoints；免费层 1500 请求/月）
   primary: {
-    name: 'exchangerate-api.com' as const,
+    // 展示名含域名，必须走 external-endpoints（.cn 构建期替换为 cn-static）
+    name: FX_PRIMARY_NAME,
     baseUrl: FX_PRIMARY_BASE_URL,
     apiKey: process.env.EXCHANGE_RATE_API_KEY || '',
     endpoints: {
@@ -81,7 +87,7 @@ export const EXCHANGE_RATE_API = {
   
   // 备用服务: Frankfurter.app (免费、无限制)
   fallback: {
-    name: 'Frankfurter.app' as const,
+    name: FX_FALLBACK_NAME,
     baseUrl: FX_FALLBACK_BASE_URL,
     apiKey: '', // 无需API密钥
     endpoints: {

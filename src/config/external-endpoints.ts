@@ -19,6 +19,16 @@ export const FX_PRIMARY_BASE_URL = "https://v6.exchangerate-api.com/v6";
 /** 汇率备用源（Frankfurter，免 key） */
 export const FX_FALLBACK_BASE_URL = "https://api.frankfurter.app";
 
+/**
+ * 汇率源的**展示名**（写入 ExchangeRate.source 字段 / 接口返回的 source）。
+ *
+ * 这两个常量存在的唯一原因：名字里含域名，会被原样打进 server chunk。
+ * 仅替换 baseUrl 不够——`name: 'exchangerate-api.com'` 这种字符串照样命中
+ * 境内外扫描（2026-11-29 CI run 46280746608 报出的真实残留即此一处）。
+ */
+export const FX_PRIMARY_NAME = "exchangerate-api.com";
+export const FX_FALLBACK_NAME = "Frankfurter.app";
+
 /** Paddle 结账 SDK（仅 .com 使用；.cn 走微信支付） */
 export const PADDLE_JS_SRC = "https://cdn.paddle.com/paddle/v2/paddle.js";
 
