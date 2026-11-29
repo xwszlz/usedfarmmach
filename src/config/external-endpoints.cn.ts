@@ -20,3 +20,7 @@ export const FX_PRIMARY_BASE_URL = `${CN_DISABLED_BASE}/fx-primary`;
 export const FX_FALLBACK_BASE_URL = `${CN_DISABLED_BASE}/fx-fallback`;
 export const PADDLE_JS_SRC = `${CN_DISABLED_BASE}/paddle.js`;
 export const YANDEX_METRIKA_HOST = `${CN_DISABLED_BASE}/yandex`;
+export const PADDLE_API_BASE = `${CN_DISABLED_BASE}/paddle-api`;
+export const PADDLE_SANDBOX_API_BASE = `${CN_DISABLED_BASE}/paddle-sandbox-api`;
+export const GITHUB_API_BASE = `${CN_DISABLED_BASE}/github-api`;
+export const GITHUB_WEB_BASE = `${CN_DISABLED_BASE}/github-web`;
