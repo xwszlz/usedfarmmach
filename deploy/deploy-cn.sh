@@ -141,64 +141,86 @@ docker load -i "$LOCAL_IMAGE_FILE"
 export CN_IMAGE
 
 # ------------------------------------------------------------
-# 数据库初始化（幂等，可重复执行）
-# 背景：postgres 空库启动（docker-compose 的 depends_on: service_healthy
-#       只保证 PG 进程就绪，不保证表存在）；若漏建表，app 一启动
-#       首页 SSR 即 500（见 src/app/[locale]/page.tsx 直接查库），
-#       且 healthcheck（wget /zh）失败导致部署脚本超时退出。
-# 方案：prisma/migrations 目前仅含 2 个增量迁移（ALTER TABLE / 建 UsageLog，
-#       依赖基础表已存在），对空库 migrate deploy 会直接失败；
-#       本项目基础表历史上由 db push 驱动（见 package.json db:push）。
-#       故此处用 prisma db push 全量同步表结构（幂等，可重复执行）：
-#       - 首次执行：空库全量建表；
-#       - 后续执行：仅按 schema 增量同步（--accept-data-loss 允许破坏性变更，
-#         阶段0 新库无风险；上线后如需严格变更管理请引入 baseline 迁移）。
-# 实现：复用已加载到 ECS 的 app 镜像（cn-app）直接 docker exec 跑 db push，
-#       不再另起外部镜像、也不在容器内 apt-get（内部网络 cn_cn-net 连不上
-#       Debian 源会超时）。app 镜像基于 node:22-alpine，已在 base 阶段 apk 安装
-#       openssl，且 schema 的 binaryTargets = linux-musl-openssl-3.0.x，自带可用的
-#       prisma musl 引擎；本次在 runner 阶段额外全局安装 prisma CLI
-#       （npm install -g prisma@5.14.0），故容器内已具备离线执行 db push 的一切条件。
-# 说明：绝不可另起 node:*-alpine/slim 一次性容器跑 prisma——纯 alpine 未装 openssl
-#       且需外网 npx 拉 CLI，既缺 libssl 又受内网限制；直接复用 cn-app 最稳，且
-#       cn-app 已在 cn_cn-net 上，能解析 cn-postgres:5432。
+# 数据库迁移（prisma migrate deploy —— 可审计、可回滚、可复现）
+# 历史：本项目基础表长期由 `prisma db push` 驱动（package.json db:push），
+#       因此生产库**没有** _prisma_migrations 表。2026-11-29 起切换为基线迁移：
+#       prisma/migrations/0_init_baseline 是从生产 schema 导出的全量快照
+#       （3383 行、含全部 130+ 表），此后一律只追加增量迁移。
+#
+# 三种场景，本脚本自动区分：
+#   A. 空库（全新 ECS）：migrate deploy 直接执行基线建表。
+#   B. 已有数据的库（当前生产）：Prisma 抛 P3005「schema is not empty」，
+#      此时把基线标记为「已应用」（resolve --applied）后再 deploy。
+#      —— 基线快照已包含当前全部表结构，标记为已应用是语义正确的，不会丢数据。
+#   C. 已切换过的库：migrate deploy 只应用基线之后的新增迁移。
+#
+# 🔴 失败策略（2026-11-29 修正）：迁移任一步失败**立即 exit 1**，且**不写**
+#    schema 哈希标记。旧版本没有 set -e，docker exec 失败后仍会 printf 写入标记，
+#    于是日志看起来「已更新」、下次部署又因哈希相同而跳过迁移——错误被永久掩盖。
+#
+# 实现：复用已加载的 app 镜像（cn-app）docker exec 执行，镜像基于 node:22-alpine
+#       且已装 openssl、schema 的 binaryTargets = linux-musl-openssl-3.0.x，
+#       prisma CLI 已全局安装；cn-app 在 cn_cn-net 上可解析 cn-postgres:5432。
 # 注意：prisma CLI 读取 schema 内 env("DATABASE_URL")，此处显式传入
 #       .env.cn 的 DATABASE_URL_CN（境内 cn-postgres，数据不出境红线）。
 # ------------------------------------------------------------
-echo "==> 拉起 app + scout 容器（首次拉起，表结构尚未初始化）"
+echo "==> 拉起 app + scout 容器（迁移执行体；表结构尚未初始化也能起）"
 echo "    scout 为 #1 卖方采集定时 sidecar（每日 07:10 北京时间跑爬虫->入库 cn-postgres）"
 docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d --force-recreate app scout
 
-echo "==> 初始化数据库表结构（prisma db push，幂等；schema 未变则跳过）"
+echo "==> 执行数据库迁移（prisma migrate deploy）"
 DB_URL_CN="$(grep -E '^DATABASE_URL_CN=' "$ENV_FILE" | head -1 | cut -d= -f2-)"
 if [ -z "$DB_URL_CN" ]; then
-  echo "ERROR: .env.cn 缺少 DATABASE_URL_CN，无法初始化数据库" >&2
+  echo "ERROR: .env.cn 缺少 DATABASE_URL_CN，无法执行数据库迁移" >&2
   exit 1
 fi
 
-# schema 哈希跳过闸门（2026-09-03 新增）：每次部署无条件跑 db push 会全表比对
-# （实测 30~120s），但绝大多数部署间 schema.prisma 不变。计算容器内
-# /app/prisma/schema.prisma 的 sha256，与主机持久化标记 $SCHEMA_HASH_FILE 比对：
-#   - 相同 → 跳过 db push（省 30~120s）
-#   - 不同 / 标记缺失（首次部署或 schema 变更）→ 执行 db push 并刷新标记
-# 标记存于 /opt/cn 主机卷（跨部署保留），不存容器内（容器每次重建都会被清）。
-# 已知边界：若运维在两次部署间手动重置/清空了 cn-postgres 且 schema 未变，会误跳过
-#   —— 此时手动删除 /opt/cn/.schema_hash 再触发一次部署即可恢复全量建表。
 SCHEMA_HASH_FILE="$DEPLOY_DIR/.schema_hash"
+# 首次切换到 migrate deploy 的一次性标记：此标记不存在时无视哈希闸门强跑一次，
+# 确保既有库完成基线标记（否则旧版本写坏的 .schema_hash 会让迁移被永久跳过）。
+MIGRATE_MODE_MARK="$DEPLOY_DIR/.migrate_deploy_enabled"
 NEW_HASH="$(docker exec cn-app node -e "const c=require('crypto'),fs=require('fs');const h=c.createHash('sha256');h.update(fs.readFileSync('/app/prisma/schema.prisma'));process.stdout.write(h.digest('hex'))")"
 OLD_HASH="$([ -f "$SCHEMA_HASH_FILE" ] && cat "$SCHEMA_HASH_FILE" || echo "")"
 
-if [ "$NEW_HASH" = "$OLD_HASH" ]; then
-  echo "==> schema 未变化（sha256=$NEW_HASH），跳过 prisma db push"
-else
-  echo "==> schema 变化（old=${OLD_HASH:-none} new=$NEW_HASH），执行 prisma db push"
-  # 复用已加载的 app 镜像（自带 prisma musl+openssl3 引擎与 prisma CLI，且就在
-  # cn_cn-net 上能解析 cn-postgres:5432），docker exec 离线执行 db push，无需外网、
-  # 不触发 apt 超时。schema 用容器内已 COPY 的 /app/prisma/schema.prisma。
+run_migrate_deploy() {
   docker exec -e DATABASE_URL="$DB_URL_CN" cn-app \
-    prisma db push --skip-generate --accept-data-loss --schema=/app/prisma/schema.prisma
+    prisma migrate deploy --schema=/app/prisma/schema.prisma 2>&1
+}
+
+if [ "$NEW_HASH" = "$OLD_HASH" ] && [ -f "$MIGRATE_MODE_MARK" ]; then
+  echo "==> schema 未变化（sha256=$NEW_HASH），跳过 prisma migrate deploy"
+else
+  echo "==> 执行 prisma migrate deploy（old=${OLD_HASH:-none} new=$NEW_HASH）"
+  MIGRATE_OUT="$(run_migrate_deploy)"
+  MIGRATE_RC=$?
+
+  if [ $MIGRATE_RC -eq 0 ]; then
+    echo "$MIGRATE_OUT"
+  elif echo "$MIGRATE_OUT" | grep -qE "P3005|schema is not empty"; then
+    # 场景 B：已有表但无迁移记录（本项首次切换）。基线快照即当前 schema，
+    # 标记为已应用即可；此后 deploy 只会应用基线之后的新增迁移。
+    echo "==> 检测到既有库尚无迁移记录（P3005），将基线标记为已应用"
+    docker exec -e DATABASE_URL="$DB_URL_CN" cn-app \
+      prisma migrate resolve --applied 0_init_baseline --schema=/app/prisma/schema.prisma || {
+        echo "ERROR: 基线标记失败（migrate resolve），部署中止" >&2
+        exit 1
+      }
+    MIGRATE_OUT="$(run_migrate_deploy)" || {
+      echo "$MIGRATE_OUT" >&2
+      echo "ERROR: 基线标记后 migrate deploy 仍失败，部署中止" >&2
+      exit 1
+    }
+    echo "$MIGRATE_OUT"
+  else
+    echo "$MIGRATE_OUT" >&2
+    echo "ERROR: prisma migrate deploy 失败，部署中止（未写入 schema 哈希标记）" >&2
+    exit 1
+  fi
+
+  # 仅在迁移确认成功后写标记 —— 这是旧版本最大的坑。
   printf '%s' "$NEW_HASH" > "$SCHEMA_HASH_FILE"
-  echo "==> 已更新 schema 哈希标记：$NEW_HASH"
+  : > "$MIGRATE_MODE_MARK"
+  echo "==> 迁移成功，已更新 schema 哈希标记：$NEW_HASH"
 fi
 
 echo "==> 表结构就绪，重启 app 应用新表"
