@@ -16,6 +16,8 @@ import { checkContent, isBlocked } from "@/lib/wechat-sec-check";
 import { checkDuplicateProduct, fireVideoModeration, MAX_VIDEOS_PER_PRODUCT, MAX_VIDEO_DURATION_SECONDS, MAX_VIDEO_FILE_SIZE_BYTES } from "@/lib/content-moderation";
 import { translateProductOnPublish } from "@/lib/services/product-translation";
 import { deductCredits } from "@/lib/credits/spend";
+import { normalizePublishCondition } from "@/lib/condition";
+import { fireAngleTagging } from "@/lib/product/angle-tagger";
 
 /** 从 referer / 路径推断 locale（与 quota guard / 各 AI 路由保持一致） */
 function getLocaleFromRequest(request: NextRequest): string {
@@ -72,7 +74,14 @@ export async function POST(request: NextRequest) {
     const modelName = formData.get("modelName")?.toString();
     const yearStr = formData.get("year")?.toString();
     const workingHoursStr = formData.get("workingHours")?.toString();
-    const condition = formData.get("condition")?.toString() || "good";
+    const conditionRaw = formData.get("condition")?.toString();
+    const condition = normalizePublishCondition(conditionRaw);
+    if (condition === null) {
+      return NextResponse.json(
+        { success: false, error: "成色值无效，请从 优秀/良好/一般/较差 中选择", code: "INVALID_CONDITION" },
+        { status: 400 }
+      );
+    }
     const priceCnyStr = formData.get("priceCny")?.toString();
     const location = formData.get("location")?.toString();
     const country = formData.get("country")?.toString() || null;
@@ -317,16 +326,24 @@ export async function POST(request: NextRequest) {
     });
 
     // === 关联已上传的图片到产品 ===
-    for (let i = 0; i < uploadedImageUrls.length; i++) {
-      await prisma.productImage.create({
+    // 去重：同一 URL 传两次只留一张（防重复图从发布口回血）。
+    // 新产品库内无旧图，本次数组内去重即可；保留原始顺序，封面仍取第一张。
+    const dedupedImageUrls = [...new Set(uploadedImageUrls)];
+    const skippedImages = uploadedImageUrls.length - dedupedImageUrls.length;
+    const newImageIds: string[] = [];
+    for (let i = 0; i < dedupedImageUrls.length; i++) {
+      const img = await prisma.productImage.create({
         data: {
           productId: product.id,
-          url: uploadedImageUrls[i],
+          url: dedupedImageUrls[i],
           sortOrder: i === 0 ? -1 : i,
           isPrimary: i === 0,
         },
       });
+      newImageIds.push(img.id);
     }
+    // 异步角度回填（fire-and-forget，不阻塞发布响应）
+    if (newImageIds.length > 0) fireAngleTagging(newImageIds);
 
     // === 上传视频（兼容前端直传 OSS 和旧版 FormData 两种模式）===
     const directVideoUrls = formData.get("videoUrls")?.toString();
@@ -454,6 +471,7 @@ export async function POST(request: NextRequest) {
       success: true,
       data: product,
       creditsRemaining: publishCost.credits ?? user.credits,
+      skippedImages,
     });
   } catch (error) {
     console.error("Publish error:", error);

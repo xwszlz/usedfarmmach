@@ -43,3 +43,22 @@ export function normalizeCondition(raw?: string | null): string {
   if (CANONICAL.has(titled)) return titled;
   return key;
 }
+
+/** 数据库存储的成色标准值（小写英文），与 condition.ts 的历史归一口径一致。 */
+export const VALID_CONDITIONS = ["excellent", "good", "fair", "poor"] as const;
+export type ValidCondition = (typeof VALID_CONDITIONS)[number];
+
+/**
+ * 发布侧成色校验：把英文标准值 + 中文别名归一成 DB 标准值（小写），
+ * 非法值返回 null 让调用方 400 拒绝。
+ * 这样既堵住「优/良/中/良好」等脏值回流，又不打断老卖家传中文的习惯。
+ */
+export function normalizePublishCondition(raw?: string | null): ValidCondition | null {
+  if (!raw || !raw.trim()) return "good"; // 缺省与发布主路现状一致
+  const key = raw.trim();
+  const mapped = CONDITION_MAP[key.toLowerCase()] ?? CONDITION_MAP[key];
+  const candidate = (mapped ?? key).toLowerCase();
+  return (VALID_CONDITIONS as readonly string[]).includes(candidate)
+    ? (candidate as ValidCondition)
+    : null;
+}
