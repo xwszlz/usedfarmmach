@@ -18,6 +18,10 @@ const CN_DISABLED_BASE = "https://usedfarmmach.cn/__disabled__";
 
 export const FX_PRIMARY_BASE_URL = `${CN_DISABLED_BASE}/fx-primary`;
 export const FX_FALLBACK_BASE_URL = `${CN_DISABLED_BASE}/fx-fallback`;
+// 展示名同样不得含境外域名。.cn 侧汇率更新通道整体关闭（refreshAllRates 已按
+// isComSite fail-closed），这两个值只会出现在只读展示的 source 字段里。
+export const FX_PRIMARY_NAME = "cn-static";
+export const FX_FALLBACK_NAME = "cn-static";
 export const PADDLE_JS_SRC = `${CN_DISABLED_BASE}/paddle.js`;
 export const YANDEX_METRIKA_HOST = `${CN_DISABLED_BASE}/yandex`;
 export const PADDLE_API_BASE = `${CN_DISABLED_BASE}/paddle-api`;

@@ -548,7 +548,7 @@ export class ExchangeRateService {
 
   /**
    * 从实时源批量刷新全部 CNY 货币对并落库（cron / POST 触发用）
-   * 单次批量拉取（Frankfurter 免 key 优先，主源 exchangerate-api.com 补全缺失币种），
+   * 单次批量拉取（备用源免 key 优先，主源补全缺失币种），
    * 避免原 updateRates 默认生成 210 个货币对逐对请求。
    */
   async refreshAllRates(): Promise<ExchangeRateUpdateResponse> {

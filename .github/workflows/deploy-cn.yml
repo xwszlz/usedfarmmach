@@ -77,6 +77,11 @@ jobs:
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
 
+      - name: Install syft (SBOM generator)
+        # build-verify 的 [5/5] 要求 SBOM 必须生成（Phase 0 验收项），缺 syft 即阻断。
+        # 用官方 action 下载预编译二进制，比 curl | sh 更可控、不依赖 shell 网络策略。
+        uses: anchore/sbom-action/download-syft@v0
+
       - name: Init build database schema
         # 构建期临时 postgres service 为空库，而 ISR 预渲染会真实连库查询
         # （如 miniapp/brands-categories 的 prisma.category.findMany），无表则 P2021 失败。

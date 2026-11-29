@@ -85,6 +85,25 @@ const nextConfig = {
         "./src/lib/sales-strategy/fonts/**",
       ],
     },
+    // scripts/ 目录整体排除出产物追踪（.cn 侧）。
+    //
+    // 背景：/api/agents/seller-scout 的 GET 用 `process.cwd()` + path.join 动态列举
+    // scripts 下的文件名做存在性探测（fs.existsSync），Next 在 static analysis 阶段
+    // 无法解析这类动态拼接，于是把**整个 scripts/ 目录**纳入了 outputFileTracing，
+    // 结果是 `.next/standalone/scripts/` 被打包进镜像，包含：
+    //   - scripts/build-verify.sh（本次门禁脚本自身，文本里含禁用域名清单）
+    //   - scripts/domain-baseline.txt（基线文件，含历史域名）
+    //   - scripts/verify-mail-baseline.mjs（.com 侧邮件校验，含 api.resend.com 正则）
+    //   - scripts/seed-cn-base-data.mjs（运维脚本，含 neon.tech 域名判定）
+    // 造成门禁「扫到自己的规则文本」而误报（resend / github 两个阻断项均源于此），
+    // 同时把 .com 侧与本机运维脚本一起塞进 .cn 镜像。
+    //
+    // 排除是安全的：.cn 运行时需要的脚本全部由 Dockerfile.cn 显式 COPY（cron sidecar
+    // 用的 import-*/run-domestic-scout.sh/fetch_subsidy_images.js 等），不依赖 trace；
+    // 主站代码无任何运行时 fs 读取 scripts/ 的调用（已 grep 核实）。
+    outputFileTracingExcludes: {
+      "*": ["./scripts/**"],
+    },
   },
   // 注入 SITE 环境变量到运行时
   env: {
