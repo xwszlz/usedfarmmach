@@ -24,3 +24,19 @@ export const PADDLE_JS_SRC = "https://cdn.paddle.com/paddle/v2/paddle.js";
 
 /** Yandex Metrica 主机（仅 .com 使用；.cn 不加载任何境外统计） */
 export const YANDEX_METRIKA_HOST = "https://mc.yandex.ru";
+
+/**
+ * Paddle 服务端 API（仅 .com 使用）。
+ * .cn 侧结账走微信支付，payments/paddle.ts 在 .cn 为死代码，
+ * 但字符串会被打进 server chunk，故必须在此登记以便构建期替换。
+ */
+export const PADDLE_API_BASE = "https://api.paddle.com";
+export const PADDLE_SANDBOX_API_BASE = "https://sandbox-api.paddle.com";
+
+/**
+ * GitHub API / Web（#1 卖方采集 agent 的 workflow_dispatch 通道 + run 链接回填）。
+ * 仅 .com 云端模式使用；.cn 侧 execute.ts 已在入口按 SITE=cn 短路，
+ * .cn 采集由 cn-scout 容器定时任务走本地 Python，不经过 GitHub。
+ */
+export const GITHUB_API_BASE = "https://api.github.com";
+export const GITHUB_WEB_BASE = "https://github.com";

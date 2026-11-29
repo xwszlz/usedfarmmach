@@ -18,6 +18,7 @@ import { execSync } from "child_process";
 import * as path from "path";
 import * as fs from "fs";
 import { prisma } from "@/lib/db";
+import { GITHUB_API_BASE, GITHUB_WEB_BASE } from "@/config/external-endpoints";
 
 export type ScoutMode = "domestic" | "international" | "all";
 export type TriggerMode = "local" | "github-actions";
@@ -192,7 +193,7 @@ async function getSellerScoutDbStats(): Promise<{
   };
 }
 
-const GH_API = "https://api.github.com";
+const GH_API = GITHUB_API_BASE;
 
 function ghHeaders(): Record<string, string> {
   const token = process.env.GITHUB_TOKEN;
@@ -242,17 +243,17 @@ async function triggerGitHubActions(): Promise<{ ok: boolean; runId?: number; ru
     return { ok: false, error: `GitHub API 不可达：${e?.message || e}` };
   }
   if (!listRes.ok) {
-    return { ok: true, runId: undefined, runUrl: `https://github.com/${repo}/actions/workflows/seller-scout.yml` };
+    return { ok: true, runId: undefined, runUrl: `${GITHUB_WEB_BASE}/${repo}/actions/workflows/seller-scout.yml` };
   }
   const data: any = await listRes.json();
   const run = data.workflow_runs?.[0];
   if (!run) {
-    return { ok: true, runUrl: `https://github.com/${repo}/actions/workflows/seller-scout.yml` };
+    return { ok: true, runUrl: `${GITHUB_WEB_BASE}/${repo}/actions/workflows/seller-scout.yml` };
   }
   return {
     ok: true,
     runId: run.id,
-    runUrl: run.html_url || `https://github.com/${repo}/actions/runs/${run.id}`,
+    runUrl: run.html_url || `${GITHUB_WEB_BASE}/${repo}/actions/runs/${run.id}`,
   };
 }
 

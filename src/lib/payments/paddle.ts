@@ -29,6 +29,10 @@
 
 import crypto from "crypto";
 import { isComSite } from "@/config/site";
+import {
+  PADDLE_API_BASE,
+  PADDLE_SANDBOX_API_BASE,
+} from "@/config/external-endpoints";
 import { getMembershipUsdCents } from "@/lib/membership/pricing";
 
 /** 支持的币种（本版 .com 只支持 USD） */
@@ -41,9 +45,14 @@ export function isConfigured(): boolean {
 
 /** API 基址：PADDLE_ENV=sandbox 走沙箱，缺省（含 production）走生产 */
 function getApiBase(): string {
+  // fail-closed：.cn 无 Paddle 收单（走微信支付），基址在 .cn 构建期已被替换为
+  // 本域占位；此处再加一道运行期守卫，确保任何漏网的调用都直接报错而不是出网。
+  if (!isComSite()) {
+    throw new Error("Paddle 仅 .com 站可用（.cn 结账走微信支付）");
+  }
   return process.env.PADDLE_ENV === "sandbox"
-    ? "https://sandbox-api.paddle.com"
-    : "https://api.paddle.com";
+    ? PADDLE_SANDBOX_API_BASE
+    : PADDLE_API_BASE;
 }
 
 /** 域名（结账回跳用）；与支付模块 getSiteDomain() 保持同一口径 */

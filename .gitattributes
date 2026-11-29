@@ -36,3 +36,5 @@
 *.sh  text eol=lf
 *.mjs text eol=lf
 *.sql text eol=lf
+# 域名基线按行精确比对：CRLF 会让每一行都匹配不上，导致「全部域名都是新增」。
+scripts/domain-baseline.txt text eol=lf

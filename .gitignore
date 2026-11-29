@@ -72,8 +72,9 @@ temp-*
 # scripts that should not be in repo (temporary utilities + secrets)
 # 用 scripts/* 而非 scripts/：后者会连目录一起忽略，导致 ! 例外规则失效。
 scripts/*
-# 例外：CI 门禁脚本必须入库，否则 CI checkout 后无此文件、step 直接 No such file。
+# 例外：CI 门禁脚本 + 其域名基线必须入库，否则 CI checkout 后无此文件、step 直接失败。
 !scripts/build-verify.sh
+!scripts/domain-baseline.txt
 /test-*.js
 
 # windows special files

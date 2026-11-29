@@ -9,6 +9,7 @@
  * 同时支持 CRON_API_KEY（手动 Bearer）。
  */
 import { NextRequest, NextResponse } from "next/server";
+import { isComSite } from "@/config/site";
 import { matchInternalApiKey } from "@/lib/internal-api-key-auth";
 import { pushToGroup } from "@/lib/wecom/group-webhook";
 // @ts-ignore — CommonJS 引擎，类型见 benchmark-engine.d.ts
@@ -112,6 +113,15 @@ async function executeRefresh() {
 
 // GET — Vercel Cron（token 通过 ?token= 传递）
 export async function GET(request: NextRequest) {
+  // 🔴 .cn 侧无该 cron 调度（Vercel Cron 只在 .com）。基准价引擎会抓境外源
+  //    并用 open.er-api.com 取汇率，属数据出境。入口处 fail-closed：
+  //    即便有人带正确 token 手动打这个路由，也直接 404，不产生任何出网请求。
+  if (!isComSite()) {
+    return NextResponse.json(
+      { success: false, error: "该接口仅 .com 站提供" },
+      { status: 404 }
+    );
+  }
   const queryToken = request.nextUrl.searchParams.get("token");
   const authHeader = request.headers.get("authorization");
   const token =
@@ -142,6 +152,13 @@ export async function GET(request: NextRequest) {
 
 // POST — 手动触发（Authorization: Bearer <token>）
 export async function POST(request: NextRequest) {
+  // 同 GET：.cn 侧一律 404，永不触发出网抓取。
+  if (!isComSite()) {
+    return NextResponse.json(
+      { success: false, error: "该接口仅 .com 站提供" },
+      { status: 404 }
+    );
+  }
   const authHeader = request.headers.get("Authorization");
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return NextResponse.json({ success: false, error: "缺少授权信息" }, { status: 401 });

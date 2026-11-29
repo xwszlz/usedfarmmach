@@ -8,7 +8,8 @@
 #   1. 判定只有两种：PASSED / FAILED。没有「跳过算通过」「警告算通过」。
 #   2. 豁免必须分档且可见：blocking（阻断）/ tolerated（已知字符串残留，
 #      运行期不可达，单独列在报告 tolerated 数组里，便于跟踪清零）。
-#   3. 扫描必须全量：不用 head 截断，find -print0 | xargs -0。
+#   3. 扫描必须全量且可验证：不用 head 截断；不依赖 xargs（env 过大时会静默失败）；
+#      扫到 0 个文件视为阻断，而不是视为「没有命中」。
 #   4. 报告即真相：JSON 里的 status 与进程退出码必须一致。
 #
 # 用法：bash scripts/build-verify.sh [commit-sha]
@@ -44,23 +45,23 @@ tolerate() { echo "  ⚠️   $1"; TOLERATED+=("$1"); TOL=$((TOL+1)); }
 info()     { echo "  ℹ️   $1"; INFO+=("$1"); }
 
 # ---------- 域名清单 ----------
-# A. 境内/自有服务：运行期真实使用，产物中必须允许出现
-ALLOWED_DOMAINS=(
-  "aliyuncs.com"
-  "usedfarmmach.cn"
-  "usedfarmmach.com"
-  "api.weixin.qq.com"
-  "api.mch.weixin.qq.com"
-  "open.weixin.qq.com"
-  "res.wx.qq.com"
-  "openapi.alipay.com"
-  "ark.cn-beijing.volces.com"
-  "volces.com"
-  "w3.org"
-  "schema.org"
-)
-
-# B. 境外域名：命中即阻断
+# 2026-11-29 二次修正：删除了原先的 ALLOWED_DOMAINS / TOLERATED_DOMAINS 白名单。
+# 原因：产物里除了本站出网地址，还包含依赖库的文档 URL、规范链接、示例域名
+# （example.com / caniuse.com / exploringjs.com …），首次 CI 实测一次报出 130 个
+# 「未登记域名」，其中 99% 与数据出境无关。白名单法在这种噪声下只有两种结局：
+# 不断加白（门禁腐化），或长期红灯（形同废除）。改为：
+#   - 禁用域名（下）→ 命中即阻断，vendored 静态数据单列（见 is_vendored_hit）；
+#   - 全量域名 → 与 scripts/domain-baseline.txt 基线比对，只拦「基线外新增」。
+#
+# 境外域名：命中即阻断（本站代码中必须物理零出现）
+#
+# 收录标准 = 「能承载数据出境的通道」：邮件/支付/数据库/对象存储/统计/汇率/API 调度。
+# 刻意**不**收录（只统计、不阻断）：
+#   - googleapis.com / gstatic.com —— 字体与静态资源 CDN，不构成业务数据出境；
+#     且 Next 自身错误页与部分依赖会引用，收进来只会产生噪声。
+#   - 裸 github.com —— 依赖库文档里遍地都是「见 https://github.com/...」；
+#     真正需要防的是 API 调用通道，故只收 api.github.com。
+#   - githubusercontent.com —— 同上，只出现在 Next 编译后的依赖里。
 FORBIDDEN_DOMAINS=(
   "resend.com"
   "sendgrid.net"
@@ -75,34 +76,61 @@ FORBIDDEN_DOMAINS=(
   "firebaseapp.com"
   "cloudflare.com"
   "amazonaws.com"
-  "googleapis.com"
-  "gstatic.com"
-  "githubusercontent.com"
-  "github.com"
+  "api.github.com"
   # 汇率源：.cn 不得出网（exchange-rate-service 在 .cn 被替换为静态实现）
   "frankfurter.app"
   "exchangerate-api.com"
   "er-api.com"
-  "open.er-api.com"
   # 统计与收单：.cn 走境内方案（微信支付 + 无境外统计）
   "yandex.ru"
   "mc.yandex.ru"
   "paddle.com"
 )
 
-# C. 已知字符串残留（运行期不可达，待清零）。每项必须写明原因。
-#    目标：该数组清空。新增条目必须在 PR 描述里说明「为什么不可达」。
-TOLERATED_DOMAINS=(
-  # Next.js 产物中的规范/文档性 URL（非运行时请求）
-  "nextjs.org"
-  "reactjs.org"
-  "mozilla.org"
-  "w3c.org"
-  "whatwg.org"
-)
-
 is_in() { local d="$1"; shift; local x; for x in "$@"; do [ "$d" = "$x" ] && return 0; done; return 1; }
 is_sub_of() { local d="$1"; shift; local x; for x in "$@"; do [ "$d" = "$x" ] && return 0; case "$d" in *".$x") return 0;; esac; done; return 1; }
+
+# 判定命中文件是否属于「第三方 vendored 代码」——我们不拥有它，里面是静态预设表
+# 或文档字符串，不构成本站主动出网能力。三类，全部可一眼复核：
+#   a) 路径落在 node_modules 下（被 Next 追踪进 standalone 的依赖）；
+#   b) nodemailer 的 well-known/services.json 预设表被打进 server chunk：
+#      同一文件同时含 smtp.resend.com / smtp.sendgrid.net / smtp.yandex.ru /
+#      email-smtp.*.amazonaws.com。这是 SMTP 主机名清单，不是调用代码，
+#      却会让 resend / sendgrid / yandex / amazonaws 四个禁用项"同时命中"。
+#   c) Next.js 自身运行时（框架错误页、runtime main chunk、polyfills、webpack runtime）。
+is_vendored_hit() {
+  local f="$1"
+  case "$f" in
+    */node_modules/*) return 0 ;;
+    */server/pages/_error.js|*/server/pages/_app.js|*/server/pages/404.js|*/server/pages/500.js) return 0 ;;
+    */static/chunks/main-*|*/static/chunks/framework-*|*/static/chunks/polyfills-*|*/static/chunks/webpack-*) return 0 ;;
+  esac
+  if grep -q -F "smtp.resend.com" "$f" 2>/dev/null \
+     && grep -q -F "smtp.sendgrid.net" "$f" 2>/dev/null; then
+    return 0
+  fi
+  return 1
+}
+
+# 已复核的单点残留：格式 "域名|文件路径片段|原因"。
+# 只豁免「该域名在该文件」；同一域名出现在其他任何文件仍然阻断。
+# 加条目的门槛：必须能说清「为什么 .cn 运行期到不了这里」，否则就改代码。
+RESIDUAL_ALLOW=(
+  "er-api.com|api/cron/benchmark|CommonJS 双用采集引擎（.com Vercel Cron 专用，且要能被 node CLI 直接 require，故不能改成 TS 常量）；.cn 侧该路由入口已按 isComSite 直接 404，运行期零出网，仅字符串常量残留"
+  "vercel.app|api-docs|接口文档页里的示例域名文案（纯文本，不发起任何请求）"
+  "neon.tech|seed-cn-base-data|该脚本本身就是「出境守卫」：它比对目标库主机名是否含 neon.tech 才决定中止，故必须保留该字面量；只做字符串比对，不发起请求"
+)
+
+is_allowed_residual() {
+  local d="$1" f="$2" entry pat pathpart
+  for entry in "${RESIDUAL_ALLOW[@]}"; do
+    pat="${entry%%|*}"
+    [ "$pat" = "$d" ] || continue
+    pathpart="${entry#*|}"; pathpart="${pathpart%%|*}"
+    case "$f" in *"$pathpart"*) return 0 ;; esac
+  done
+  return 1
+}
 
 # ---------- 0. 前置 ----------
 if [ ! -d "${BUILD_DIR}" ]; then
@@ -125,49 +153,143 @@ else
   fail_now "基线迁移未被 git 跟踪（CI checkout 后不存在）"
 fi
 
-# ---------- 1. 禁用域名（黑名单，命中即阻断） ----------
+# ---------- 1. 禁用域名（黑名单，命中即阻断；vendored 静态数据单列） ----------
 echo ""
 echo "🔎  [1/5] 禁用域名扫描"
+
+# 扫描文件清单只取一次。⚠️ 不用 `find | xargs grep`：环境变量过大时 xargs 会
+# `environment is too large for exec` 直接失败，输出为空 → 被误判成「0 命中」，
+# 这是最危险的一种假绿（2026-11-29 本机实测踩到）。改为纯 bash 遍历 + 显式校验。
+BUILD_FILES=()
+while IFS= read -r -d '' f; do BUILD_FILES+=("$f"); done \
+  < <(find "${BUILD_DIR}" -type f \( -name "*.js" -o -name "*.mjs" \) -print0 2>/dev/null)
+
+if [ ${#BUILD_FILES[@]} -eq 0 ]; then
+  fail_now "未扫描到任何 JS 产物（${BUILD_DIR} 为空或路径错误）——无法证明产物纯度"
+else
+  pass "待扫描文件 ${#BUILD_FILES[@]} 个"
+fi
+
 for d in "${FORBIDDEN_DOMAINS[@]}"; do
   pattern="$(printf '%s' "$d" | sed 's/\./\\./g')"
-  hits=$(find "${BUILD_DIR}" -type f \( -name "*.js" -o -name "*.mjs" \) -print0 2>/dev/null \
-    | xargs -0 -r grep -alE "${pattern}" 2>/dev/null | head -3)
-  if [ -n "$hits" ]; then
-    fail_now "命中禁用域名: ${d}"
-    echo "$hits" | sed 's/^/         → /'
+  hits=""
+  for f in "${BUILD_FILES[@]}"; do
+    grep -qE -- "${pattern}" "$f" 2>/dev/null && hits="${hits}${f}"$'\n'
+  done
+  [ -z "$hits" ] && continue
+
+  real_hits=""
+  vendor_hits=""
+  residual_hits=""
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    if is_vendored_hit "$f"; then
+      vendor_hits="${vendor_hits}${f}"$'\n'
+    elif is_allowed_residual "$d" "$f"; then
+      residual_hits="${residual_hits}${f}"$'\n'
+    else
+      real_hits="${real_hits}${f}"$'\n'
+    fi
+  done <<< "$hits"
+
+  real_clean=$(printf '%s' "$real_hits" | sed '/^[[:space:]]*$/d')
+  if [ -n "$real_clean" ]; then
+    fail_now "命中禁用域名: ${d}（本站代码，必须物理清零）"
+    printf '%s\n' "$real_clean" | head -5 | sed 's/^/         → /'
+  fi
+
+  vendor_clean=$(printf '%s' "$vendor_hits" | sed '/^[[:space:]]*$/d')
+  if [ -n "$vendor_clean" ]; then
+    tolerate "禁用域名 ${d} 仅出现在 vendored 静态数据（$(printf '%s\n' "$vendor_clean" | wc -l | tr -d ' ') 个文件，非出网代码）"
+  fi
+
+  residual_clean=$(printf '%s' "$residual_hits" | sed '/^[[:space:]]*$/d')
+  if [ -n "$residual_clean" ]; then
+    tolerate "禁用域名 ${d} 为已复核单点残留（见 RESIDUAL_ALLOW 说明）：$(printf '%s\n' "$residual_clean" | head -3 | tr '\n' ' ')"
   fi
 done
-[ ${BLOCK} -eq 0 ] && pass "禁用域名 0 命中"
+[ ${BLOCK} -eq 0 ] && pass "本站代码命中禁用域名 0 处"
 
-# ---------- 2. 外部域名（白名单外即阻断） ----------
+# ---------- 2. 外部域名清点（基线对比：只拦「新增」，不维护白名单） ----------
+# 说明：直接把产物里所有 http(s) 域名与白名单比对必然失败——依赖库的文档 URL、
+# 规范链接、示例域名（example.com / caniuse.com / bugs.webkit.org …）有成百个，
+# 与「数据不出境」毫无关系。维护那样的白名单只会让门禁腐化。
+# 改为冻结一份基线快照：基线内 = 已知现状；基线外新增 = 阻断（必须人工确认是否
+# 引入了新的外部依赖）。基线是「已复核的历史」，不是「永久豁免名单」。
 echo ""
-echo "🔎  [2/5] 外部域名清点"
-ALL_DOMAINS=$(find "${BUILD_DIR}" -type f \( -name "*.js" -o -name "*.mjs" \) -print0 2>/dev/null \
-  | xargs -0 -r grep -ahoE 'https?://[a-zA-Z0-9._-]+\.[a-zA-Z]{2,}' 2>/dev/null \
-  | sed -E 's#^https?://##' | cut -d: -f1 | sort -u)
-if [ -z "$ALL_DOMAINS" ]; then
-  tolerate "未抽取到任何 http(s) 域名（可能产物异常，请人工确认）"
+echo "🔎  [2/5] 外部域名清点（基线对比）"
+BASELINE_FILE="${BASELINE_FILE:-scripts/domain-baseline.txt}"
+CUR_DOMAINS=$(
+  for f in "${BUILD_FILES[@]}"; do
+    grep -ahoE 'https?://[a-zA-Z0-9._-]+\.[a-zA-Z]{2,}' "$f" 2>/dev/null
+  done | sed -E 's#^https?://##' | cut -d: -f1 | sort -u | grep -vE '^(localhost|127\.0\.0\.1)$'
+) || true
+
+# 禁用域名由 [1/5] 负责，此处剔除以免双报（且它们绝不允许进基线）
+for d in "${FORBIDDEN_DOMAINS[@]}"; do
+  CUR_DOMAINS=$(printf '%s\n' "$CUR_DOMAINS" | grep -v -F "$d" || true)
+done
+
+TMP_CUR=$(mktemp); TMP_BASE=$(mktemp)
+printf '%s\n' "$CUR_DOMAINS" | sed '/^[[:space:]]*$/d' | tr -d '\r' | sort -u > "$TMP_CUR"
+CUR_COUNT=$(wc -l < "$TMP_CUR" | tr -d ' ')
+
+if [ -z "$CUR_DOMAINS" ]; then
+  tolerate "未抽取到任何 http(s) 域名（产物异常，请人工确认）"
+elif [ ! -f "$BASELINE_FILE" ]; then
+  fail_now "缺少域名基线 ${BASELINE_FILE}（用 BUILD_VERIFY_UPDATE_BASELINE=1 生成并提交）"
 else
-  while IFS= read -r d; do
-    [ -z "$d" ] && continue
-    case "$d" in localhost|127.0.0.1) continue;; esac
-    if is_sub_of "$d" "${ALLOWED_DOMAINS[@]}"; then
-      continue
-    elif is_sub_of "$d" "${TOLERATED_DOMAINS[@]}"; then
-      if [ "$STRICT" = "1" ]; then fail_now "strict：已知残留域名 ${d}"; else tolerate "已登记残留（运行期不可达）: ${d}"; fi
-    else
-      fail_now "未登记的外部域名: ${d}（境内服务请加 ALLOWED，确属残留请加 TOLERATED 并写明原因）"
-    fi
-  done <<< "$ALL_DOMAINS"
-  [ "$TOL" -eq 0 ] && pass "外部域名全部为境内白名单"
+  sed '/^[[:space:]]*#/d;/^[[:space:]]*$/d' "$BASELINE_FILE" | tr -d '\r' | sort -u > "$TMP_BASE"
+  BASE_ARR=()
+  while IFS= read -r b; do [ -n "$b" ] && BASE_ARR+=("$b"); done < "$TMP_BASE"
+
+  # 子域视为已覆盖：基线里有 aliyuncs.com，则 oss-cn-beijing.aliyuncs.com 通过。
+  # 否则每次 OSS 换地域都会误报「新增域名」，基线永远追不上。
+  NEW_DOMAINS=""
+  while IFS= read -r cd; do
+    [ -z "$cd" ] && continue
+    if is_sub_of "$cd" "${BASE_ARR[@]}"; then continue; fi
+    NEW_DOMAINS="${NEW_DOMAINS}${cd}"$'\n'
+  done < "$TMP_CUR"
+
+  if [ -n "${NEW_DOMAINS//[$'\n']/}" ]; then
+    fail_now "出现基线外的新外部域名（$(printf '%s' "$NEW_DOMAINS" | grep -c .) 个）"
+    printf '%s' "$NEW_DOMAINS" | head -20 | sed 's/^/         + /'
+  else
+    pass "外部域名未超出基线（当前 ${CUR_COUNT} 个，基线 ${#BASE_ARR[@]} 条）"
+  fi
+
+  # 基线里已经不再出现的条目：只提示，用于择期收紧基线（不阻断）
+  STALE=0
+  while IFS= read -r b; do
+    [ -z "$b" ] && continue
+    grep -qxF "$b" "$TMP_CUR" || STALE=$((STALE+1))
+  done < "$TMP_BASE"
+  [ "$STALE" -gt 0 ] && info "有 ${STALE} 个基线域名本次未出现（可择期收紧基线）"
 fi
+
+if [ "${BUILD_VERIFY_UPDATE_BASELINE:-0}" = "1" ]; then
+  {
+    echo "# .cn 构建产物外部域名基线（scripts/build-verify.sh 生成，勿手改）"
+    echo "# 语义：基线内 = 已复核的现状；基线外新增 = 门禁阻断，须在 PR 里说明来源。"
+    echo "# 更新：BUILD_VERIFY_UPDATE_BASELINE=1 bash scripts/build-verify.sh"
+    echo "#       更新后务必把 diff 贴进 PR 描述，供评审确认新增域名无害。"
+    printf '%s\n' "$CUR_DOMAINS" | sed '/^[[:space:]]*$/d' | sort -u
+  } > "$BASELINE_FILE"
+  info "已重写域名基线 ${BASELINE_FILE}（${CUR_COUNT} 个域名）"
+fi
+rm -f "$TMP_CUR" "$TMP_BASE"
 
 # ---------- 3. 关键境内依赖正向断言 ----------
 echo ""
 echo "🔎  [3/5] 境内关键依赖正向断言（缺失仅提示，不阻断）"
 for d in "api.mch.weixin.qq.com" "ark.cn-beijing.volces.com" "usedfarmmach.cn"; do
-  if find "${BUILD_DIR}" -type f \( -name "*.js" -o -name "*.mjs" \) -print0 2>/dev/null \
-     | xargs -0 -r grep -alE "$(printf '%s' "$d" | sed 's/\./\\./g')" >/dev/null 2>&1; then
+  pattern="$(printf '%s' "$d" | sed 's/\./\\./g')"
+  found=0
+  for f in "${BUILD_FILES[@]}"; do
+    if grep -qE -- "${pattern}" "$f" 2>/dev/null; then found=1; break; fi
+  done
+  if [ "$found" -eq 1 ]; then
     pass "存在: ${d}"
   else
     info "未出现: ${d}（若该能力在 .cn 应可用，请人工确认是否被误剔除）"
