@@ -31,7 +31,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 function installFetch(): { imageBytes: number[] } {
   const imageBytes = [11, 22, 33];
   fetchMock = vi.fn(async (input: string | URL) => {
-    if (String(input).includes("imgseccheck")) {
+    if (String(input).includes("img_sec_check")) {
       return new Response(
         JSON.stringify({ errcode: 0, errmsg: "ok", result: { suggest: "pass", label: 100 } }),
         { status: 200, headers: { "content-type": "application/json" } }
