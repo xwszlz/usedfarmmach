@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getOrCreateSystemSellerId } from "@/lib/system-seller";
+import { normalizePublishCondition } from "@/lib/condition";
 
 // Vercel Serverless Function 超时延长至60秒（默认10秒，含SCP优化可能超时）
 export const dynamic = "force-dynamic"; // 防 .cn 构建期静态固化，详见 scripts/check-route-dynamic.mjs
@@ -182,6 +183,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 成色白名单校验：英文标准值 + 中文别名归一，非法值拒绝（防脏值回流）
+    const condition = normalizePublishCondition(body.condition);
+    if (condition === null) {
+      return NextResponse.json(
+        { success: false, error: "成色值无效，请从 优秀/良好/一般/较差 中选择", code: "INVALID_CONDITION" },
+        { status: 400 }
+      );
+    }
+
     // 卖家兜底：未显式传 sellerId 时挂「系统卖家」
     // ⚠️ 历史坑：此处曾写死 "miniapp_default"（与 cn-sync 认定的系统卖家
     //    miniprogram@shendiao.com 不是同一账号），导致这些产品在 .cn→.com
@@ -197,7 +207,7 @@ export async function POST(request: NextRequest) {
         modelName: body.modelName,
         year: body.year || new Date().getFullYear(),
         workingHours: body.workingHours || null,
-        condition: body.condition || "good",
+        condition,
         priceCny: body.priceCny,
         priceUsd: body.priceUsd || null,
         location: body.location,

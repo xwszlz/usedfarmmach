@@ -13,11 +13,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyToken, getTokenFromHeaders } from "@/lib/auth";
 import { uploadBufferToOSS } from "@/lib/oss-upload";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import {
   checkProductEditPermission,
   describeEditDenial,
 } from "@/lib/product-edit-auth";
+import {
+  fireVideoModeration,
+  MAX_VIDEOS_PER_PRODUCT,
+  MAX_VIDEO_DURATION_SECONDS,
+} from "@/lib/content-moderation";
+import { fireAngleTagging } from "@/lib/product/angle-tagger";
 
 async function authorize(req: NextRequest, productId: string) {
   const token = getTokenFromHeaders(req.headers);
@@ -86,44 +92,105 @@ export async function POST(
     const results: Array<{ id: string; url: string; name: string }> = [];
     const folder = `uploads/products/${id}`;
     const now = Math.floor(Date.now() / 1000);
+    let skippedDuplicates = 0;
+
+    // 视频数量上限：与发布主路对齐（规范每个产品最多 3 条）
+    if (type === "video") {
+      const existingVideos = await prisma.productVideo.count({ where: { productId: id } });
+      if (existingVideos + files.length > MAX_VIDEOS_PER_PRODUCT) {
+        return NextResponse.json(
+          { success: false, error: `每个产品最多 ${MAX_VIDEOS_PER_PRODUCT} 个视频，当前已有 ${existingVideos} 个，本次上传 ${files.length} 个`, code: "TOO_MANY_VIDEOS" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // 图片去重基准：库内已有 URL + 本次上传内容哈希（同一张图选两次只留一张）
+    const existingImageUrls = type === "image"
+      ? new Set((await prisma.productImage.findMany({ where: { productId: id }, select: { url: true } })).map((r) => r.url))
+      : new Set<string>();
+    const seenHashes = new Set<string>();
+    const existingImages = type === "image"
+      ? await prisma.productImage.count({ where: { productId: id } })
+      : 0;
+    const savedVideoRecords: { id: string; url: string }[] = [];
+    const newImageIds: string[] = [];
+
+    // 可选：前端若能读出视频时长就传 videoDurations（与发布主路一致），
+    // 传了则校验上限并入库；没传保持 null，不阻塞上传。
+    const durationsRaw = formData.get("videoDurations")?.toString();
+    let durations: number[] = [];
+    if (durationsRaw) {
+      try { durations = JSON.parse(durationsRaw); } catch { /* 无效则忽略 */ }
+    }
+    if (durations.some((d) => typeof d === "number" && d > MAX_VIDEO_DURATION_SECONDS)) {
+      return NextResponse.json(
+        { success: false, error: `视频时长不能超过 ${MAX_VIDEO_DURATION_SECONDS} 秒`, code: "VIDEO_TOO_LONG" },
+        { status: 400 }
+      );
+    }
 
     for (const file of files) {
       const buffer = Buffer.from(await file.arrayBuffer());
+
+      if (type === "image") {
+        const hash = createHash("sha256").update(buffer).digest("hex");
+        if (seenHashes.has(hash)) {
+          skippedDuplicates++;
+          continue;
+        }
+        seenHashes.add(hash);
+      }
+
       const ext = getExtension(file.type);
       const ossKey = `${folder}/${randomUUID()}.${ext}`;
 
+      // 完整 HTTPS URL（uploadBufferToOSS 已保证 https + OSS 域名）。
+      // 不要退回 `/${ossKey}` 相对路径：视觉识别/AI 估值会把它喂给服务端抓取，
+      // 相对路径没有 host 直接 HTTP 400，这是此前 104 张图识别失败的根因。
       const url = await uploadBufferToOSS(ossKey, buffer, file.type);
 
       if (type === "image") {
-        // 第一张图设为主图
-        const existingImages = await prisma.productImage.count({ where: { productId: id } });
-        const isPrimary = existingImages === 0;
-
+        if (existingImageUrls.has(url)) {
+          skippedDuplicates++;
+          continue;
+        }
+        existingImageUrls.add(url);
+        const isPrimary = existingImages + results.length === 0;
         const img = await prisma.productImage.create({
           data: {
             productId: id,
-            url: `/${ossKey}`, // 存储相对路径，与现有格式一致
+            url, // 完整 OSS URL（与发布主路 seller/products 一致）
             isPrimary,
             sortOrder: now + results.length,
           },
         });
         results.push({ id: img.id, url: img.url, name: file.name });
+        newImageIds.push(img.id);
       } else {
         const vid = await prisma.productVideo.create({
           data: {
             productId: id,
-            url: `/${ossKey}`,
+            url, // 完整 OSS URL
             sortOrder: now + results.length,
+            duration: typeof durations[results.length] === "number" ? durations[results.length] : null,
+            moderationStatus: "pending",
           },
         });
+        savedVideoRecords.push({ id: vid.id, url });
         results.push({ id: vid.id, url: vid.url, name: file.name });
       }
     }
 
+    // 补视频触发内容审核、补图触发异步角度回填（均 fire-and-forget，不阻塞响应）
+    if (savedVideoRecords.length > 0) fireVideoModeration(savedVideoRecords);
+    if (newImageIds.length > 0) fireAngleTagging(newImageIds);
+
     return NextResponse.json({
       success: true,
-      message: `成功上传 ${results.length} 个${type === "image" ? "图片" : "视频"}`,
+      message: `成功上传 ${results.length} 个${type === "image" ? "图片" : "视频"}${skippedDuplicates > 0 ? `，跳过 ${skippedDuplicates} 个重复文件` : ""}`,
       data: results,
+      skippedDuplicates,
     });
   } catch (error) {
     console.error("[products/media] upload error:", error);
