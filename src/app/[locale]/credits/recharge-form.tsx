@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PADDLE_JS_SRC } from "@/config/external-endpoints";
 
 interface RechargeFormProps {
   locale: string;
@@ -49,7 +50,7 @@ export function RechargeForm({ locale, isCom }: RechargeFormProps) {
     }
     const el = document.createElement("script");
     el.id = "paddle-js";
-    el.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+    el.src = PADDLE_JS_SRC;
     el.async = true;
     el.onload = init;
     document.head.appendChild(el);

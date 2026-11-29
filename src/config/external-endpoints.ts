@@ -1,0 +1,26 @@
+/**
+ * 境外端点集中登记（.com 版）
+ *
+ * 为什么单列一个文件：`.cn` 构建要求产物内**物理零命中**境外域名（数据不出境红线）。
+ * 散落在 service / 组件里的 URL 字符串会被原样打进客户端与服务端 chunk，
+ * 即使运行期有 `isComSite()` 守卫也挡不住产物被扫描命中。
+ *
+ * 故把所有境外 URL 收敛到此文件，`next.config.js` 在 `SITE=cn` 时用
+ * NormalModuleReplacementPlugin 把本模块整体替换为 `external-endpoints.cn.ts`
+ * （值改为境内占位）。改一处、两站自动分流，新增境外服务只需在此登记。
+ *
+ * 🔴 新增境外 URL 时：必须同时更新 external-endpoints.cn.ts，
+ *    否则 .cn 产物会带出真实境外地址，被 scripts/build-verify.sh 拦下。
+ */
+
+/** 汇率主源（exchangerate-api.com，免费层 1500 请求/月） */
+export const FX_PRIMARY_BASE_URL = "https://v6.exchangerate-api.com/v6";
+
+/** 汇率备用源（Frankfurter，免 key） */
+export const FX_FALLBACK_BASE_URL = "https://api.frankfurter.app";
+
+/** Paddle 结账 SDK（仅 .com 使用；.cn 走微信支付） */
+export const PADDLE_JS_SRC = "https://cdn.paddle.com/paddle/v2/paddle.js";
+
+/** Yandex Metrica 主机（仅 .com 使用；.cn 不加载任何境外统计） */
+export const YANDEX_METRIKA_HOST = "https://mc.yandex.ru";

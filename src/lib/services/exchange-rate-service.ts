@@ -16,6 +16,9 @@ import type {
 import { EXCHANGE_RATE_API, UPDATE_STRATEGY, SUPPORTED_CURRENCIES } from '../../config/exchange-rates';
 import { validateExchangeRate } from '../arbitrage/validation';
 import { EXCHANGE_RATE_CACHE_TTL } from '../arbitrage/formulas';
+// 数据不出境：`.cn` 不得访问境外汇率源。构建期已把 external-endpoints 换成境内占位
+// （产物内零境外域名），此处再兜一道运行期 fail-closed —— 双保险，任一层失效都不会出网。
+import { isComSite } from '../../config/site';
 
 /**
  * 内存缓存项
@@ -151,6 +154,13 @@ export class ExchangeRateService {
   async updateRates(
     currencyPairs?: Array<{ baseCurrency: CurrencyCode; targetCurrency: CurrencyCode }>
   ): Promise<ExchangeRateUpdateResponse> {
+    // 🔴 数据不出境：.cn 站直接拒绝（与 refreshAllRates 同口径）。
+    if (!isComSite()) {
+      return {
+        success: false,
+        error: 'cn-build-disabled: 境外汇率源在 .cn 站不可用（数据不出境）',
+      };
+    }
     // 防止并发更新
     if (this.updateInProgress) {
       console.log('汇率更新已在进行中，跳过');
@@ -542,6 +552,15 @@ export class ExchangeRateService {
    * 避免原 updateRates 默认生成 210 个货币对逐对请求。
    */
   async refreshAllRates(): Promise<ExchangeRateUpdateResponse> {
+    // 🔴 数据不出境：.cn 站直接拒绝，不做任何境外请求。
+    //    .cn 的汇率读取走 getLiveRatesFromDb()（读境内库）+ 静态表兜底，本就不需要拉外网。
+    if (!isComSite()) {
+      return {
+        success: false,
+        error: 'cn-build-disabled: 境外汇率源在 .cn 站不可用（数据不出境）',
+        warnings: ['如需更新 .cn 汇率，请由运营在境内后台导入静态汇率表'],
+      };
+    }
     if (this.updateInProgress) {
       return { success: false, error: '汇率更新已在进行中' };
     }

@@ -78,12 +78,13 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
 
       - name: Init build database schema
-        # R4 修复：构建期临时 postgres service 只有空库无表，ISR 预渲染真实连库查询
-        # （如 miniapp/brands-categories 的 prisma.category.findMany）会因
-        # "table does not exist"（P2021）失败。用 prisma db push 按仓库 schema 建好
-        # 全部表结构（空表无数据），与 R1 部署期做法一致；--skip-generate 不再重复生成
-        # client（上一步已生成）。migrations 仅 2 个增量、依赖历史基础表，空库必须 db push。
-        run: npx prisma db push --skip-generate
+        # 构建期临时 postgres service 为空库，而 ISR 预渲染会真实连库查询
+        # （如 miniapp/brands-categories 的 prisma.category.findMany），无表则 P2021 失败。
+        # 2026-11-29 起改为 `migrate deploy`：prisma/migrations/0_init_baseline 是从生产
+        # schema 导出的全量快照（已入库），空库据此建全部表；历史上那两个增量迁移
+        # 已随基线一并移除（其效果已包含在快照里，否则会重复 ADD COLUMN）。
+        # 与 ECS 部署期（deploy/deploy-cn.sh）使用同一套迁移，CI 与生产不再两套逻辑。
+        run: npx prisma migrate deploy
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
 
@@ -102,6 +103,24 @@ jobs:
           # 下方 docker build 步骤经 --build-arg NEXT_PUBLIC_APP_URL 传同一值，二者须一致。
           NEXT_PUBLIC_APP_URL: https://usedfarmmach.cn
 
+      # 🔴 位置不可调换：必须在 `npm run build` 之后（脚本要读 .next 产物，
+      #    之前跑会因构建目录不存在直接 exit 1），且必须在 docker build 之前
+      #    （产物不纯就不要打镜像、不要上传 OSS）。
+      # 这是第一道门（快速预检）：早于 docker build 的 10 分钟，失败可立刻止损。
+      # 注意：镜像内会二次 `RUN npm run build`（Dockerfile.cn），所以本次校验的对象
+      #      并非最终上线产物 —— 真正的权威校验是 docker build 之后那一道。
+      - name: Build verify (.cn artifact purity, pre-docker)
+        run: bash scripts/build-verify.sh "${{ github.sha }}"
+
+      - name: Upload build-verify report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-verify-report
+          path: /tmp/build-verify-report-*.json
+          retention-days: 30
+          if-no-files-found: ignore
+
       - name: Build Docker image
         run: |
           # docker build 的 builder 阶段容器内 localhost 指容器自身，
@@ -115,6 +134,21 @@ jobs:
             --build-arg DATABASE_URL_CN=${{ env.CI_DATABASE_URL_DOCKER }} \
             -t usedfarmmach-cn:latest \
             -f Dockerfile.cn .
+
+      # 🔴 第二道门（权威）：Dockerfile.cn 的 builder 阶段会二次 `RUN npm run build`，
+      #    上面那道预检扫的是 runner 侧产物，并非最终上线内容。这里从刚构建的镜像里
+      #    导出 /app/.next 再校验一次，确保「真正要上线的产物」本身是干净的。
+      #    失败即中止：不推 OSS、不碰 ECS。
+      - name: Build verify (image artifacts, authoritative)
+        run: |
+          docker create --name bv-tmp usedfarmmach-cn:latest
+          rm -rf /tmp/image-next && mkdir -p /tmp/image-next
+          docker cp bv-tmp:/app/.next /tmp/image-next/next
+          docker rm -f bv-tmp
+          IMAGE_MODE=1 \
+          BUILD_DIR=/tmp/image-next/next \
+          REPORT_FILE=/tmp/build-verify-report-image-${{ github.sha }}.json \
+            bash scripts/build-verify.sh "${{ github.sha }}"
 
       - name: Install ossutil (Aliyun OSS CLI)
         run: |

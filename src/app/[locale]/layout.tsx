@@ -7,6 +7,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { YandexMetrika } from "@/components/analytics/yandex-metrika";
 import { OrganizationStructuredData } from "@/components/seo/structured-data";
 import { ThemeProvider } from "@/lib/theme/theme-provider";
 import { SmoothScrollProvider } from "@/lib/lenis/smooth-scroll-provider";
@@ -79,38 +80,8 @@ export default async function LocaleLayout({
           (function(){try{var p=new URLSearchParams(window.location.search);var r=p.get('ref');if(r){var v=encodeURIComponent(String(r).slice(0,64));document.cookie='ref_code='+v+';path=/;max-age=2592000;SameSite=Lax';}}catch(e){}})();
         `}</Script>
 
-        {/* Yandex Metrika — 俄罗斯广告流量监控 */}
-        <Script
-          id="yandex-metrika"
-          strategy="afterInteractive"
-        >{`
-          (function(m,e,t,r,i,k,a){
-            m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-            m[i].l=1*new Date();
-            for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-            k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-          })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=109732268', 'ym');
-
-          ym(109732268, 'init', {
-            accurateTrackBounce:true,
-            clickmap:true,
-            ecommerce:"dataLayer",
-            referrer: document.referrer,
-            ssr:true,
-            trackLinks:true,
-            url: location.href,
-            webvisor:true
-          });
-        `}</Script>
-        <noscript>
-          <div>
-            <img
-              src="https://mc.yandex.ru/watch/109732268"
-              style={{ position: "absolute", left: "-9999px" }}
-              alt=""
-            />
-          </div>
-        </noscript>
+        {/* Yandex Metrika — 俄罗斯广告流量监控（仅 .com；.cn 构建由 webpack 替换为空实现） */}
+        <YandexMetrika />
       </body>
     </html>
   );

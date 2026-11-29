@@ -55,7 +55,19 @@ const CSP_DIRECTIVES = [
   "worker-src 'self' blob:",
 ];
 
-const CSP = CSP_DIRECTIVES.join("; ");
+// `.cn` 不加载任何境外统计（Yandex）与境外收单（Paddle）：从 .com 策略里按源剔除，
+// 避免维护两份 CSP 造成漂移。剔除后若某天 .cn 真被注入境外脚本，浏览器会直接拦。
+// 注：CSP 是响应头、不进 .next/*.js，因此不影响 build-verify 的产物扫描；
+//     分站的意义是「即使有注入也加载不了」，属纵深防御。
+const CSP_DIRECTIVES_CN = CSP_DIRECTIVES.map((d) =>
+  d
+    .replace(/\s*https:\/\/mc\.yandex\.ru/g, "")
+    .replace(/\s*https:\/\/(\*\.)?paddle\.com/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+);
+
+const CSP = (IS_CN_BUILD ? CSP_DIRECTIVES_CN : CSP_DIRECTIVES).join("; ");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -123,6 +135,24 @@ const nextConfig = {
             __dirname,
             "src/lib/email/inbound-forwarder.disabled.ts"
           )
+        )
+      );
+
+      // 境外端点登记表：.cn 换成境内占位（汇率源 / Paddle SDK / Yandex 主机）。
+      // 目的：产物内零境外域名，且即使某条路径漏了分站守卫，请求也只打到本域。
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /[\\/]external-endpoints$/,
+          path.resolve(__dirname, "src/config/external-endpoints.cn.ts")
+        )
+      );
+
+      // Yandex Metrica 埋点组件：.cn 换成返回 null 的实现，
+      // 使 mc.yandex.ru 与上报代码在产物中物理不存在（原为根 layout 内联脚本）。
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /[\\/]yandex-metrika$/,
+          path.resolve(__dirname, "src/components/analytics/yandex-metrika.disabled.tsx")
         )
       );
     }
