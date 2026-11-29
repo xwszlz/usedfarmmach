@@ -187,33 +187,77 @@ run_migrate_deploy() {
     prisma migrate deploy --schema=/app/prisma/schema.prisma 2>&1
 }
 
+# 迁移失败时的现场提示。脚本在「拉起 app + scout」之后才跑迁移，
+# 一旦中途 exit，末尾的 nginx -t / reload 不会执行；而 --force-recreate
+# 已让 app 换容器（可能换 IP），nginx 进程内固化的是旧 upstream IP，
+# 有 0.1 秒级 502 的风险。这里给出可直接粘贴的热加载命令（不停容器）。
+migration_failed_hint() {
+  echo "WARN: 本次已 --force-recreate app/scout，但迁移失败使 nginx reload 未执行。" >&2
+  echo "      若 .cn 出现快速 502，请在 ECS 执行（热加载，不中断服务）：" >&2
+  echo "      docker compose -f $COMPOSE_FILE --env-file $ENV_FILE exec -T nginx nginx -s reload" >&2
+}
+
+# 判断「库里已有业务表、只是缺 _prisma_migrations 记录」。
+# migrate deploy 在既有库上重放 CREATE TABLE，Prisma **不一定**报 P3005
+# （P3005 主要是 migrate dev 的提示），更常见的是 PostgreSQL 的
+# `relation "..." already exists` / SQLSTATE 42P07。故两者都要匹配。
+# 用 bash 原生匹配而非 echo|grep：pipefail 下 grep -q 提前退出会让管道
+# 整体非零，在 elif 条件位置可能误判。
+is_existing_db_error() {
+  case "$1" in
+    *P3005*|*"schema is not empty"*|*"already exists"*|*42P07*) return 0 ;;
+  esac
+  return 1
+}
+
 if [ "$NEW_HASH" = "$OLD_HASH" ] && [ -f "$MIGRATE_MODE_MARK" ]; then
   echo "==> schema 未变化（sha256=$NEW_HASH），跳过 prisma migrate deploy"
 else
   echo "==> 执行 prisma migrate deploy（old=${OLD_HASH:-none} new=$NEW_HASH）"
-  MIGRATE_OUT="$(run_migrate_deploy)"
-  MIGRATE_RC=$?
+
+  # 🔴 set -e 陷阱（2026-11-29 run 46284489253 实测）：
+  #   `VAR="$(cmd)"` 在 set -e 下若 cmd 返回非零会**立即终止脚本**，
+  #   下一行 `RC=$?` 与所有 if/elif 分支全部成为死代码；而 run_migrate_deploy
+  #   已用 2>&1 把 Prisma 错误收进变量 ⇒ 变量从未被打印 ⇒ CI 日志只剩
+  #   "Process exited with status 1"，看不到任何真实原因，P3005 自动
+  #   baseline 分支也永远走不到。
+  #   正解：赋值放到 if 的条件位置（errexit 对条件位置不生效）。
+  if MIGRATE_OUT="$(run_migrate_deploy)"; then
+    MIGRATE_RC=0
+  else
+    MIGRATE_RC=$?
+  fi
+
+  # 无论成败都先打印 Prisma 原文 —— 这是排障的唯一证据，不可再被吞掉。
+  if [ -n "$MIGRATE_OUT" ]; then
+    echo "----- prisma migrate deploy 输出（exit=$MIGRATE_RC）-----"
+    echo "$MIGRATE_OUT"
+    echo "----- 输出结束 -----"
+  fi
 
   if [ $MIGRATE_RC -eq 0 ]; then
-    echo "$MIGRATE_OUT"
-  elif echo "$MIGRATE_OUT" | grep -qE "P3005|schema is not empty"; then
+    echo "==> migrate deploy 成功"
+  elif is_existing_db_error "$MIGRATE_OUT"; then
     # 场景 B：已有表但无迁移记录（本项首次切换）。基线快照即当前 schema，
     # 标记为已应用即可；此后 deploy 只会应用基线之后的新增迁移。
-    echo "==> 检测到既有库尚无迁移记录（P3005），将基线标记为已应用"
+    echo "==> 判定为既有库缺迁移记录，执行 resolve --applied 0_init_baseline"
     docker exec -e DATABASE_URL="$DB_URL_CN" cn-app \
       prisma migrate resolve --applied 0_init_baseline --schema=/app/prisma/schema.prisma || {
         echo "ERROR: 基线标记失败（migrate resolve），部署中止" >&2
+        migration_failed_hint
         exit 1
       }
-    MIGRATE_OUT="$(run_migrate_deploy)" || {
-      echo "$MIGRATE_OUT" >&2
+    if RETRY_OUT="$(run_migrate_deploy)"; then
+      echo "$RETRY_OUT"
+    else
+      echo "$RETRY_OUT" >&2
       echo "ERROR: 基线标记后 migrate deploy 仍失败，部署中止" >&2
+      migration_failed_hint
       exit 1
-    }
-    echo "$MIGRATE_OUT"
+    fi
   else
-    echo "$MIGRATE_OUT" >&2
-    echo "ERROR: prisma migrate deploy 失败，部署中止（未写入 schema 哈希标记）" >&2
+    echo "ERROR: prisma migrate deploy 失败（exit=$MIGRATE_RC），部署中止（未写入 schema 哈希标记）" >&2
+    migration_failed_hint
     exit 1
   fi
 
