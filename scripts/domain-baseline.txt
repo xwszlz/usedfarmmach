@@ -3,9 +3,22 @@
 # 匹配：子域视为已覆盖（基线有 aliyuncs.com ⇒ oss-cn-beijing.aliyuncs.com 通过）。
 # 更新：BUILD_VERIFY_UPDATE_BASELINE=1 bash scripts/build-verify.sh
 #       更新后务必把 diff 贴进 PR 描述，供评审确认新增域名无害。
-# 首次建立 2026-11-29：取自 CI run 46278709091 的完整清点（130 条），
-#   并补入原先靠白名单放行的自有/境内服务父域（子域自动覆盖）。
-#   已剔除禁用域名（github.com → 改为 api.github.com；open.er-api.com 由 er-api.com 覆盖）。
+# 首次建立 2026-11-29：取自 CI run 46278709091 的完整清点（130 条）。
+#
+# 分层原则（2026-11-30 修订）：
+#   - **数据通道**归 [1/5] FORBIDDEN 管，命中即阻断，绝不进基线
+#     （如 api.github.com / api.resend.com / exchangerate-api.com）。
+#   - **依赖自带的文档链接**才允许进基线（本文件），因为它们是第三方库源码里
+#     的仓库地址/issue 链接，编译进 chunk 只是字符串，不发起请求。
+#   - 判据不看「域名长什么样」，看「本方源码里有没有」（src/ 下 grep 为空即依赖带入）。
+#
+# github.com：依赖带入，非数据通道（2026-11-30 run 46283346268 实测定源）
+#   - node_modules/nodemailer/lib/punycode/index.js、smtp-connection/index.js
+#   - node_modules/exceljs/dist/es5/csv/csv.js、xlsx/xlsx.js（/admin/leads/import 解析用）
+#   - node_modules/next/dist/compiled/@vercel/og（app/icon.tsx 的 ImageResponse）
+#   本方源码 src/ 下已无 https://github.com（仅 external-endpoints.ts 的常量，.cn 构建期替换）。
+#   真正的 API 通道 api.github.com 仍由 FORBIDDEN 单独拦截。
+github.com
 aliyuncs.com
 alipay.com
 qq.com
