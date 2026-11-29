@@ -145,8 +145,10 @@ export default async function ProductPartsPage({
     }
   }
 
+  // 「查看全部零部件」入口显式带 mt=__all__；直接访问也默认全量，
+  // ownMachineType 仅用于「只看本机型」快捷筛选，不再作为默认过滤条件。
   const mtParam = getStr("mt");
-  const requestedMt = mtParam || ownMachineType || "__all__";
+  const requestedMt = mtParam || "__all__";
 
   const baseQuery = {
     productId: product.id,
