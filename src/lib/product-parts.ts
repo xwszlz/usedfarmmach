@@ -273,11 +273,11 @@ async function resolveScope(
   }
 
   // 3. 通用件兜底
+  // 不按「有图」裁剪：无图件在列表中有占位图，口径与「展示全部零部件」一致
   const genericCount = await prisma.part.count({
     where: {
       isActive: true,
       brand: { in: GENERIC_PART_BRANDS },
-      images: { isEmpty: false },
     },
   });
   if (genericCount > 0) {
@@ -396,7 +396,6 @@ export async function getProductPartsPage(
           where: {
             isActive: true,
             brand: { in: scope.genericBrands ?? [] },
-            images: { isEmpty: false },
           },
           select: HIERARCHY_SELECT,
           orderBy: [{ stockStatus: "asc" }, { createdAt: "desc" }],

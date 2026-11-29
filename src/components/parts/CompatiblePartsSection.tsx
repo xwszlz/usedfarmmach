@@ -63,8 +63,8 @@ export default function CompatiblePartsSection({
     load();
   }, [load]);
 
-  const allPartsHref = `/${locale}/products/${productId}/parts`;
-  const showViewAll = total > 0;
+  // 显式带 mt=__all__：打开即为该整机全量配件，不受「默认只看本机型」筛选影响
+  const allPartsHref = `/${locale}/products/${productId}/parts?mt=__all__`;
 
   return (
     <Card>
@@ -146,16 +146,25 @@ export default function CompatiblePartsSection({
               );
             })}
 
-            {/* 查看全部 → 该整机的独立零部件清单页 */}
-            {showViewAll && (
-              <Link
-                href={allPartsHref}
-                className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 hover:bg-primary-100 transition-colors"
-              >
-                {isZh ? `查看全部零部件 (${total})` : `View all parts (${total})`}
-                <ArrowRight className="h-3 w-3" />
-              </Link>
-            )}
+          </div>
+        )}
+
+        {/* 查看全部 → 整机全量零部件页。所有在售产品都给入口，0 条时也允许进入栏目自助浏览 */}
+        {!loading && !error && (
+          <div className={parts.length > 0 ? "mt-3" : ""}>
+            <Link
+              href={allPartsHref}
+              className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 hover:bg-primary-100 transition-colors"
+            >
+              {isZh
+                ? total > 0
+                  ? `查看全部零部件 (${total})`
+                  : "查看全部零部件"
+                : total > 0
+                  ? `View all parts (${total})`
+                  : "View all parts"}
+              <ArrowRight className="h-3 w-3" />
+            </Link>
           </div>
         )}
       </CardContent>

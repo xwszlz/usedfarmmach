@@ -54,7 +54,8 @@ export default function ProductPartsClient({ locale, product, result, ownMachine
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const currentMt = searchParams.get("mt") || (ownMachineType ?? "__all__");
+  // 与服务端一致：无 mt 参数时默认全部机型，ownMachineType 只用于「只看本机型」快捷键
+  const currentMt = searchParams.get("mt") || "__all__";
   const currentSs = searchParams.get("ss") || "";
   const currentCg = searchParams.get("cg") || "";
   const currentBrand = searchParams.get("brand") || "";
@@ -362,7 +363,7 @@ export default function ProductPartsClient({ locale, product, result, ownMachine
                   type="button"
                   onClick={() => {
                     setKeyword("");
-                    pushParams({ mt: ownMachineType ?? "__all__", ss: null, cg: null, brand: null, q: null });
+                    pushParams({ mt: "__all__", ss: null, cg: null, brand: null, q: null });
                   }}
                   className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700"
                 >
