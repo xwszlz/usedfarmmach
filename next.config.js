@@ -23,7 +23,8 @@ const IS_DEV = process.env.NODE_ENV === "development";
  *   注意它是 document.createElement('script') 动态注入的，SSR HTML 里看不到，
  *   靠 curl 抓页面会漏掉 —— 这是「只看 curl 就配 CSP」最典型的踩坑点。
  * - script-src https://cdn.paddle.com：Paddle.js 结账（credits/recharge-form.tsx:46），
- *   `.cn` 因 `if (!isCom) return` 永不加载，但 CSP 是两站共用一份，必须写进来。
+ *   仅 `.com` 需要；`.cn` 由下方 CSP_DIRECTIVES_CN 剔除。
+ *   🔴 它是**字面量子域**，不是 `*.paddle.com` 通配，剔除正则必须单独覆盖。
  * - style-src 'unsafe-inline'：项目用 MUI（emotion），运行时插入 <style> 标签。
  * - img-src https://*.aliyuncs.com：实测 .cn 首页 100 处图片来自
  *   usedfarmmach-oss.oss-cn-beijing.aliyuncs.com。
@@ -57,17 +58,30 @@ const CSP_DIRECTIVES = [
 
 // `.cn` 不加载任何境外统计（Yandex）与境外收单（Paddle）：从 .com 策略里按源剔除，
 // 避免维护两份 CSP 造成漂移。剔除后若某天 .cn 真被注入境外脚本，浏览器会直接拦。
-// 注：CSP 是响应头、不进 .next/*.js，因此不影响 build-verify 的产物扫描；
-//     分站的意义是「即使有注入也加载不了」，属纵深防御。
+// 注：CSP 是响应头、不进 .next/*.js，build-verify 的产物扫描抓不到它，
+//     故下方额外加 .cn 构建期硬断言（fail-closed），不靠人工抓包复查响应头。
 const CSP_DIRECTIVES_CN = CSP_DIRECTIVES.map((d) =>
   d
     .replace(/\s*https:\/\/mc\.yandex\.ru/g, "")
-    .replace(/\s*https:\/\/(\*\.)?paddle\.com/g, "")
+    // 必须覆盖 cdn.paddle.com（字面量）、*.paddle.com（通配）、paddle.com 三种形态。
+    // 旧正则 (\*\.)?paddle\.com 匹配不到 cdn. 子域，线上 .cn CSP 因此残留境外脚本源。
+    .replace(/\s*https:\/\/(cdn\.|\*\.)?paddle\.com/g, "")
     .replace(/\s{2,}/g, " ")
     .trim()
 );
 
 const CSP = (IS_CN_BUILD ? CSP_DIRECTIVES_CN : CSP_DIRECTIVES).join("; ");
+
+// 🔴 .cn 构建期护栏（2026-11-30）：CSP 里绝不允许残留 Yandex / Paddle 源。
+// 背景：剔除正则曾漏掉字面量 `https://cdn.paddle.com`，线上 `.cn` 响应头长期
+// 带着境外脚本白名单；而 build-verify 只扫 .next 产物、看不见响应头。
+// 放到这里 = 把「境外端点清零」变成 .cn 构建的硬失败条件，任何人往
+// CSP_DIRECTIVES 新增境外源都会立刻被挡下，而不是等上线后人工抓包发现。
+if (IS_CN_BUILD && /yandex|paddle/i.test(CSP_DIRECTIVES_CN.join("; "))) {
+  throw new Error(
+    "[CN_BUILD_GUARD] .cn CSP 仍含境外源（yandex / paddle），请检查 CSP_DIRECTIVES_CN 剔除规则"
+  );
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
