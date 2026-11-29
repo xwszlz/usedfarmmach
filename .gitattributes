@@ -36,5 +36,8 @@
 *.sh  text eol=lf
 *.mjs text eol=lf
 *.sql text eol=lf
+# Prisma 读 migration_lock.toml 的 provider 值；CRLF 会让值变成 "postgresql\r"，
+# 旧版 CLI（ECS 容器内全局 prisma@5.14.0）可能判定 provider 不匹配。
+*.toml text eol=lf
 # 域名基线按行精确比对：CRLF 会让每一行都匹配不上，导致「全部域名都是新增」。
 scripts/domain-baseline.txt text eol=lf
