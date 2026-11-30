@@ -16,6 +16,7 @@ import { prisma } from "@/lib/db";
 import { signEmailToken, sha256 } from "@/lib/email-token";
 import { sendEmail } from "@/lib/email";
 import { rateLimit, rateLimitKeys } from "@/lib/rate-limit";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 /** 取客户端 IP（X-Forwarded-For 优先，回退 X-Real-IP） */
 function getClientIp(req: NextRequest): string | undefined {
@@ -99,7 +100,7 @@ export async function POST(request: NextRequest) {
           pwdHash: pwdHashDigest,
         });
         const locale = user.preferredLanguage || "zh";
-        const link = `${request.nextUrl.origin}/${locale}/auth/reset-password?token=${token}`;
+        const link = `${SITE_ORIGIN}/${locale}/auth/reset-password?token=${token}`;
 
         await sendEmail({
           to: user.email,

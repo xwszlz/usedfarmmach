@@ -15,6 +15,7 @@ import { prisma } from "@/lib/db";
 import { getTokenFromHeaders, getUserFromToken } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
 import { resolveInquiryRecipient } from "@/lib/products/contact-visibility";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -123,7 +124,7 @@ export async function POST(
       // 卖家点「回复」直接回到买家（.cn 无 inbound 解析，只能填买家真实邮箱；
       // 代价是卖家能看到买家邮箱，P2 才在 .com 侧做匿名转发）
       replyTo: user.email,
-      origin: request.nextUrl.origin,
+      origin: SITE_ORIGIN,
       locale: bargain.seller.preferredLanguage || "zh",
     });
 

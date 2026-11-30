@@ -15,6 +15,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyEmailToken } from "@/lib/email-token";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("token") || "";
   const localeParam = request.nextUrl.searchParams.get("locale") || "zh";
   const locale = /^[a-z]{2}$/.test(localeParam) ? localeParam : "zh";
-  const origin = request.nextUrl.origin;
+  const origin = SITE_ORIGIN;
 
   const fail = (reason: string, productId?: string) => {
     const back = productId

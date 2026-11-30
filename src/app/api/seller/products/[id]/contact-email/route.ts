@@ -17,6 +17,7 @@ import { checkProductEditPermission, describeEditDenial } from "@/lib/product-ed
 import { signEmailToken } from "@/lib/email-token";
 import { sendEmail } from "@/lib/email";
 import { normalizeContactEmail, contactEmailChanged } from "@/lib/products/contact-visibility";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -98,7 +99,7 @@ export async function POST(
       purpose: "verify_contact_email",
       productId: id,
     });
-    const origin = request.nextUrl.origin;
+    const origin = SITE_ORIGIN;
     const link = `${origin}/api/seller/products/contact-email/verify?token=${encodeURIComponent(
       verifyTokenValue
     )}&locale=${encodeURIComponent(locale)}`;

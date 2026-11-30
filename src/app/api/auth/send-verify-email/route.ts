@@ -17,6 +17,7 @@ import { getTokenFromHeaders, verifyToken } from "@/lib/auth";
 import { signEmailToken } from "@/lib/email-token";
 import { sendEmail } from "@/lib/email";
 import { rateLimit, rateLimitKeys } from "@/lib/rate-limit";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 /** 取客户端 IP（用于审计 / 限流） */
 function getClientIp(req: NextRequest): string | undefined {
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
       email: user.email,
       purpose: "verify_email",
     });
-    const link = `${request.nextUrl.origin}/${locale}/auth/verify-email?token=${emailToken}`;
+    const link = `${SITE_ORIGIN}/${locale}/auth/verify-email?token=${emailToken}`;
 
     await sendEmail({
       to: user.email,

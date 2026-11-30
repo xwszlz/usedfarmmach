@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { nanoid } from "nanoid";
 import { grantRegisterGiftIfNeeded } from "@/lib/credits/grant";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 /**
  * 品牌认领审核 API
@@ -216,7 +217,7 @@ export async function POST(
     let emailSkippedReason: string | undefined;
     const recipientEmail = emailValid ? (claim.email ?? "") : "";
     // 邮件链接站点感知 + 收件人语种（ExpoRegistration.locale，缺省 zh）
-    const mailOrigin = request.nextUrl.origin;
+    const mailOrigin = SITE_ORIGIN;
     const mailLocale = claim.locale || "zh";
 
     // 文案分流：复用场景绝不出现账号/密码（老账号有自己的密码，平台不掌握、更不重置）
