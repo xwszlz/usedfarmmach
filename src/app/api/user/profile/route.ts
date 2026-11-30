@@ -26,6 +26,7 @@ import { completeProfileSchema } from "@/lib/validators";
 import { grantRegisterGiftIfNeeded } from "@/lib/credits/grant";
 import { sendVerificationEmail } from "@/lib/email-actions";
 import { isComSite } from "@/config/site";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 export async function POST(request: NextRequest) {
   try {
@@ -132,7 +133,7 @@ export async function POST(request: NextRequest) {
           userId: payload.userId,
           email: normalizedEmail,
           locale: current?.preferredLanguage || "zh",
-          origin: request.nextUrl.origin,
+          origin: SITE_ORIGIN,
         });
       } catch (emailErr: unknown) {
         console.error("send verify email (profile) failed:", emailErr);

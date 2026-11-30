@@ -21,7 +21,10 @@ export interface SendVerificationEmailResult {
 /**
  * 发送邮箱验证邮件（verify_email 令牌）。
  * 限流：按邮箱每小时 ≤3（与本人触发接口 send-verify-email 同源 key）。
- * @param origin 站点 origin（用于拼绝对链接，如 https://usedfarmmach.com）
+ * @param origin 站点 origin（用于拼绝对链接，如 https://usedfarmmach.com）。
+ *   ⚠️ 必须由调用方传 SITE_ORIGIN（@/lib/site-url），**禁止传 request.nextUrl.origin**：
+ *   .cn 站请求经 nginx→容器转发后 Host 退化为 0.0.0.0:3000，会把内网地址写进邮件；
+ *   且用请求 Host 拼外链存在 Host 头注入风险。
  */
 export async function sendVerificationEmail(opts: {
   userId: string;

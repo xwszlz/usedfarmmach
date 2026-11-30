@@ -5,6 +5,7 @@ import { registerSchema } from "@/lib/validators";
 import { grantRegisterGiftIfNeeded } from "@/lib/credits/grant";
 import { sendVerificationEmail } from "@/lib/email-actions";
 import { isComSite } from "@/config/site";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 export async function POST(request: NextRequest) {
   ensureJwtSecret();
@@ -105,7 +106,7 @@ export async function POST(request: NextRequest) {
           userId: user.id,
           email: user.email,
           locale: user.preferredLanguage || "zh",
-          origin: request.nextUrl.origin,
+          origin: SITE_ORIGIN,
         });
       } catch (emailErr: unknown) {
         console.error("Auto send verify email failed:", emailErr);

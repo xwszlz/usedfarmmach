@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getTokenFromHeaders, getUserFromToken } from "@/lib/auth";
 import { createNotification } from "@/lib/notifications";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export async function POST(
       body: `${bargain.title}：成交价 ¥${bargain.sellerQuoteAmount.toLocaleString()}`,
       link: "/seller/inquiries",
       email: bargain.seller.email,
-      origin: request.nextUrl.origin,
+      origin: SITE_ORIGIN,
       locale: bargain.seller.preferredLanguage || "zh",
     });
 

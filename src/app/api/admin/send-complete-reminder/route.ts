@@ -15,6 +15,7 @@ import { getTokenFromHeaders, verifyToken } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import { createNotification } from "@/lib/notifications";
 import { rateLimit, rateLimitKeys } from "@/lib/rate-limit";
+import { SITE_ORIGIN } from "@/lib/site-url";
 
 export async function POST(request: NextRequest) {
   try {
@@ -82,7 +83,7 @@ export async function POST(request: NextRequest) {
     }
 
     const locale = target.preferredLanguage || "zh";
-    const link = `${request.nextUrl.origin}/${locale}/account/complete-profile`;
+    const link = `${SITE_ORIGIN}/${locale}/account/complete-profile`;
 
     // 6) 双通道：站内信 + 邮件（绝不导出 / 群发明文 PII）
     await createNotification({

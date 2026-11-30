@@ -33,7 +33,8 @@ export async function createNotification({
   body?: string;
   link?: string;
   email?: string | null;
-  /** 站点 origin（如 https://usedfarmmach.cn）；由调用方从 request.nextUrl.origin 传入 */
+  /** 站点 origin（如 https://usedfarmmach.cn）；调用方必须传 SITE_ORIGIN（@/lib/site-url），
+   *  禁止用 request.nextUrl.origin —— .cn 经 nginx→容器后 Host 会退化为 0.0.0.0:3000 */
   origin?: string;
   /** 收件人语种（如 zh）；缺省回退 "zh" */
   locale?: string;
