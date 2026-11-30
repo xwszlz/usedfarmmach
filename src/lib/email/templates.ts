@@ -43,6 +43,19 @@ function wrapShell(title: string, contentHtml: string): string {
 </html>`;
 }
 
+/**
+ * 按钮失效时的兜底入口。
+ *
+ * 只渲染一行可点击文字，**不展示裸链接**：链接里带 JWT token（长度 200+），
+ * 直接铺在邮件正文里对普通用户就是一团乱码，既看不懂也复制不全。
+ * 纯文本降级版本（text）仍保留完整链接，方便老客户端手工复制。
+ */
+function renderManualOpenLink(link: string, isZh: boolean): string {
+  const lead = isZh ? "按钮无法点击？请" : "Button not working? ";
+  const label = isZh ? "点此打开页面" : "Open the page";
+  return `${lead}<a href="${link}" style="color:#0f766e;text-decoration:underline;">${label}</a>`;
+}
+
 /** 邮箱验证邮件 */
 export function renderVerifyEmail(
   vars: BaseVars & { expiresMin: number }
@@ -64,7 +77,7 @@ export function renderVerifyEmail(
       <a href="${vars.link}" style="display:inline-block;background:#0f766e;color:#ffffff;padding:12px 28px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:600;">${buttonText}</a>
     </p>
     <p style="margin:0 0 8px;line-height:1.6;color:#6b7280;font-size:13px;">${expire}</p>
-    <p style="margin:0;line-height:1.6;color:#9ca3af;font-size:12px;word-break:break-all;">${vars.link}</p>`;
+    <p style="margin:0;line-height:1.6;color:#9ca3af;font-size:12px;">${renderManualOpenLink(vars.link, isZh)}</p>`;
 
   const text = `${title}\n${intro}\n${expire}\n${vars.link}`;
   return { subject, html: wrapShell(title, contentHtml), text };
@@ -91,7 +104,7 @@ export function renderResetPassword(
       <a href="${vars.link}" style="display:inline-block;background:#0f766e;color:#ffffff;padding:12px 28px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:600;">${buttonText}</a>
     </p>
     <p style="margin:0 0 8px;line-height:1.6;color:#6b7280;font-size:13px;">${expire}</p>
-    <p style="margin:0;line-height:1.6;color:#9ca3af;font-size:12px;word-break:break-all;">${vars.link}</p>`;
+    <p style="margin:0;line-height:1.6;color:#9ca3af;font-size:12px;">${renderManualOpenLink(vars.link, isZh)}</p>`;
 
   const text = `${title}\n${intro}\n${expire}\n${vars.link}`;
   return { subject, html: wrapShell(title, contentHtml), text };
