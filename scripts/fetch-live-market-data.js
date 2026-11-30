@@ -52,16 +52,24 @@ function matchIntlRows(key, intlByKey) {
 
 // 从 BrandBenchmark / InternationalPrice 记录中挑出「最近一次抓取」的真实汇率
 // 返回 { eurCny, usdCny, gbpCny, source, sourceDate }，找不到则为 null
+// 日期规范化：库内混用 YYYYMMDD 与 YYYY-MM-DD，字符串直接比较会让 20261129 > 2026-11-30
+function normFxDate(d) {
+  const s = String(d || '').trim();
+  if (/^\d{8}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.replace(/-/g, '');
+  return '';
+}
+
 function pickRealRates(benchRows, intlRows) {
   const candidates = [];
   for (const r of benchRows) {
     if (r.exchangeRate && r.currency) {
-      candidates.push({ cur: r.currency, rate: r.exchangeRate, date: r.sourceDate || '', src: 'BrandBenchmark/' + r.sourceSite });
+      candidates.push({ cur: r.currency, rate: r.exchangeRate, date: normFxDate(r.sourceDate), dateRaw: String(r.sourceDate || ''), src: 'BrandBenchmark/' + r.sourceSite });
     }
   }
   for (const r of intlRows) {
     if (r.exchangeRate && r.currency) {
-      candidates.push({ cur: r.currency, rate: r.exchangeRate, date: r.sourceDate || '', src: 'InternationalPrice/' + r.source });
+      candidates.push({ cur: r.currency, rate: r.exchangeRate, date: normFxDate(r.sourceDate), dateRaw: String(r.sourceDate || ''), src: 'InternationalPrice/' + r.source });
     }
   }
   if (!candidates.length) return null;
@@ -71,12 +79,21 @@ function pickRealRates(benchRows, intlRows) {
     const cur = String(c.cur).toUpperCase();
     if (!latest[cur] || c.date > latest[cur].date) latest[cur] = c;
   }
+  const fx = (cur) => latest[cur] || null;
+  const lastDate = Object.values(latest).map((v) => v.date).filter(Boolean).sort().pop() || null;
+  const fmtRaw = (d) => (d && d.length === 8 && /^\d{8}$/.test(d)) ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6) : (d || null);
   return {
-    eurCny: latest.EUR ? latest.EUR.rate : null,
-    usdCny: latest.USD ? latest.USD.rate : null,
-    gbpCny: latest.GBP ? latest.GBP.rate : null,
+    eurCny: fx('EUR') ? fx('EUR').rate : null,
+    usdCny: fx('USD') ? fx('USD').rate : null,
+    gbpCny: fx('GBP') ? fx('GBP').rate : null,
+    eurCnySource: fx('EUR') ? fx('EUR').src : null,
+    usdCnySource: fx('USD') ? fx('USD').src : null,
+    gbpCnySource: fx('GBP') ? fx('GBP').src : null,
+    eurCnyDate: fx('EUR') ? fmtRaw(fx('EUR').dateRaw) : null,
+    usdCnyDate: fx('USD') ? fmtRaw(fx('USD').dateRaw) : null,
+    gbpCnyDate: fx('GBP') ? fmtRaw(fx('GBP').dateRaw) : null,
     source: Object.values(latest).map((v) => v.src).join('; '),
-    sourceDate: Object.values(latest).map((v) => v.date).filter(Boolean).sort().pop() || null,
+    sourceDate: fmtRaw(lastDate),
   };
 }
 
@@ -175,6 +192,8 @@ async function main() {
   const counts = {};
   const siteAgg = {};
   for (const r of benchRows) {
+    // ARK 检索补价行不得污染一手聚合：日期会被刷成当日、在售台数会虚增
+    if (String(r.sourceUrl || '').includes('#ark-search')) continue;
     const site = r.sourceSite || '(未知)';
     siteAgg[site] = siteAgg[site] || { count: 0, sample: 0, lastDate: '' };
     siteAgg[site].count += r.listingCount || 0;
@@ -357,6 +376,12 @@ async function main() {
       usdCny,
       usdCnyFormatted: usdCny != null ? String(usdCny) : null,
       gbpCny: rates ? rates.gbpCny : null,
+      eurCnySource: rates ? rates.eurCnySource : null,
+      usdCnySource: rates ? rates.usdCnySource : null,
+      gbpCnySource: rates ? rates.gbpCnySource : null,
+      eurCnyDate: rates ? rates.eurCnyDate : null,
+      usdCnyDate: rates ? rates.usdCnyDate : null,
+      gbpCnyDate: rates ? rates.gbpCnyDate : null,
       source: rates ? rates.source : null,
       sourceDate: rates ? rates.sourceDate : null,
       // 不再提供 eurCnyChange / eurRub：库内无真实历史序列，不做假环比

@@ -1168,6 +1168,17 @@ async function upsertBenchmark(row, opts = {}) {
     }
   }
 
+  // (3) 置信度护栏（可选）：低置信度检索价（如 ARK web_search 的 0.3）不得覆盖
+  //     同品牌+机型+源站已有的高置信度一手直连价（约 0.7）。仅当调用方显式传
+  //     skipIfLowerConfidence:true 才生效；默认关闭，既有调用方行为逐字节不变。
+  if (existing && opts.skipIfLowerConfidence === true) {
+    const incoming = Number(row.confidenceScore);
+    const current = Number(existing.confidenceScore);
+    if (Number.isFinite(incoming) && Number.isFinite(current) && incoming < current) {
+      return { skipped: true, id: existing.id, reason: 'lower-confidence' };
+    }
+  }
+
   const data = {
     brand: row.brand,
     brandNameZh: row.brandNameZh,
@@ -2293,7 +2304,7 @@ async function fetchViaArkSearch(source, target, fx, opts = {}) {
   if (opts.dryRun === true) return { ...filled, dryRun: true };
 
   try {
-    const res = await upsertBenchmark(row);
+    const res = await upsertBenchmark(row, { skipIfLowerConfidence: true });
     return { ...filled, dryRun: false, id: res && res.id, skipped: !!(res && res.skipped) };
   } catch (e) {
     return { ...filled, status: 'failed', reason: `write-failed: ${e.message}` };
