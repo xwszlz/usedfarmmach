@@ -389,6 +389,20 @@ else
   fail_now "缺少 prisma/schema.prisma"
 fi
 
+# W1 PR-07：分站字典计数（结构计数）。
+# PR-07 把 i18n.ts 的动态模板 import 换成显式静态 import map 后，JSON 被并入 JS chunk，
+# .next 里不再有独立 messages/*.json 可数；静态 map 的 import 条数即进入 webpack
+# 模块图的字典份数。.cn 由构建期 NormalModuleReplacementPlugin 换成 messages.cn.ts，
+# CI 用 DICT_MAP 环境变量指向该文件（第一道/第二道门都要传）。
+DICT_MAP="${DICT_MAP:-src/lib/i18n/messages.ts}"
+if [ -f "$DICT_MAP" ]; then
+  DICT_BUNDLE_COUNT=$(grep -cE '^import .+ from "\.\./\.\./\.\./messages/[a-z]{2}\.json";' "$DICT_MAP" 2>/dev/null) || DICT_BUNDLE_COUNT=0
+else
+  DICT_BUNDLE_COUNT=0
+  tolerate "DICT_MAP 不存在: ${DICT_MAP}"
+fi
+info "dict_bundle_count: ${DICT_BUNDLE_COUNT} (${DICT_MAP})"
+
 SBOM_PATH="/tmp/sbom-${COMMIT_SHA}.spdx.json"
 if command -v syft >/dev/null 2>&1; then
   syft packages dir:. -o spdx-json > "${SBOM_PATH}" 2>/dev/null && [ -s "${SBOM_PATH}" ] \
@@ -416,6 +430,7 @@ if [ ${BLOCK} -gt 0 ]; then STATUS="failed"; RC=1; fi
   printf '  "tolerated": %s,\n' "$(json_arr "${TOLERATED[@]}")"
   printf '  "info": %s,\n' "$(json_arr "${INFO[@]}")"
   printf '  "schema_hash": "%s",\n' "${SCHEMA_HASH}"
+  printf '  "dict_bundle_count": %d,\n' "${DICT_BUNDLE_COUNT}"
   printf '  "blocker_count": %d,\n' "${BLOCK}"
   printf '  "tolerated_count": %d\n' "${TOL}"
   printf '}\n'
