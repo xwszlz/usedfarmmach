@@ -3,25 +3,43 @@
 import Link from "next/link";
 import { Globe } from "lucide-react";
 import { useState } from "react";
+import { getLocales } from "@/config/locales";
+import { getSiteVariant } from "@/config/site";
 
 interface LanguageSwitcherProps {
   locale: string;
   className?: string;
 }
 
-const languages = [
-  { code: "zh", label: "中文", flag: "🇨🇳" },
-  { code: "en", label: "English", flag: "🇺🇸" },
-  { code: "ru", label: "Русский", flag: "🇷🇺" },
-  { code: "es", label: "Español", flag: "🇪🇸" },
-  { code: "pt", label: "Português", flag: "🇧🇷" },
-  { code: "ar", label: "العربية", flag: "🇸🇦" },
-  { code: "fr", label: "Français", flag: "🇫🇷" },
-  { code: "hi", label: "हिन्दी", flag: "🇮🇳" },
-];
+/**
+ * 显示名 / 国旗元数据：只收录已有真实字典的 8 语。
+ * 16 语字典在 W2-3 补齐，提前放进来会让用户点到「显示英文」的假翻译。
+ * 语种集合本身不在这里定义，一律从真相源 getLocales() 取。
+ */
+const LANGUAGE_META: Record<string, { label: string; flag: string }> = {
+  zh: { label: "中文", flag: "🇨🇳" },
+  en: { label: "English", flag: "🇺🇸" },
+  ru: { label: "Русский", flag: "🇷🇺" },
+  es: { label: "Español", flag: "🇪🇸" },
+  pt: { label: "Português", flag: "🇧🇷" },
+  ar: { label: "العربية", flag: "🇸🇦" },
+  fr: { label: "Français", flag: "🇫🇷" },
+  hi: { label: "हिन्दी", flag: "🇮🇳" },
+};
+
+/**
+ * 当前站点下拉菜单真正可点的语种：.cn = zh/en 两语，.com = 8 语。
+ * 纯函数，便于单测锁死「.cn 不外露其他语种」。
+ */
+export function getSwitcherLanguages(site: "com" | "cn") {
+  return getLocales(site)
+    .filter((code) => code in LANGUAGE_META)
+    .map((code) => ({ code, ...LANGUAGE_META[code] }));
+}
 
 export function LanguageSwitcher({ locale, className }: LanguageSwitcherProps) {
   const [open, setOpen] = useState(false);
+  const languages = getSwitcherLanguages(getSiteVariant());
   const current = languages.find((l) => l.code === locale) || languages[0];
 
   return (
