@@ -12,8 +12,12 @@ import { OrganizationStructuredData } from "@/components/seo/structured-data";
 import { ThemeProvider } from "@/lib/theme/theme-provider";
 import { SmoothScrollProvider } from "@/lib/lenis/smooth-scroll-provider";
 import { SITE_ORIGIN } from "@/lib/site-url";
+// W1 PR-04：layout 的 locale 校验必须与 middleware / 真相源同源，
+// 否则只放宽 middleware 后 /de/ 仍在这里 notFound() → 404（第二硬阻塞）。
+import { SITE } from "@/config/site";
+import { getLocales } from "@/config/locales";
 
-const locales = ["zh", "en", "ru", "es", "pt", "ar", "fr", "hi"] as const;
+const locales = getLocales(SITE);
 const BASE_URL = SITE_ORIGIN;
 
 export async function generateMetadata({
