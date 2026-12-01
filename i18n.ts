@@ -11,7 +11,7 @@ export default getRequestConfig(async ({ locale }) => {
 
   return {
     locale,
-    // PR-07：原 `await import(\`./messages/${locale}.json\`)` 会建 webpack context module，
+    // PR-07：原动态模板 import 会建 webpack context module，
     // 把整个 messages/ 目录打进每个站点产物；静态 map 让 .cn 只打包 zh/en 两路。
     messages: getMessagesForLocale(locale),
   };
