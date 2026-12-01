@@ -623,7 +623,59 @@ export function RegisterForm({ locale }: RegisterFormProps) {
         minLength={6}
       />
 
-      {/* 手机号：`.cn` 必填（登录与找回密码的主身份），`.com` 可选 */}
+      {/* 邮箱 - 可选（`.cn` 用户不常用邮箱，仅作找回密码的备用通道） */}
+      <Input
+        id="reg-email"
+        name="email"
+        label={t("email") + "（可选）"}
+        type="email"
+        placeholder={t("emailPlaceholder") || "选填，用于找回密码"}
+      />
+
+      <Input
+        id="reg-company"
+        name="companyName"
+        label={t("companyName")}
+        placeholder={t("companyNamePlaceholder")}
+      />
+
+      {/*
+        地区字段区分（2026-12-01 老板拍板）：
+        `.cn` 选省份（国家恒为中国），`.com` 选国家。
+        两个 Select 共用 regionOptions，但 name 不同，落库进不同列。
+      */}
+      {isCom ? (
+        <Select
+          id="reg-country"
+          name="country"
+          label={t("country")}
+          options={regionOptions}
+          placeholder={t("countryPlaceholder")}
+        />
+      ) : (
+        <Select
+          id="reg-province"
+          name="province"
+          label={locale === "zh" ? "所在省份" : "Province"}
+          options={regionOptions}
+          placeholder={locale === "zh" ? "请选择省份（选填）" : "Select province (optional)"}
+        />
+      )}
+      <Select
+        id="reg-role"
+        name="role"
+        label={t("role")}
+        options={roleOptions}
+        defaultValue="buyer"
+      />
+
+      {/*
+        手机号 + 短信验证码放在表单最后（2026-12-01 老板实测反馈）：
+        原先它们在密码后面，用户得先拿验证码、再回头填邮箱/公司/省份/角色，
+        而验证码只有 60 秒倒计时，填到最后早过期了，只能再点一次"重新获取"。
+        挪到提交按钮正上方后，顺序变成「填完其它 → 拿码 → 填码 → 立刻提交」，
+        倒计时不再被中间的填写过程吃掉。字段名、校验、落库逻辑均未改动。
+      */}
       <Input
         id="reg-phone"
         name="phone"
@@ -684,52 +736,6 @@ export function RegisterForm({ locale }: RegisterFormProps) {
           )}
         </div>
       )}
-
-      {/* 邮箱 - 可选（`.cn` 用户不常用邮箱，仅作找回密码的备用通道） */}
-      <Input
-        id="reg-email"
-        name="email"
-        label={t("email") + "（可选）"}
-        type="email"
-        placeholder={t("emailPlaceholder") || "选填，用于找回密码"}
-      />
-
-      <Input
-        id="reg-company"
-        name="companyName"
-        label={t("companyName")}
-        placeholder={t("companyNamePlaceholder")}
-      />
-
-      {/*
-        地区字段区分（2026-12-01 老板拍板）：
-        `.cn` 选省份（国家恒为中国），`.com` 选国家。
-        两个 Select 共用 regionOptions，但 name 不同，落库进不同列。
-      */}
-      {isCom ? (
-        <Select
-          id="reg-country"
-          name="country"
-          label={t("country")}
-          options={regionOptions}
-          placeholder={t("countryPlaceholder")}
-        />
-      ) : (
-        <Select
-          id="reg-province"
-          name="province"
-          label={locale === "zh" ? "所在省份" : "Province"}
-          options={regionOptions}
-          placeholder={locale === "zh" ? "请选择省份（选填）" : "Select province (optional)"}
-        />
-      )}
-      <Select
-        id="reg-role"
-        name="role"
-        label={t("role")}
-        options={roleOptions}
-        defaultValue="buyer"
-      />
 
       {/* 数据出境单独同意（合规红线，必勾选）——仅 .com 站适用；.cn 数据境内存储，不涉及出境 */}
       {isCom && (
