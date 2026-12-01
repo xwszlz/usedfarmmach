@@ -94,3 +94,9 @@ _probe_*.js
 _repro_*.js
 _ai_bench_*.js
 _ark_probe*.js
+
+# Playwright E2E 门禁产物（2026-12-01）
+playwright-report/
+test-results/
+blob-report/
+.playwright/
