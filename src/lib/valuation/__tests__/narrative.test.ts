@@ -13,21 +13,25 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const siteState = vi.hoisted(() => ({ value: "com" as "com" | "cn" }));
 
-vi.mock("@/config/site", () => ({
-  SITE: "com",
-  siteConfig: {
-    site: "com",
-    siteName: "UsedFarmMach",
-    locales: ["zh", "en", "ru", "es", "pt", "ar", "fr", "hi"],
-    defaultLocale: "en",
-  },
-  siteConfigMap: {},
-  cnFeatures: {},
-  getSiteVariant: () => siteState.value,
-  isCnSite: () => siteState.value === "cn",
-  isComSite: () => siteState.value === "com",
-  isOverseasAiAllowed: () => siteState.value !== "cn",
-}));
+vi.mock("@/config/site", async () => {
+  // PR-03：站点支持语种从真相源读取；vi.mock 工厂提升 ⇒ 工厂内动态 import。
+  const { COM_LOCALES } = await import("@/config/locales");
+  return {
+    SITE: "com",
+    siteConfig: {
+      site: "com",
+      siteName: "UsedFarmMach",
+      locales: [...COM_LOCALES],
+      defaultLocale: "en",
+    },
+    siteConfigMap: {},
+    cnFeatures: {},
+    getSiteVariant: () => siteState.value,
+    isCnSite: () => siteState.value === "cn",
+    isComSite: () => siteState.value === "com",
+    isOverseasAiAllowed: () => siteState.value !== "cn",
+  };
+});
 
 vi.mock("@/lib/ai/ark-client", () => ({
   chatCompletionDoubao: vi.fn(),

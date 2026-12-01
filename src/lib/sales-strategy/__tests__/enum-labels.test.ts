@@ -24,10 +24,10 @@ import {
 import type { AiLocale } from "@/lib/i18n/ai-locale";
 
 /** 8 个受支持语种（与 `.com` 站点 locales 一致） */
-const ALL_LOCALES: readonly AiLocale[] = ["zh", "en", "ru", "es", "pt", "ar", "fr", "hi"];
+const RENDERED_LOCALES: readonly AiLocale[] = ["zh", "en", "ru", "es", "pt", "ar", "fr", "hi"];
 
 /** 除中文以外的 7 个语种：译名必须与原始中文不同 */
-const NON_ZH_LOCALES: readonly AiLocale[] = ALL_LOCALES.filter((l) => l !== "zh");
+const NON_ZH_LOCALES: readonly AiLocale[] = RENDERED_LOCALES.filter((l) => l !== "zh");
 
 /** `MarketAxis` 五值（strategy-schema.ts:155-164） */
 const MARKET_AXES = ["国内", "欧洲", "中亚", "非洲中东澳新", "新机对标"] as const;
@@ -55,7 +55,7 @@ const TRAFFIC_LIGHTS = ["friendly", "needPermit", "forbidden", "green", "yellow"
 
 describe("translateAxis · 市场轴位", () => {
   it("8 个语种都返回非空文案", () => {
-    for (const locale of ALL_LOCALES) {
+    for (const locale of RENDERED_LOCALES) {
       for (const axis of MARKET_AXES) {
         const label = translateAxis(axis, locale);
         expect(label, `${locale} / ${axis} 空文案`).toBeTruthy();
@@ -90,7 +90,7 @@ describe("translateAxis · 市场轴位", () => {
 
 describe("translateBasis · 价格口径", () => {
   it("6 个口径 × 8 语种都非空，且非中文语种不等于原文", () => {
-    for (const locale of ALL_LOCALES) {
+    for (const locale of RENDERED_LOCALES) {
       for (const basis of PRICE_BASES) {
         const label = translateBasis(basis, locale);
         expect(label, `${locale} / ${basis} 空文案`).toBeTruthy();
@@ -107,7 +107,7 @@ describe("translateBasis · 价格口径", () => {
 
 describe("translateUrgency / translateDealerRole / translateTrafficLight", () => {
   it("紧迫度 3 值 × 8 语种非空且非中文语种不等于原文", () => {
-    for (const locale of ALL_LOCALES) {
+    for (const locale of RENDERED_LOCALES) {
       for (const urgency of URGENCIES) {
         const label = translateUrgency(urgency, locale);
         expect(label).toBeTruthy();
@@ -117,7 +117,7 @@ describe("translateUrgency / translateDealerRole / translateTrafficLight", () =>
   });
 
   it("渠道角色 8 值 × 8 语种非空且非中文语种不等于原文", () => {
-    for (const locale of ALL_LOCALES) {
+    for (const locale of RENDERED_LOCALES) {
       for (const role of DEALER_ROLES) {
         const label = translateDealerRole(role, locale);
         expect(label).toBeTruthy();
@@ -127,7 +127,7 @@ describe("translateUrgency / translateDealerRole / translateTrafficLight", () =>
   });
 
   it("准入灯色两套写法（schema 键名 + 颜色别名）都有译名", () => {
-    for (const locale of ALL_LOCALES) {
+    for (const locale of RENDERED_LOCALES) {
       for (const light of TRAFFIC_LIGHTS) {
         const label = translateTrafficLight(light, locale);
         expect(label).toBeTruthy();
@@ -137,7 +137,7 @@ describe("translateUrgency / translateDealerRole / translateTrafficLight", () =>
   });
 
   it("否决分级保留 L1/L2/L3 编号（跨 PDF / Excel / 界面必须能对齐）", () => {
-    for (const locale of ALL_LOCALES) {
+    for (const locale of RENDERED_LOCALES) {
       for (const level of ["L1", "L2", "L3"] as const) {
         const label = translateRejectLevel(level, locale);
         expect(label.startsWith(level), `${locale} / ${level} 丢了档位编号`).toBe(true);
@@ -152,7 +152,7 @@ describe("未知枚举值 · 原样返回输入（绝不返回空串 / undefined
   const UNKNOWN = "北美洲特殊区" as const;
 
   it("五个翻译函数对未知值都原样返回", () => {
-    for (const locale of ALL_LOCALES) {
+    for (const locale of RENDERED_LOCALES) {
       expect(translateAxis(UNKNOWN, locale)).toBe(UNKNOWN);
       expect(translateBasis(UNKNOWN, locale)).toBe(UNKNOWN);
       expect(translateUrgency(UNKNOWN, locale)).toBe(UNKNOWN);
@@ -174,7 +174,7 @@ describe("未知枚举值 · 原样返回输入（绝不返回空串 / undefined
   });
 
   it("绝不返回 undefined / null", () => {
-    for (const locale of ALL_LOCALES) {
+    for (const locale of RENDERED_LOCALES) {
       for (const value of ["", UNKNOWN, "国内"]) {
         for (const fn of [
           translateAxis,
