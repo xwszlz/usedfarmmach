@@ -6,6 +6,26 @@ import { grantRegisterGiftIfNeeded } from "@/lib/credits/grant";
 import { sendVerificationEmail } from "@/lib/email-actions";
 import { isComSite } from "@/config/site";
 import { SITE_ORIGIN } from "@/lib/site-url";
+import { normalizePhone, verifyCode } from "@/lib/sms-code";
+import { isValidProvince } from "@/config/regions";
+
+/** 验证码失败原因 → 给用户看的中文提示 */
+function smsCodeErrorMessage(reason: string): string {
+  switch (reason) {
+    case "invalid_phone":
+      return "请输入正确的 11 位手机号";
+    case "no_code":
+      return "请先获取短信验证码";
+    case "expired":
+      return "验证码已过期，请重新获取";
+    case "used":
+      return "验证码已使用，请重新获取";
+    case "too_many_attempts":
+      return "验证码错误次数过多，请重新获取";
+    default:
+      return "验证码不正确，请重新输入";
+  }
+}
 
 export async function POST(request: NextRequest) {
   ensureJwtSecret();
@@ -20,10 +40,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { username, email, password, confirmPassword, phone, companyName, country, role, dataCrossBorderConsent } = parsed.data;
+    const { username, email, password, confirmPassword, phone, smsCode, province, companyName, country, role, dataCrossBorderConsent } = parsed.data;
 
-    // 注册层境内排除（仅 .com 国际站生效）：境内用户（手机号 +86 或 country=CN）不允许注册 .com
-    if (isComSite() && (phone?.startsWith("+86") || country === "CN")) {
+    /**
+     * 手机号归一化（`.cn` 必填、`+86`/空格/横线都吃）。
+     * 归一化放在最前面，后续查重、验码、落库全部用同一个值，避免同号不同写法落成两条记录。
+     */
+    const normalizedPhone = normalizePhone(phone);
+
+    // 注册层境内排除（仅 .com 国际站生效）：境内用户不允许注册 .com
+    // 判据加了「号码能被归一化成中国大陆手机」这一条——
+    // 原来只认 `+86` 前缀，用户填裸 `13800138000` 就能绕过，属于漏判。
+    if (
+      isComSite() &&
+      (phone?.startsWith("+86") || country === "CN" || normalizedPhone !== null)
+    ) {
       return NextResponse.json(
         {
           success: false,
@@ -54,6 +85,33 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    /**
+     * `.cn` 站：校验短信验证码。
+     *
+     * 🔴 顺序刻意放在「查重之后、落库之前」：
+     * 用户名/邮箱冲突这类可预期错误要在消耗验证码之前报出来，
+     * 否则用户改个用户名又得等 60 秒冷却重新发码。
+     */
+    if (!isComSite()) {
+      if (!normalizedPhone) {
+        return NextResponse.json(
+          { success: false, error: "请输入正确的 11 位手机号" },
+          { status: 400 }
+        );
+      }
+      const verified = await verifyCode({
+        phone: normalizedPhone,
+        scene: "register",
+        code: smsCode,
+      });
+      if (!verified.ok) {
+        return NextResponse.json(
+          { success: false, error: smsCodeErrorMessage(verified.reason), code: verified.reason.toUpperCase() },
+          { status: 400 }
+        );
+      }
+    }
+
     const passwordHash = await hashPassword(password);
 
     const user = await prisma.user.create({
@@ -61,9 +119,23 @@ export async function POST(request: NextRequest) {
         username,
         ...(email ? { email } : {}),
         passwordHash,
-        phone,
+        phone: normalizedPhone || phone,
+        /**
+         * `.cn` 站：手机号已通过验证码校验 → 置验证标记（合规留痕带时间戳）。
+         * `.com` 站：手机号仅作联系用途，从未验证过 → 保持 false。
+         * 🔴 这个标记是「手机号能作为身份凭据」的唯一依据，不能因为"填了就算"而置真。
+         */
+        ...(!isComSite() && normalizedPhone
+          ? { phoneVerified: true, phoneVerifiedAt: new Date() }
+          : {}),
+        /**
+         * `.cn` 站固定 country = "CN"（用省份表达精确归属，见 src/config/regions.ts），
+         * 客户端传什么国家都不采信；`.com` 站才用客户端传的 ISO2。
+         */
+        country: isComSite() ? country : "CN",
+        // 省份只在 .cn 采集，且必须是合法代码（防客户端塞任意字符串进库）
+        ...(!isComSite() && province && isValidProvince(province) ? { province } : {}),
         companyName,
-        country,
         role: role || "buyer",
         // 邮箱待补全标记：有邮箱则 false，无邮箱（小程序等）则 true
         emailPending: email ? false : true,

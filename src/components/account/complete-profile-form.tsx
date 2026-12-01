@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2 } from "lucide-react";
 import { isComSite } from "@/config/site";
+import { getCountryOptions, getProvinceOptions } from "@/config/regions";
 import {
   applyDraft,
   clearDraft,
@@ -25,10 +26,13 @@ interface CompleteProfileFormProps {
 /**
  * 补全资料表单的草稿白名单（机制见 `src/lib/form-draft.ts` 顶部）。
  * 🔴 `password` 不在名单里：这里虽然只是「设置密码」，但它照样是密码，不落盘。
+ *
+ * `province` 与 `country` 都在名单里：两站只会有其中一个控件存在，
+ * 多列一个不存在的字段不会有副作用（collectDraft 取不到值就是 undefined）。
  */
 const PROFILE_DRAFT: DraftSpec = {
   key: "ufm:profile-draft:v1",
-  textFields: ["email", "companyName", "country"],
+  textFields: ["email", "companyName", "country", "province"],
   checkboxFields: ["consent"],
 };
 
@@ -76,16 +80,11 @@ export function CompleteProfileForm({ locale }: CompleteProfileFormProps) {
     writeDraft(PROFILE_DRAFT, collectDraft(formRef.current, PROFILE_DRAFT));
   }, []);
 
-  const countryOptions = [
-    { value: "CN", label: locale === "zh" ? "中国" : locale === "ru" ? "Китай" : "China" },
-    { value: "US", label: locale === "zh" ? "美国" : locale === "ru" ? "США" : "United States" },
-    { value: "JP", label: locale === "zh" ? "日本" : locale === "ru" ? "Японія" : "Japan" },
-    { value: "AU", label: locale === "zh" ? "澳大利亚" : locale === "ru" ? "Австралія" : "Australia" },
-    { value: "BR", label: locale === "zh" ? "巴西" : locale === "ru" ? "Бразилія" : "Brazil" },
-    { value: "IN", label: locale === "zh" ? "印度" : locale === "ru" ? "Індія" : "India" },
-    { value: "RU", label: locale === "zh" ? "俄罗斯" : locale === "ru" ? "Росія" : "Russia" },
-    { value: "OTHER", label: locale === "zh" ? "其他" : locale === "ru" ? "Інше" : "Other" },
-  ];
+  /**
+   * 地区下拉：`.cn` 选省份（国家固定中国），`.com` 选国家。
+   * 与注册页保持同一口径（见 src/config/regions.ts 文件头）。
+   */
+  const regionOptions = isCom ? getCountryOptions(locale) : getProvinceOptions(locale);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -107,8 +106,16 @@ export function CompleteProfileForm({ locale }: CompleteProfileFormProps) {
     const email = (form.elements.namedItem("email") as HTMLInputElement).value || undefined;
     const companyName =
       (form.elements.namedItem("companyName") as HTMLInputElement).value || undefined;
-    const country =
-      (form.elements.namedItem("country") as HTMLSelectElement).value || undefined;
+    /**
+     * `.cn` 站：只提交 province，country 恒为 "CN"（后端同样强制覆盖，
+     * 客户端传什么国家都不采信）；`.com` 站：只提交 country。
+     */
+    const country = isCom
+      ? (form.elements.namedItem("country") as HTMLSelectElement)?.value || undefined
+      : "CN";
+    const province = isCom
+      ? undefined
+      : (form.elements.namedItem("province") as HTMLSelectElement)?.value || undefined;
     const password =
       (form.elements.namedItem("password") as HTMLInputElement).value || undefined;
 
@@ -116,6 +123,7 @@ export function CompleteProfileForm({ locale }: CompleteProfileFormProps) {
       email,
       companyName,
       country,
+      province,
       password,
       dataCrossBorderConsent: isCom ? consent : false,
     };
@@ -227,13 +235,23 @@ export function CompleteProfileForm({ locale }: CompleteProfileFormProps) {
         label={t("companyName")}
         placeholder={t("companyNamePlaceholder")}
       />
-      <Select
-        id="cp-country"
-        name="country"
-        label={t("country")}
-        options={countryOptions}
-        placeholder={t("countryPlaceholder")}
-      />
+      {isCom ? (
+        <Select
+          id="cp-country"
+          name="country"
+          label={t("country")}
+          options={regionOptions}
+          placeholder={t("countryPlaceholder")}
+        />
+      ) : (
+        <Select
+          id="cp-province"
+          name="province"
+          label={locale === "zh" ? "所在省份" : "Province"}
+          options={regionOptions}
+          placeholder={locale === "zh" ? "请选择省份（选填）" : "Select province (optional)"}
+        />
+      )}
       <Input
         id="cp-password"
         name="password"

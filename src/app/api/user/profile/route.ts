@@ -24,6 +24,7 @@ import { prisma } from "@/lib/db";
 import { getTokenFromHeaders, verifyToken, hashPassword } from "@/lib/auth";
 import { completeProfileSchema } from "@/lib/validators";
 import { grantRegisterGiftIfNeeded } from "@/lib/credits/grant";
+import { isValidProvince } from "@/config/regions";
 import { sendVerificationEmail } from "@/lib/email-actions";
 import { isComSite } from "@/config/site";
 import { SITE_ORIGIN } from "@/lib/site-url";
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { email, companyName, country, password, dataCrossBorderConsent } =
+    const { email, companyName, country, province, password, dataCrossBorderConsent } =
       parsed.data;
 
     // 3) 数据出境单独同意兜底校验（仅 .com 站；.cn 数据境内存储，不涉及出境）
@@ -115,6 +116,15 @@ export async function POST(request: NextRequest) {
     }
     if (country && country.trim().length > 0) {
       updateData.country = country.trim();
+    }
+    /**
+     * 省份只在 `.cn` 站写入，且必须是合法省级代码。
+     * `.com` 站的 country 是 ISO2，省维度无意义，不落库。
+     */
+    if (!isComSite() && province && isValidProvince(province)) {
+      updateData.province = province;
+      // `.cn` 站的地区归属恒为中国，防止历史数据里残留其他国家代码
+      updateData.country = "CN";
     }
     if (password) {
       updateData.passwordHash = await hashPassword(password);

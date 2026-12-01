@@ -17,6 +17,14 @@ model User {
   id                       String                @id @default(cuid())
   email                    String?               @unique
   phone                    String?
+  /// 中国省级行政区代码（HK/MO/TW 等 34 项，见 src/config/regions.ts）。
+  /// 🔴 仅 `.cn` 站采集；`.com` 站恒为 null。与 country 语义分离，不可混存。
+  province                 String?
+  /// 手机号是否经短信验证码验证通过（`.cn` 注册强制验证后置 true）。
+  /// 老账号（本字段引入前填写手机号的）一律为 false，不能作为身份凭据。
+  phoneVerified            Boolean               @default(false)
+  /// 手机号验证通过时间（合规留痕）
+  phoneVerifiedAt          DateTime?
   /// 邮箱待补全标记：小程序无邮箱注册自动置 true；web 注册有邮箱则 false
   emailPending             Boolean               @default(false)
   /// 邮箱是否已验证：阶段0补全即视为已验证（自证）；阶段1改为令牌验证后置 true
@@ -2627,4 +2635,34 @@ model SubsidyRawAccessLog {
 
   @@index([catalogId, createdAt])
   @@index([userId, createdAt])
+}
+
+/// 短信验证码（`.cn` 站注册 / 找回密码 / 免密登录共用，additive）
+///
+/// 🔴 安全设计：
+/// - **不存明文**：库里只有 `sha256(phone + code + 服务端盐)` 摘要，数据库被读走也无法直接
+///   拿来验证（6 位数字空间小，摘要不能抵抗离线穷举，但能挡住"一眼看穿"的日志/备份泄漏）
+/// - **一次性**：校验通过立刻写 `usedAt`，同一码不能二次使用
+/// - **短时效**：5 分钟过期，远短于邮件重置的 30 分钟
+/// - **防爆破**：`attempts` 累计 5 次直接判死，必须重新发码
+/// - 发送频次限流不依赖本表（用 createdAt 窗口统计），见 src/lib/sms-code.ts
+model SmsCode {
+  id        String    @id @default(cuid())
+  /// 归一化后的 11 位手机号（仅 `+86` 场景，不含区号前缀）
+  phone     String
+  /// 用途：register | reset | login。不同用途的码互不通用
+  scene     String
+  /// sha256(phone + code + salt) 的十六进制摘要
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  /// 校验失败次数，达到 5 即作废
+  attempts  Int       @default(0)
+  /// 请求来源 IP（排查滥用，不做 PII 以外的用途）
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  @@index([phone, scene, createdAt])
+  @@index([expiresAt])
+  @@map("sms_codes")
 }
