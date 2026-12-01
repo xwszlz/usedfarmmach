@@ -7,6 +7,8 @@
  *   组件用 useSite() 消费。
  * - 服务端：process.env.SITE 或直接从本模块 import { SITE, siteConfig }。
  */
+// PR-03：语种列表改从真相源读取；:56 locales: string[] 类型不变。
+import { ALL_LOCALES, CN_LOCALES } from "./locales";
 
 export type SiteVariant = "com" | "cn";
 
@@ -93,7 +95,7 @@ export const siteConfigMap: SiteConfigMap = {
   com: {
     site: "com",
     siteName: "AgriTrade",
-    locales: ["zh", "en", "ru", "es", "pt", "ar", "fr", "hi"],
+    locales: [...ALL_LOCALES],
     defaultLocale: "en",
     domains: {
       primary: "usedfarmmach.com",
@@ -137,7 +139,7 @@ export const siteConfigMap: SiteConfigMap = {
   cn: {
     site: "cn",
     siteName: "神雕农机",
-    locales: ["zh", "en"],
+    locales: [...CN_LOCALES],
     defaultLocale: "zh",
     domains: {
       primary: "usedfarmmach.cn",

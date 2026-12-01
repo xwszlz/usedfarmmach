@@ -33,7 +33,7 @@ import { describe, expect, it } from "vitest";
 import { SpecificationTable } from "@/components/product/specification-table";
 
 /** 平台对外支持的 8 个语种（顺序与 next-intl 路由一致） */
-const ALL_LOCALES = ["zh", "en", "ru", "es", "pt", "fr", "ar", "hi"] as const;
+const RENDERED_LOCALES = ["zh", "en", "ru", "es", "pt", "fr", "ar", "hi"] as const;
 
 /** 本次补翻的 5 个语种 */
 const PATCHED_LOCALES = ["es", "pt", "fr", "ar", "hi"] as const;
@@ -219,19 +219,19 @@ const LABELS = parseInlineLabels();
 describe("specification-table 内联 LABELS 语种覆盖", () => {
   it("8 个语种（zh/en/ru/es/pt/fr/ar/hi）在 LABELS 里都必须有条目", () => {
     const present = Object.keys(LABELS);
-    for (const locale of ALL_LOCALES) {
+    for (const locale of RENDERED_LOCALES) {
       expect(present, `LABELS 缺少语种：${locale}`).toContain(locale);
     }
   });
 
   it("LABELS 里不应出现 8 语种之外的意外语种（防止手滑写错语种码）", () => {
     const unexpected = Object.keys(LABELS).filter(
-      (locale) => !(ALL_LOCALES as readonly string[]).includes(locale),
+      (locale) => !(RENDERED_LOCALES as readonly string[]).includes(locale),
     );
     expect(unexpected, `LABELS 出现未知语种：${unexpected.join(", ")}`).toEqual([]);
   });
 
-  it.each([...ALL_LOCALES])("%s 覆盖全部 15 个 key 且值非空", (locale) => {
+  it.each([...RENDERED_LOCALES])("%s 覆盖全部 15 个 key 且值非空", (locale) => {
     const entries = LABELS[locale];
     expect(entries, `LABELS 缺少语种：${locale}`).toBeDefined();
     expect(Object.keys(entries).sort(), `${locale} 的 key 集合不完整`).toEqual(
@@ -243,13 +243,13 @@ describe("specification-table 内联 LABELS 语种覆盖", () => {
     }
   });
 
-  it.each([...ALL_LOCALES])("%s 的 key 顺序与 zh 对象一致（不增删、不换序）", (locale) => {
+  it.each([...RENDERED_LOCALES])("%s 的 key 顺序与 zh 对象一致（不增删、不换序）", (locale) => {
     expect(Object.keys(LABELS[locale])).toEqual(Object.keys(LABELS.zh));
   });
 });
 
 describe("specification-table 译文质量约束", () => {
-  it.each([...ALL_LOCALES])("%s 不出现纯残留英文整句（不允许原样等于 en）", (locale) => {
+  it.each([...RENDERED_LOCALES])("%s 不出现纯残留英文整句（不允许原样等于 en）", (locale) => {
     if (locale === "en") {
       return;
     }

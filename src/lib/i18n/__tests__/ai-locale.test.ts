@@ -11,30 +11,26 @@
  *      否则深度分析的 `condition: "excellent|good|fair|poor"` 会被模型本地化成中文，下游匹配全废。
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+// PR-03：站点语种集合从真相源读取；AI_LOCALES 本体仍是 8 语（ai-locale.ts 边界，本 PR 不扩）。
+import { COM_LOCALES, CN_LOCALES } from "@/config/locales";
 
 /**
  * 站点桩：`src/config/site.ts` 的 `SITE` 是 **import 时求值** 的模块常量，
  * 因此 `process.env.SITE = "cn"` 在 import 之后再改是无效的，必须整模块 mock。
  * 这里用 `vi.hoisted` 的共享状态，让每个 test 能独立切换 com/cn。
  */
-const site = vi.hoisted(() => {
-  const COM_LOCALES = ["zh", "en", "ru", "es", "pt", "ar", "fr", "hi"];
-  const CN_LOCALES = ["zh", "en"];
-  return {
-    variant: "com" as "com" | "cn",
-    COM_LOCALES,
-    CN_LOCALES,
-  };
-});
+const site = vi.hoisted(() => ({
+  variant: "com" as "com" | "cn",
+}));
 
-const COM_LOCALES = site.COM_LOCALES;
-const CN_LOCALES = site.CN_LOCALES;
-
-vi.mock("@/config/site", () => {
+vi.mock("@/config/site", async () => {
+  // vi.mock 工厂被提升到所有 import 之前 ⇒ 不能引用顶层 import 绑定，
+  // 必须在工厂内动态 import 真相源（Vitest 2.1.9 实测可行）。
+  const { COM_LOCALES: mockCom, CN_LOCALES: mockCn } = await import("@/config/locales");
   const siteConfig = {
     site: "com",
     siteName: "AgriTrade",
-    locales: [...site.COM_LOCALES],
+    locales: [...mockCom],
     defaultLocale: "en",
   };
   return {
@@ -42,7 +38,7 @@ vi.mock("@/config/site", () => {
     siteConfig,
     siteConfigMap: {
       com: siteConfig,
-      cn: { ...siteConfig, site: "cn", locales: [...site.CN_LOCALES], defaultLocale: "zh" },
+      cn: { ...siteConfig, site: "cn", locales: [...mockCn], defaultLocale: "zh" },
     },
     cnFeatures: {},
     getSiteVariant: () => site.variant,
@@ -93,9 +89,14 @@ beforeEach(() => {
 });
 
 describe("AI_LOCALES / AI_LOCALE_SELF_NAME —— 语种集合必须与前端一致", () => {
-  it("AI_LOCALES 与 .com 站点 locales 逐项一致（AI 不能吐前端切不回去的语种）", async () => {
+  it("AI_LOCALES 是 .com 站点 locales 的子集（AI 不能吐前端切不回去的语种）", async () => {
     const actual = await vi.importActual<typeof import("@/config/site")>("@/config/site");
-    expect([...AI_LOCALES]).toEqual(actual.siteConfigMap.com.locales);
+    // PR-03：.com locales 扩到 24 语，AI_LOCALES 仍是已配齐自称/国家映射的 8 语子集，
+    // 故断言改为子集 —— 语义不变（每个 AI 语种前端都能切回），不再要求 24=8 全等。
+    const comLocales = actual.siteConfigMap.com.locales;
+    for (const locale of AI_LOCALES) {
+      expect(comLocales).toContain(locale);
+    }
   });
 
   it("8 个语种每个都有本语种自称，且不是英文名", () => {
