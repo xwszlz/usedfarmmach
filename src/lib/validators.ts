@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isComSite } from "@/config/site";
+import { normalizePhone } from "@/lib/phone";
 import {
   UNDELIVERABLE_EMAIL_MESSAGE,
   isUndeliverableEmail,
@@ -26,7 +27,35 @@ export const registerSchema = z
       .string()
       .min(6, "Password must be at least 6 characters"),
     confirmPassword: z.string(),
-    phone: z.string().optional(),
+    /**
+     * 手机号。
+     *
+     * 🔴 `.cn` 站**必填**且必须是 11 位中国大陆手机号（2026-12-01 老板拍板）：
+     * 中国用户不用邮箱，手机号是唯一可靠的身份凭据，也是找回密码的主通道。
+     * `.com` 站保持可选（境外买家号码形态各异，阿里云国内短信也发不出去）。
+     *
+     * 允许带 `+86` / `86` / 空格 / 横线，由 sms-code 的 normalizePhone 归一化。
+     */
+    phone: isComSite()
+      ? z.string().optional()
+      : z
+          .string({ required_error: "请填写手机号" })
+          .min(1, "请填写手机号")
+          // 用与发码/验码完全相同的归一化函数判定，避免「schema 让过、normalize 不认」的两套口径
+          .refine((v) => normalizePhone(v) !== null, {
+            message: "请输入正确的 11 位手机号",
+          }),
+    /** 短信验证码：仅 `.cn` 站注册必填（6 位数字），由 /api/auth/sms/send-code 下发 */
+    smsCode: isComSite()
+      ? z.string().optional()
+      : z
+          .string({ required_error: "请填写短信验证码" })
+          .regex(/^\d{6}$/, "验证码为 6 位数字"),
+    /**
+     * 省级行政区代码（仅 `.cn`）。见 src/config/regions.ts。
+     * 允许空（不强制，避免抬高注册门槛），但一旦填了必须是合法代码。
+     */
+    province: z.string().max(8).optional(),
     companyName: z.string().optional(),
     country: z.string().optional(),
     role: z.enum(["buyer", "seller"]).default("buyer"),
@@ -100,6 +129,8 @@ export const completeProfileSchema = z.object({
     .or(z.literal("")),
   companyName: z.string().optional(),
   country: z.string().optional(),
+  /** 省级行政区代码（仅 `.cn`）；合法性由接口用 isValidProvince 再判一次 */
+  province: z.string().max(8).optional(),
   password: z.string().min(6, "Password must be at least 6 characters").optional(),
   dataCrossBorderConsent: isComSite()
     ? z

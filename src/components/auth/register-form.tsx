@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Home, Mail, UserPlus } from "lucide-react";
 import { isComSite } from "@/config/site";
+import { getCountryOptions, getProvinceOptions } from "@/config/regions";
 import {
   applyDraft,
   clearDraft,
@@ -30,11 +31,105 @@ interface RegisterFormProps {
  * 浏览器重启/崩溃恢复后它还在盘上，同源任意 XSS 也读得到，密码不配进这个名单。
  * 好消息是老板报的那个场景已经不靠它了 —— 点《数据出境》条款现在是**新标签打开**，
  * 原标签的表单动都不动，密码也不丢；只有手动刷新页面才需要重填密码。
+ *
+ * `smsCode` 同样不入草稿：验证码 5 分钟就过期，存下来只会让用户看到一个必然失败的旧码。
  */
 const REGISTER_DRAFT: DraftSpec = {
   key: "ufm:register-draft:v1",
-  textFields: ["username", "email", "phone", "companyName", "country", "role"],
+  textFields: ["username", "email", "phone", "companyName", "country", "province", "role"],
   checkboxFields: ["consent"],
+};
+
+/**
+ * 短信验证码相关的 8 语提示文案。
+ *
+ * 同上，内联而不进 `messages/*.json`（那 8 个文件不可重序列化）。
+ * `.cn` 站只有 zh/en，其余语言仅作兜底（`.com` 不显示这些控件）。
+ */
+const SMS_COPY: Record<
+  string,
+  { label: string; placeholder: string; send: string; sending: string; resend: string; gotCode: string; phoneInvalid: string; codeRequired: string }
+> = {
+  zh: {
+    label: "短信验证码",
+    placeholder: "6 位数字",
+    send: "获取验证码",
+    sending: "发送中…",
+    resend: "重新获取",
+    gotCode: "验证码已发至",
+    phoneInvalid: "请输入正确的 11 位手机号",
+    codeRequired: "请填写 6 位短信验证码",
+  },
+  en: {
+    label: "SMS code",
+    placeholder: "6 digits",
+    send: "Get code",
+    sending: "Sending…",
+    resend: "Resend",
+    gotCode: "Code sent to",
+    phoneInvalid: "Please enter a valid 11-digit mobile number",
+    codeRequired: "Please enter the 6-digit SMS code",
+  },
+  ru: {
+    label: "Код из SMS",
+    placeholder: "6 цифр",
+    send: "Получить код",
+    sending: "Отправка…",
+    resend: "Отправить снова",
+    gotCode: "Код отправлен на",
+    phoneInvalid: "Введите корректный 11-значный номер",
+    codeRequired: "Введите 6-значный код из SMS",
+  },
+  es: {
+    label: "Código SMS",
+    placeholder: "6 dígitos",
+    send: "Obtener código",
+    sending: "Enviando…",
+    resend: "Reenviar",
+    gotCode: "Código enviado a",
+    phoneInvalid: "Introduce un número de 11 dígitos válido",
+    codeRequired: "Introduce el código SMS de 6 dígitos",
+  },
+  pt: {
+    label: "Código SMS",
+    placeholder: "6 dígitos",
+    send: "Obter código",
+    sending: "Enviando…",
+    resend: "Reenviar",
+    gotCode: "Código enviado para",
+    phoneInvalid: "Informe um número de 11 dígitos válido",
+    codeRequired: "Informe o código SMS de 6 dígitos",
+  },
+  fr: {
+    label: "Code SMS",
+    placeholder: "6 chiffres",
+    send: "Obtenir le code",
+    sending: "Envoi…",
+    resend: "Renvoyer",
+    gotCode: "Code envoyé au",
+    phoneInvalid: "Saisissez un numéro à 11 chiffres valide",
+    codeRequired: "Saisissez le code SMS à 6 chiffres",
+  },
+  ar: {
+    label: "رمز SMS",
+    placeholder: "6 أرقام",
+    send: "احصل على الرمز",
+    sending: "جارٍ الإرسال…",
+    resend: "إعادة الإرسال",
+    gotCode: "تم إرسال الرمز إلى",
+    phoneInvalid: "أدخل رقمًا صحيحًا من 11 رقمًا",
+    codeRequired: "أدخل رمز SMS المكوّن من 6 أرقام",
+  },
+  hi: {
+    label: "SMS कोड",
+    placeholder: "6 अंक",
+    send: "कोड प्राप्त करें",
+    sending: "भेजा जा रहा है…",
+    resend: "फिर से भेजें",
+    gotCode: "कोड भेजा गया",
+    phoneInvalid: "कृपया 11 अंकों का सही मोबाइल नंबर दर्ज करें",
+    codeRequired: "कृपया 6 अंकों का SMS कोड दर्ज करें",
+  },
 };
 
 /**
@@ -174,6 +269,8 @@ export function RegisterForm({ locale }: RegisterFormProps) {
   const t = useTranslations("auth.register");
   // 数据出境单独同意仅在 .com 站适用（.cn 数据境内存储，不出境）
   const isCom = isComSite();
+  // 短信验证码文案：`.cn` 站点用 zh/en，其余语言按表回落
+  const smsCopy = SMS_COPY[locale] || SMS_COPY.zh;
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -183,6 +280,25 @@ export function RegisterForm({ locale }: RegisterFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   // 是否真的恢复出了内容 —— 决定要不要显示「已恢复上次填写的内容」
   const [draftRestored, setDraftRestored] = useState(false);
+
+  /**
+   * 短信验证码状态（仅 `.cn` 使用）。
+   *
+   * 手机号本身**不做受控**：草稿机制按 `name` 直接读写 DOM，
+   * 受控 input 会被 React 的 value 覆盖回上一次 state，导致草稿恢复后号码消失。
+   * 需要号码时统一从 `formRef.current` 里取。
+   */
+  const [smsCode, setSmsCode] = useState("");
+  const [countdown, setCountdown] = useState(0);
+  const [sendingCode, setSendingCode] = useState(false);
+  const [codeSentTo, setCodeSentTo] = useState("");
+
+  // 倒计时：setTimeout 每次减 1，比 setInterval 更不容易在组件卸载后继续跑
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [countdown]);
 
   /**
    * 注册成功态（2026-11-28 老板实测反馈）。
@@ -219,6 +335,47 @@ export function RegisterForm({ locale }: RegisterFormProps) {
   const handleDraftChange = useCallback(() => {
     writeDraft(REGISTER_DRAFT, collectDraft(formRef.current, REGISTER_DRAFT));
   }, []);
+
+  /**
+   * 发送短信验证码（仅 `.cn`）。
+   *
+   * 手机号从表单 DOM 里读（不做受控，理由见 smsCode 状态的注释）。
+   * 返回体里的 `retryAfterSeconds` 会直接灌进倒计时，让"发送过于频繁"这类
+   * 429 也能给出准确的剩余等待时间，而不是干巴巴一句"稍后再试"。
+   */
+  async function handleSendCode() {
+    setError("");
+    const raw = (formRef.current?.elements.namedItem("phone") as HTMLInputElement | null)?.value || "";
+    const phone = raw.replace(/[^\d]/g, "").replace(/^0086/, "").replace(/^86(?=\d{11}$)/, "");
+
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      setError(smsCopy.phoneInvalid);
+      return;
+    }
+
+    setSendingCode(true);
+    try {
+      const res = await fetch("/api/auth/sms/send-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, scene: "register" }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setCountdown(data.data?.cooldownSeconds ?? 60);
+        setCodeSentTo(data.data?.phoneMasked || phone);
+      } else {
+        setError(data.error || t("error"));
+        if (typeof data.retryAfterSeconds === "number" && data.retryAfterSeconds > 0) {
+          setCountdown(Math.min(data.retryAfterSeconds, 3600));
+        }
+      }
+    } catch {
+      setError(t("error"));
+    } finally {
+      setSendingCode(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -257,18 +414,53 @@ export function RegisterForm({ locale }: RegisterFormProps) {
       return;
     }
 
-    const data = {
-      username,
-      email: (form.elements.namedItem("email") as HTMLInputElement).value || undefined,
-      password,
-      confirmPassword,
-      phone: (form.elements.namedItem("phone") as HTMLInputElement).value || undefined,
-      companyName: (form.elements.namedItem("companyName") as HTMLInputElement).value || undefined,
-      country: (form.elements.namedItem("country") as HTMLSelectElement).value || undefined,
-      role: (form.elements.namedItem("role") as HTMLSelectElement).value || "buyer",
-      // 仅 .com 站需勾选；.cn 传 false（后端 schema 中该字段在 .cn 为可选）
-      dataCrossBorderConsent: isCom ? consent : false,
-    };
+    /**
+     * `.cn` 站：手机号与短信验证码均为必填（后端 registerSchema 同样强制）。
+     * 前端先挡一遍是为了避免无谓的请求，也为了让错误提示紧跟在控件旁边出现。
+     */
+    if (!isCom) {
+      const rawPhone = (form.elements.namedItem("phone") as HTMLInputElement).value || "";
+      const purePhone = rawPhone
+        .replace(/[^\d]/g, "")
+        .replace(/^0086/, "")
+        .replace(/^86(?=\d{11}$)/, "");
+      if (!/^1[3-9]\d{9}$/.test(purePhone)) {
+        setError(smsCopy.phoneInvalid);
+        setLoading(false);
+        return;
+      }
+      if (!/^\d{6}$/.test(smsCode.trim())) {
+        setError(smsCopy.codeRequired);
+        setLoading(false);
+        return;
+      }
+    }
+
+    const data = isCom
+      ? {
+          username,
+          email: (form.elements.namedItem("email") as HTMLInputElement).value || undefined,
+          password,
+          confirmPassword,
+          phone: (form.elements.namedItem("phone") as HTMLInputElement).value || undefined,
+          companyName: (form.elements.namedItem("companyName") as HTMLInputElement).value || undefined,
+          country: (form.elements.namedItem("country") as HTMLSelectElement).value || undefined,
+          role: (form.elements.namedItem("role") as HTMLSelectElement).value || "buyer",
+          dataCrossBorderConsent: consent,
+        }
+      : {
+          username,
+          email: (form.elements.namedItem("email") as HTMLInputElement).value || undefined,
+          password,
+          confirmPassword,
+          phone: (form.elements.namedItem("phone") as HTMLInputElement).value,
+          smsCode: smsCode.trim(),
+          // 省份（替代国家，`.cn` 固定 country=CN，后端会强制覆盖）
+          province: (form.elements.namedItem("province") as HTMLSelectElement)?.value || undefined,
+          companyName: (form.elements.namedItem("companyName") as HTMLInputElement).value || undefined,
+          role: (form.elements.namedItem("role") as HTMLSelectElement).value || "buyer",
+          dataCrossBorderConsent: false,
+        };
 
     try {
       const res = await fetch("/api/auth/register", {
@@ -373,16 +565,15 @@ export function RegisterForm({ locale }: RegisterFormProps) {
     );
   }
 
-  const countryOptions = [
-    { value: "CN", label: locale === "zh" ? "中国" : locale === "ru" ? "Китай" : "China" },
-    { value: "US", label: locale === "zh" ? "美国" : locale === "ru" ? "США" : "United States" },
-    { value: "JP", label: locale === "zh" ? "日本" : locale === "ru" ? "Японія" : "Japan" },
-    { value: "AU", label: locale === "zh" ? "澳大利亚" : locale === "ru" ? "Австралія" : "Australia" },
-    { value: "BR", label: locale === "zh" ? "巴西" : locale === "ru" ? "Бразилія" : "Brazil" },
-    { value: "IN", label: locale === "zh" ? "印度" : locale === "ru" ? "Індія" : "India" },
-    { value: "RU", label: locale === "zh" ? "俄罗斯" : locale === "ru" ? "Росія" : "Russia" },
-    { value: "OTHER", label: locale === "zh" ? "其他" : locale === "ru" ? "Інше" : "Other" },
-  ];
+  /**
+   * 地区下拉（2026-12-01 老板拍板区分口径）：
+   * - `.cn` 站 → **省份**（34 个省级行政区），国家固定中国，用省份表达精确归属
+   * - `.com` 站 → **国家**（覆盖六大区域的 ISO 清单），country 派生币种与计费
+   *
+   * 两者共用同一个 Select 组件但 name 不同（province / country），
+   * 落库时分别进 User.province 与 User.country，语义不混。
+   */
+  const regionOptions = isCom ? getCountryOptions(locale) : getProvinceOptions(locale);
 
   const roleOptions = [
     { value: "buyer", label: t("roleBuyer") },
@@ -432,7 +623,69 @@ export function RegisterForm({ locale }: RegisterFormProps) {
         minLength={6}
       />
 
-      {/* 邮箱 - 挪到下面，可选 */}
+      {/* 手机号：`.cn` 必填（登录与找回密码的主身份），`.com` 可选 */}
+      <Input
+        id="reg-phone"
+        name="phone"
+        label={isCom ? t("phone") : `${t("phone")}（必填）`}
+        type="tel"
+        inputMode="numeric"
+        placeholder={
+          isCom ? t("phonePlaceholder") : "请输入 11 位手机号（+86），用于登录与找回密码"
+        }
+        required={!isCom}
+      />
+
+      {/* 短信验证码：仅 `.cn`。`.com` 面向境外买家，阿里云国内短信覆盖不到 */}
+      {!isCom && (
+        <div>
+          <label
+            htmlFor="reg-smscode"
+            className="mb-1.5 block text-sm font-medium text-gray-700"
+          >
+            {smsCopy.label}
+            <span className="text-red-500"> *</span>
+          </label>
+          <div className="flex items-stretch gap-2">
+            {/*
+              受控 input：验证码需要"发送失败/超限"时被清空或回填，
+              且不进草稿（DraftSpec 白名单里没有 smsCode），所以受控不会和草稿机制打架。
+            */}
+            <input
+              id="reg-smscode"
+              name="smsCode"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={smsCode}
+              onChange={(e) => setSmsCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder={smsCopy.placeholder}
+              className="h-10 w-full min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm tracking-widest focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+            />
+            <button
+              type="button"
+              onClick={handleSendCode}
+              disabled={countdown > 0 || sendingCode}
+              className="h-10 shrink-0 rounded-lg border border-primary-500 px-3 text-sm font-medium text-primary-600 transition hover:bg-primary-50 disabled:cursor-not-allowed disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent"
+            >
+              {sendingCode
+                ? smsCopy.sending
+                : countdown > 0
+                  ? `${countdown}s`
+                  : codeSentTo
+                    ? smsCopy.resend
+                    : smsCopy.send}
+            </button>
+          </div>
+          {codeSentTo && (
+            <p className="mt-1 text-xs text-green-600">
+              {smsCopy.gotCode} {codeSentTo}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* 邮箱 - 可选（`.cn` 用户不常用邮箱，仅作找回密码的备用通道） */}
       <Input
         id="reg-email"
         name="email"
@@ -442,25 +695,34 @@ export function RegisterForm({ locale }: RegisterFormProps) {
       />
 
       <Input
-        id="reg-phone"
-        name="phone"
-        label={t("phone")}
-        type="tel"
-        placeholder={t("phonePlaceholder")}
-      />
-      <Input
         id="reg-company"
         name="companyName"
         label={t("companyName")}
         placeholder={t("companyNamePlaceholder")}
       />
-      <Select
-        id="reg-country"
-        name="country"
-        label={t("country")}
-        options={countryOptions}
-        placeholder={t("countryPlaceholder")}
-      />
+
+      {/*
+        地区字段区分（2026-12-01 老板拍板）：
+        `.cn` 选省份（国家恒为中国），`.com` 选国家。
+        两个 Select 共用 regionOptions，但 name 不同，落库进不同列。
+      */}
+      {isCom ? (
+        <Select
+          id="reg-country"
+          name="country"
+          label={t("country")}
+          options={regionOptions}
+          placeholder={t("countryPlaceholder")}
+        />
+      ) : (
+        <Select
+          id="reg-province"
+          name="province"
+          label={locale === "zh" ? "所在省份" : "Province"}
+          options={regionOptions}
+          placeholder={locale === "zh" ? "请选择省份（选填）" : "Select province (optional)"}
+        />
+      )}
       <Select
         id="reg-role"
         name="role"
