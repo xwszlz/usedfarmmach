@@ -457,8 +457,9 @@ export class ExchangeRateService {
       rate: rateValue,
       inverseRate: 1 / rateValue,
       source: 'static-fallback',
-      lastUpdated: new Date().toISOString(),
-      effectiveDate: new Date().toISOString(),
+      // 🔴 回落静态时必须暴露快照基准日，不能填 now()（填 now 等于伪造新鲜度）
+      lastUpdated: UPDATE_STRATEGY.fallbackStrategy.snapshotAt,
+      effectiveDate: UPDATE_STRATEGY.fallbackStrategy.snapshotAt,
       confidence: 0.5,
       isLive: false,
       isHistorical: false,
@@ -518,6 +519,16 @@ export class ExchangeRateService {
     base: CurrencyCode;
     rates: Record<string, number>;
     source: string;
+    /**
+     * **数据真实时刻**：命中的库内实时值里最新的 lastUpdated。
+     * 全部回落到静态兜底时，取 `fallbackStrategy.snapshotAt`（快照基准日）。
+     *
+     * 🔴 展示层必须用这个字段，而不是 `fetchedAt`。历史上这里返回的是
+     * `new Date().toISOString()`（请求时刻），于是 .cn 用着 2026-10-09 的静态值，
+     * 页面上却显示"刚刚更新"，让过期两个月的汇率看起来是实时的。
+     */
+    dataAt: string;
+    /** 本次请求的时刻（仅用于日志/调试，**不可作为数据新鲜度展示**） */
     fetchedAt: string;
   }> {
     const base: CurrencyCode = 'CNY';
@@ -525,6 +536,7 @@ export class ExchangeRateService {
     const staticRates = UPDATE_STRATEGY.fallbackStrategy.staticRates;
     const dbMap = await this.getAllLatestRatesFromDb();
     let liveCount = 0;
+    let newestMs = 0;
 
     for (const currency of SUPPORTED_CURRENCIES) {
       if (currency === 'CNY') continue;
@@ -532,6 +544,8 @@ export class ExchangeRateService {
       if (dbRate && !this.isRateStale(dbRate)) {
         rates[currency] = dbRate.rate;
         liveCount++;
+        const t = new Date(dbRate.lastUpdated).getTime();
+        if (Number.isFinite(t) && t > newestMs) newestMs = t;
       } else if (currency in staticRates) {
         rates[currency] = staticRates[currency as keyof typeof staticRates];
       } else {
@@ -543,7 +557,11 @@ export class ExchangeRateService {
     }
 
     const source = liveCount > 0 ? 'db-live' : 'static-fallback';
-    return { base, rates, source, fetchedAt: new Date().toISOString() };
+    const dataAt =
+      liveCount > 0 && newestMs > 0
+        ? new Date(newestMs).toISOString()
+        : UPDATE_STRATEGY.fallbackStrategy.snapshotAt;
+    return { base, rates, source, dataAt, fetchedAt: new Date().toISOString() };
   }
 
   /**

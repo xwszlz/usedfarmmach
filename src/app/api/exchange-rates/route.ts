@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic"; // 防 .cn 构建期静态固化，详�
  */
 export async function GET(request: NextRequest) {
   try {
-    const { base, rates, source, fetchedAt } = await exchangeRateService.getAllRates();
+    const { base, rates, source, dataAt, fetchedAt } = await exchangeRateService.getAllRates();
     const data: ExchangeRate[] = SUPPORTED_CURRENCIES.map((c, i) => {
       const rate = rates[c] ?? 1;
       return {
@@ -30,8 +30,10 @@ export async function GET(request: NextRequest) {
         rate,
         inverseRate: rate ? 1 / rate : 1,
         source,
-        lastUpdated: fetchedAt,
-        effectiveDate: fetchedAt,
+        // 🔴 用 dataAt（数据真实时刻）而不是 fetchedAt（请求时刻）。
+        //    此前填 fetchedAt 会让「静态兜底的历史值」在界面上显示为"刚更新"。
+        lastUpdated: dataAt,
+        effectiveDate: dataAt,
         confidence: source === "db-live" ? 0.9 : 0.5,
         isLive: source === "db-live",
         isHistorical: false,
@@ -41,7 +43,15 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ success: true, data }, { status: 200 });
+    return NextResponse.json(
+      {
+        success: true,
+        data,
+        // 元信息：让前端/排查者能区分「数据几点的」与「这次请求几点的」
+        meta: { source, dataAt, fetchedAt, isLive: source === "db-live" },
+      },
+      { status: 200 }
+    );
   } catch (error) {
     console.error("获取汇率API错误:", error);
     const errorMessage = error instanceof Error ? error.message : "内部服务器错误";

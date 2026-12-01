@@ -29,11 +29,23 @@
 
 name: CN Exchange Rate Daily Sync
 
+# ⚠️ 2026-12-01 起本工作流的 schedule 已停用（改为手动触发）。
+#
+# 原因：2026-11-29 的合规改造给 .cn 的 refreshAllRates() 加了 fail-closed 闸门 ——
+#   .cn 不得出境访问 Frankfurter / exchangerate-api.com。这是正确的合规姿态，但
+#   本工作流仍在每天 02:00 UTC 调用 /api/cron/update-exchange-rates，于是每天稳定
+#   返回 502（cn-build-disabled），且失败没有告警，属"每天报错但没人看"的僵尸任务。
+#
+# 替代方案（方案 A，老板 2026-12-01 拍板）：方向反过来 —— 数据入境。
+#   .com 在美国节点抓汇率落 Neon → .cn 在境内读取并写入 cn-postgres。
+#   实现为 scripts/sync-exchange-rates-from-neon.js，由 cn-scout 容器 cron 每日
+#   10:30（北京时间）执行，与 sync-prices-from-neon.js 同一条已验证通道。
+#
+# 保留本文件仅为保留手动排查入口（workflow_dispatch）。手动触发若仍返回 502，
+# 那是对预期的 —— .cn 本来就不该出境抓汇率。要验证汇率，请执行：
+#   ssh root@101.200.125.199 'docker exec cn-scout node /app/scripts/sync-exchange-rates-from-neon.js'
 on:
-  schedule:
-    # 每日 UTC 02:00 = 北京时间 10:00，与 .com Vercel Cron 对齐
-    - cron: "0 2 * * *"
-  workflow_dispatch: # 支持手动触发（验证用）
+  workflow_dispatch: # 仅手动触发（保留排查入口；定时已迁至 ECS cron）
 
 jobs:
   trigger-cn-exchange-rate:

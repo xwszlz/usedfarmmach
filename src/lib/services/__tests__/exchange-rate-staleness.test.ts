@@ -89,3 +89,44 @@ describe("maxAgeHours = 36：库内值的「新鲜」窗口", () => {
     expect(all.source).toBe("static-fallback");
   });
 });
+
+/**
+ * 数据时刻 ≠ 请求时刻
+ *
+ * 背景（2026-12-01 实测）：.cn 的 /api/exchange-rates 返回 source=static-fallback、
+ * 用的是 2026-10-09 的静态快照，但 lastUpdated 字段返回的是 `new Date()`（请求时刻），
+ * 于是每刷新一次页面，"更新时间"就变成"刚刚" —— 过期近两个月的死值被包装成实时数据。
+ * 这不是显示瑕疵，是诚信问题：报价折算是拿它算的。
+ *
+ * 因此钉死两条：① 兜底时 dataAt 必须是快照基准日；② 命中库内值时 dataAt 必须是
+ * 那条数据的真实 lastUpdated，绝不能是 now。
+ */
+describe("dataAt：暴露真实数据时刻，禁止用请求时刻", () => {
+  it("命中库内新鲜值时，dataAt = 该值的 lastUpdated（不是 now）", async () => {
+    const t = hoursAgo(2);
+    mockRows([row(LIVE_USD, t)]);
+    const all = await new ExchangeRateService().getAllRates();
+    expect(all.source).toBe("db-live");
+    expect(all.dataAt).toBe(new Date(t).toISOString());
+    // 关键断言：dataAt 不能被写成"现在"
+    expect(all.dataAt).not.toBe(all.fetchedAt);
+    expect(Math.abs(new Date(all.dataAt).getTime() - Date.now())).toBeGreaterThan(
+      60 * 60 * 1000
+    );
+  });
+
+  it("全部回落静态兜底时，dataAt = 快照基准日（2026-10-09），不是 now", async () => {
+    mockRows([]);
+    const all = await new ExchangeRateService().getAllRates();
+    expect(all.source).toBe("static-fallback");
+    expect(all.dataAt).toBe(UPDATE_STRATEGY.fallbackStrategy.snapshotAt);
+    expect(all.dataAt.startsWith("2026-10-09")).toBe(true);
+  });
+
+  it("库内值过期（37h）回落兜底，dataAt 也必须是快照基准日", async () => {
+    mockRows([row(LIVE_USD, hoursAgo(37))]);
+    const all = await new ExchangeRateService().getAllRates();
+    expect(all.source).toBe("static-fallback");
+    expect(all.dataAt).toBe(UPDATE_STRATEGY.fallbackStrategy.snapshotAt);
+  });
+});

@@ -146,6 +146,14 @@ export const UPDATE_STRATEGY = {
   fallbackStrategy: {
     enableCacheFallback: true, // 启用缓存回退
     enableStaticFallback: true, // 启用静态值回退
+    /**
+     * 静态快照的**基准日**（ISO）。
+     *
+     * 🔴 对外展示必须用这个日期，绝不能用请求时刻。此前的实现把 lastUpdated 填成
+     * `new Date()`，导致「一个月前的死值」在页面上看起来是「刚刚更新」—— 属于
+     * 诚信问题，不是显示瑕疵。回落静态兜底时，lastUpdated 一律取本字段。
+     */
+    snapshotAt: '2026-10-09T00:00:00.000Z',
     staticRates: {
       // 1 CNY = X 外币；快照基准 2026-10-09（Frankfurter，RUB 由 USD/RUB≈85.16 与 USD/CNY≈6.69 推算≈12.73）
       // 仅作离线兜底；每日 cron（fix/exchange-rate-wiring）从实时源刷新并落库后覆盖此处。
