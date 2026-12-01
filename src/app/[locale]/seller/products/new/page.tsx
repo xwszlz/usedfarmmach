@@ -603,10 +603,15 @@ export default function NewProductPage() {
     // 校验：缺什么提示什么（2026-12-01 老板反馈）
     // 原先是一次性罗列「品牌、品类、型号、年份、工况/小时数、价格、地区为必填」，
     // 用户看不出自己到底差哪一项，还得逐项比对。现在改为动态收集真正缺失的字段，
-    // 只报当前缺的那几项，已填好的不再出现。校验条件本身一条未减，仅改变提示呈现方式。
+    // 只报当前缺的那几项，已填好的不再出现。
+    //
+    // 2026-12-01 补：品类此前只标了 * 却从不校验，用户不选也照样提交，
+    // 落库后 categoryName 被兜底成「其他」，在 /products 筛选与 SEO 里等于消失。
+    // 现按品牌同样的 select/custom 双分支补齐，与 UI 上的 * 承诺一致。
     const missing: string[] = [];
     if (imageFiles.length === 0) missing.push("产品图片");
     if (brandMode === "select" ? !form.brandId : !form.brandName) missing.push("品牌");
+    if (catMode === "select" ? !form.categoryId : !form.categoryName) missing.push("品类");
     if (!form.modelName) missing.push("型号");
     if (!form.year) missing.push("出厂年份");
     if (!form.workingHours) missing.push("工况/小时数");
