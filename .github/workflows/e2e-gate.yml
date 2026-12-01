@@ -1,0 +1,43 @@
+name: E2E Gate (Playwright self-check)
+
+# V1.0 提测前置门禁：证明 Playwright 工具链 + Chromium 在新 clone / CI 可真实启动。
+# 默认只跑 e2e/smoke.spec.ts（引擎自检），不依赖 DATABASE_URL / Next 构建产物 / 外网。
+# 真实站点拨测（live-routing.spec.ts）由 E2E_BASE_URL 控制，不在本 workflow 启用，
+# 避免把线上可用性绑进 PR 门禁 —— 线上路由由 deploy/route-guard 与运维 A1/A14 负责。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  playwright-selfcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        # 用官方 CDN；CI 环境无 PLAYWRIGHT_BROWSERS_PATH 预设，装到默认缓存目录
+        run: npx playwright install chromium --with-deps
+
+      - name: Run E2E engine self-check
+        run: npm run test:e2e
+
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
