@@ -1,7 +1,7 @@
 /**
  * W1 PR-07 — 静态字典映射（由 scripts/gen-message-map.mjs 生成，勿手改）
  *
- * 当前 messages/ 仅 8 语；W2-3 补齐 16 语后重跑 codegen 即生成 24 路。
+ * 当前 messages/ 仅 11 语；W2-3 补齐 16 语后重跑 codegen 即生成 24 路。
  * 静态 import 是必须的：动态模板 import 会让 webpack 把整个 messages/ 目录
  * 打进每个站点的 chunk 图，.cn 因此夹带多余字典（.dockerignore 挡不住）。
  */
@@ -14,6 +14,9 @@ import pt from "../../../messages/pt.json";
 import fr from "../../../messages/fr.json";
 import ar from "../../../messages/ar.json";
 import hi from "../../../messages/hi.json";
+import de from "../../../messages/de.json";
+import pl from "../../../messages/pl.json";
+import tr from "../../../messages/tr.json";
 
 const MESSAGES: Record<string, AbstractIntlMessages> = {
   zh,
@@ -24,10 +27,13 @@ const MESSAGES: Record<string, AbstractIntlMessages> = {
   fr,
   ar,
   hi,
+  de,
+  pl,
+  tr,
 };
 
 /** 构建期注入；build-verify 读取此值做分站字典计数。 */
-export const DICT_BUNDLE_COUNT = 8;
+export const DICT_BUNDLE_COUNT = 11;
 
 /**
  * 按 locale 取字典。缺失语种（W2-3 字典未到位前）回退 en，
