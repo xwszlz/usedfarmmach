@@ -5,11 +5,12 @@ import Link from "next/link";
 import { Globe, Menu, X, Store, LayoutDashboard, LayoutGrid, ChevronDown } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { mainNav, isDropdown, type NavItem, type TopNavItem } from "@/config/navigation";
-import { isCnSite } from "@/config/site";
+import { isCnSite, getSiteVariant } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/lib/theme/theme-toggle";
 import { NotificationBell } from "@/components/notification-bell";
+import { getSwitcherLanguages } from "@/components/layout/language-switcher";
 
 interface NavbarProps {
   locale: string;
@@ -406,19 +407,19 @@ function MobileDropdown({ item, locale, t, setMobileOpen, isLoggedIn }: MobileDr
   );
 }
 
+/**
+ * 🔴 这是 navbar 文件内的本地实现，与 src/components/layout/language-switcher.tsx
+ * 里的独立组件同名但互不引用。2026-12-01 事故正是由此产生：有人改了独立文件，
+ * 以为下拉已经收敛，而页面用的是下面这份 → .cn 依旧露出 8 语。
+ * 语种集合已统一走 getSwitcherLanguages()；渲染逻辑待与独立组件合并（技术债）。
+ */
 function LanguageSwitcher({ locale }: { locale: string }) {
   const [open, setOpen] = useState(false);
 
-  const languages = [
-    { code: "zh", label: "中文", flag: "🇨🇳" },
-    { code: "en", label: "English", flag: "🇺🇸" },
-    { code: "ru", label: "Русский", flag: "🇷🇺" },
-    { code: "es", label: "Español", flag: "🇪🇸" },
-    { code: "pt", label: "Português", flag: "🇧🇷" },
-    { code: "ar", label: "العربية", flag: "🇸🇦" },
-    { code: "fr", label: "Français", flag: "🇫🇷" },
-    { code: "hi", label: "हिन्दी", flag: "🇮🇳" },
-  ];
+  // 🔴 语种集合必须从真相源取（.cn = zh/en 2 语，.com = 8 语）。
+  // 此处曾硬编码 8 项，绕过了 getLocales()，导致 .cn 下拉露出 6 个
+  // 根本没有字典与路由的语种（点了直接 404）。2026-12-01 修复。
+  const languages = getSwitcherLanguages(getSiteVariant());
 
   const current = languages.find((l) => l.code === locale) || languages[0];
 
