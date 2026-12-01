@@ -33,6 +33,14 @@ RUN npm ci --only=production && \
 FROM base AS builder
 WORKDIR /app
 
+# 🔴 hotfix（2026-12-01）：node:22-alpine 浮动标签漂到 Node 22.23.5 后，
+# better-sqlite3@12.10.0（devDependency，源码零引用）无对应 musl 预编译包，
+# prebuild-install 回退到 node-gyp 源码编译；Alpine 镜像默认不带 Python ⇒ npm ci 失败
+# （实测 2026-12-01 16:00 main push 的 Deploy to Aliyun (.cn) 挂在此处）。
+# 装 python3/make/g++ 让源码编译可完成——纯加法，不依赖预编译包是否随 Node 版本存在。
+# 仅 builder 阶段需要：deps 用 --only=production 不装该 devDependency，runner 不跑 npm ci。
+RUN apk add --no-cache python3 make g++
+
 # 构建期数据库连接串，通过 --build-arg 从 CI 注入（GitHub Actions 内置临时 postgres service）：
 # - DATABASE_URL：schema.prisma 的 datasource env("DATABASE_URL")，prisma generate 需变量存在
 # - DATABASE_URL_CN：db.ts 在 SITE=cn 时读取，next build（ISR 预渲染）会真实连接
