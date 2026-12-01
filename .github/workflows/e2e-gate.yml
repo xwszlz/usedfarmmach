@@ -13,7 +13,9 @@ on:
 jobs:
   playwright-selfcheck:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 10 → 20：下面的 Chromium 安装最多重试 3 次，单次 apt 失败最长约 5 分钟，
+    # 原 10 分钟会在第 3 次重试途中被 job 超时打断，看不到真实结果。
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -28,8 +30,32 @@ jobs:
         run: npm ci
 
       - name: Install Chromium
-        # 用官方 CDN；CI 环境无 PLAYWRIGHT_BROWSERS_PATH 预设，装到默认缓存目录
-        run: npx playwright install chromium --with-deps
+        # 用官方 CDN；CI 环境无 PLAYWRIGHT_BROWSERS_PATH 预设，装到默认缓存目录。
+        #
+        # 为什么要重试（2026-12-01 attempt 1 实证）：
+        #   `--with-deps` 内部会 apt 安装 fonts-freefont-ttf / fonts-unifont /
+        #   fonts-wqy-zenhei 等依赖包，走 security.ubuntu.com。apt 源瞬时抖动即整步失败：
+        #     E: Failed to fetch ... Connection failed [IP: 91.189.91.82 443]
+        #     E: Failed to fetch ... Could not wait for server fd - select (11: Resource temporarily unavailable)
+        #     Failed to install browsers
+        #     Error: Installation process exited with code: 100
+        #   该次失败与应用代码无关，门禁根本没跑到跑测试那步；重跑 attempt 2 七步全绿。
+        #   这类网络抖动窗口通常只有几十秒，故最多重试 3 次、每次间隔 20 秒。
+        #   三次全部失败才判定为真故障（此时才值得人介入排查 runner 连通性）。
+        run: |
+          for i in 1 2 3; do
+            echo "::group::chromium install attempt ${i}/3"
+            if npx playwright install chromium --with-deps; then
+              echo "::endgroup::"
+              echo "chromium installed successfully on attempt ${i}"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::chromium install attempt ${i} failed (apt/network flake?), retrying in 20s"
+            sleep 20
+          done
+          echo "::error::chromium install failed after 3 attempts — check runner apt connectivity to security.ubuntu.com"
+          exit 1
 
       - name: Run E2E engine self-check
         run: npm run test:e2e
