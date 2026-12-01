@@ -380,10 +380,18 @@ export function ForgotPasswordForm({ locale }: ForgotPasswordFormProps) {
 
   // ────────────────────────── 渲染 ──────────────────────────
 
-  /** Tab 切换条：`.cn` 手机号在左（默认），`.com` 邮箱在左 */
-  const tabBar = (
+  /**
+   * Tab 切换条：只在 `.cn` 渲染。
+   *
+   * `.com` 面向境外买家，阿里云国内短信覆盖不到，手机号通道整条不可用；
+   * 早先仍把「手机号找回」Tab 摆出来，用户点进去填完手机号点「获取验证码」
+   * 必然失败（老板 2026-12-01 实测截图）。既然不能用，就不该出现在界面上 ——
+   * 与 login-form.tsx 的 `const tabBar = !isCom && (...)` 保持同一口径。
+   */
+  const tabBar = !isCom && (
     <div className="flex rounded-lg border border-gray-200 bg-gray-50 p-1">
-      {(isCom ? (["email", "sms"] as const) : (["sms", "email"] as const)).map((key) => {
+      {/* tabBar 只在 `.cn` 由上方的 !isCom 守卫放行，故这里固定为「手机号在左」 */}
+      {(["sms", "email"] as const).map((key) => {
         const active = tab === key;
         const label = key === "sms" ? sms.tabSms : sms.tabEmail;
         const Icon = key === "sms" ? Smartphone : Mail;
@@ -404,8 +412,8 @@ export function ForgotPasswordForm({ locale }: ForgotPasswordFormProps) {
     </div>
   );
 
-  // ── 手机号：完成态 ──
-  if (tab === "sms" && step === "done") {
+  // ── 手机号：完成态（仅 `.cn`） ──
+  if (!isCom && tab === "sms" && step === "done") {
     return (
       <div className="space-y-4 text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100">
@@ -420,8 +428,8 @@ export function ForgotPasswordForm({ locale }: ForgotPasswordFormProps) {
     );
   }
 
-  // ── 手机号：账号选择 ──
-  if (tab === "sms" && step === "select") {
+  // ── 手机号：账号选择（仅 `.cn`） ──
+  if (!isCom && tab === "sms" && step === "select") {
     return (
       <div className="space-y-5">
         <div className="text-center">
@@ -466,8 +474,8 @@ export function ForgotPasswordForm({ locale }: ForgotPasswordFormProps) {
     );
   }
 
-  // ── 手机号：设新密码 ──
-  if (tab === "sms" && step === "password") {
+  // ── 手机号：设新密码（仅 `.cn`） ──
+  if (!isCom && tab === "sms" && step === "password") {
     const chosen = accounts.find((a) => a.userId === selectedUserId);
     return (
       <div className="space-y-5">
@@ -515,8 +523,8 @@ export function ForgotPasswordForm({ locale }: ForgotPasswordFormProps) {
     );
   }
 
-  // ── 手机号：输入手机号 + 验证码 ──
-  if (tab === "sms") {
+  // ── 手机号：输入手机号 + 验证码（仅 `.cn`） ──
+  if (!isCom && tab === "sms") {
     return (
       <div className="space-y-5">
         <div className="text-center">
