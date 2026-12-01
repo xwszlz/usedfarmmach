@@ -44,6 +44,24 @@ const PROTECTED_PATHS = [
   "/admin",
 ];
 
+/**
+ * 受保护前缀里必须**免登录可访问**的例外路径。
+ *
+ * 典型场景：邮件里的一次性验证链接。用户是在邮件客户端里点开，
+ * 浏览器没有任何登录态（无 Bearer、无 cookie），被 middleware 拦下后
+ * 页面只会显示一行裸 JSON `{"success":false,"error":"Unauthorized"}`。
+ * （2026-12-01 老板实测：联系邮箱验证链接两站均 401。）
+ *
+ * 安全性：这些路由自带一次性令牌验签（如 verifyEmailToken），
+ * 不依赖登录会话，且只作用于令牌内绑定的那一条记录，免登录不构成越权。
+ * 新增此类路径时**必须确认路由内部有独立校验**，不能因为免登录就放行裸接口。
+ */
+const PUBLIC_PROTECTED_EXEMPT = [
+  // GET /api/seller/products/contact-email/verify?token=...
+  // 卖家在邮件里点「验证邮箱」，成功后 307 跳回产品编辑页
+  "/api/seller/products/contact-email/verify",
+];
+
 const ADMIN_PATHS = ["/api/admin", "/admin"];
 const ADMIN_ROLES = ["admin", "super_admin", "editor"];
 
@@ -131,7 +149,15 @@ export async function middleware(request: NextRequest) {
   // API 路由处理（先于 next-intl，避免国际化干扰 API 路径）
   // ============================================================
   if (pathname.startsWith("/api/")) {
-    const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
+    // 豁免必须**精确匹配**路径，不能沿用 startsWith：
+    // startsWith("/api/seller/products/contact-email/verify") 会连
+    // `/verify-other`、`/verify/xxx` 一起放行，等于把一片区域敞开。
+    // （本仓其余判定用前缀是因为它们本来就是"整个模块受保护"，
+    //  而豁免是"只放开这一个动作"，语义相反，必须收紧。）
+    const isExempt = PUBLIC_PROTECTED_EXEMPT.some(
+      (p) => pathname === p || pathname === `${p}/`
+    );
+    const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p)) && !isExempt;
     if (!isProtected) {
       return NextResponse.next();
     }
