@@ -67,6 +67,14 @@ function randomNonce(): string {
 }
 
 /**
+ * 生成阿里云要求的 Timestamp：`yyyy-MM-ddTHH:mm:ssZ`（UTC，精确到秒，无毫秒）。
+ * 不能直接用 `new Date().toISOString()`，它会输出 `.123Z` 的毫秒部分。
+ */
+export function formatTimestamp(date: Date): string {
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/**
  * 计算 HMAC-SHA1 签名并 Base64 编码。
  * 阿里云规定签名密钥为 `accessKeySecret + "&"`。
  */
@@ -101,13 +109,19 @@ export async function sendSms(params: SendSmsParams): Promise<SendSmsResult> {
 
   try {
     // 公共参数
+    // 注意：SignatureVersion 是阿里云 RPC 签名的必填公共参数，缺失会直接被拒：
+    //   Code=MissingSignatureVersion / Message=SignatureVersion is mandatory for this action.
+    // 该参数一旦漏掉，请求体签名算得再对也不会被受理。
     const publicParams: Record<string, string> = {
       Format: "JSON",
       Version: SMS_VERSION,
       AccessKeyId: accessKeyId,
       SignatureMethod: "HMAC-SHA1",
+      SignatureVersion: "1.0",
       SignatureNonce: randomNonce(),
-      Timestamp: new Date().toISOString(),
+      // 阿里云要求 Timestamp 为 yyyy-MM-ddTHH:mm:ssZ（精确到秒），
+      // toISOString() 自带的 .123Z 毫秒部分会导致时间戳格式不被接受。
+      Timestamp: formatTimestamp(new Date()),
       Action: SMS_ACTION,
       RegionId: SMS_REGION_ID,
     };
