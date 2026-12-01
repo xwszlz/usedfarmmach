@@ -128,6 +128,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/scripts/domestic_sellers_seed.jso
 COPY --from=builder --chown=root:root /app/scripts/scout-crontab /var/spool/cron/crontabs/root
 # 国际价/基准价同步（Neon 公开价 → cn-postgres；由 cn-scout 容器 cron 调用）
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/sync-prices-from-neon.js ./scripts/sync-prices-from-neon.js
+# 汇率同步（方案 A：.com 抓取落 Neon → .cn 数据入境写入 cn-postgres；由 cn-scout 容器 cron 调用）
+# 替代原先「.cn 自己出境抓汇率」的路径（2026-11-29 合规改造后该路径已 fail-closed）
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/sync-exchange-rates-from-neon.js ./scripts/sync-exchange-rates-from-neon.js
 
 
 # 境外欧系基准价 + 套利情报种子（公开行情，合规可双库；ECS 部署后幂等导入）
