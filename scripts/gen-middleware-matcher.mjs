@@ -52,9 +52,12 @@ function main() {
     );
   }
 
+  // ⚠️ 必须沿用目标文件的行尾风格：middleware.ts 在 main 上是 CRLF，
+  // 若这里写死 \n，--check 会把「内容相同但行尾不同」误判成漂移（实测踩过）。
+  const eol = content.includes("\r\n") ? "\r\n" : "\n";
   const generated =
-    `${START}\n` +
-    `  matcher: ["/", "/(${locales.join("|")})/:path*", "/api/:path*"],\n` +
+    START + eol +
+    `  matcher: ["/", "/(${locales.join("|")})/:path*", "/api/:path*"],` + eol +
     END;
   const next = content.slice(0, startIdx) + generated + content.slice(endIdx + END.length);
 
