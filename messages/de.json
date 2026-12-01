@@ -1,0 +1,2233 @@
+{
+  "benchmarkPublic": {
+    "metaTitle": "Globale Referenzpreise für gebrauchte Landmaschinen · Shendiao",
+    "metaDescription": "Aggregierte Referenzpreisspannen auf Markenebene für gebrauchte Landmaschinen; keine einzelnen Inserate oder Verkäuferkontakte.",
+    "title": "Globale Marken-Referenzpreise (öffentliche Zusammenfassung)",
+    "description": "Referenzspannen auf Markenebene in CNY 10k, nur zur Marktinformation.",
+    "notice": "Die unten aufgeführten Werte sind Markenaggregate, gerundet auf CNY 10k. Marken mit weniger als 5 Stichproben werden ausgeblendet. Einzelne Inserate, Verkäuferkontakte, grenzüberschreitende Arbitrage oder Preisspannen sind nicht enthalten.",
+    "loginHint": "Für das vollständige Dashboard (Arbitrage, Inlandsinserate, Preisspannen) benötigen Sie ein Administratorkonto. Melden Sie sich an und rufen Sie diese Seite erneut auf.",
+    "brand": "Marke",
+    "priceRange": "Referenzspanne",
+    "sample": "Stichproben",
+    "models": "Modelle",
+    "brandsLabel": "Abgedeckte Marken",
+    "samplesLabel": "Stichproben insgesamt",
+    "sourcesLabel": "Datenquellen",
+    "unitWan": "CNY 10k",
+    "unitHint": "Preise in CNY umgerechnet und auf 10k-Einheiten gerundet. Nur richtungsweisend, kein Angebot.",
+    "empty": "Keine Daten verfügbar",
+    "emptyHint": "Auf dieser Website sind noch keine veröffentlichungsfähigen Benchmark-Daten vorhanden. Bitte versuchen Sie es später erneut.",
+    "errorTitle": "Daten vorübergehend nicht verfügbar",
+    "loading": "Wird geladen…",
+    "adminTitle": "Globales Benchmark- & Grenzüberschreitungs-Arbitrage-Dashboard",
+    "adminDescription": "① Globaler Marken-Benchmark-Index · ② Grenzüberschreitende Arbitrage · ③ Inlandsinserate der Verkäufer."
+  },
+
+  "valuationGate": {
+
+    "membershipUpsell": "Nutzen Sie Guthaben, um den vollständigen Bewertungsbericht freizuschalten",
+
+    "membershipUpsellDesc": "Unbegrenzte Bewertungen, vollständige Aufschlüsselung & Kaufberatung",
+
+    "membershipCta": "Guthaben aufladen",
+
+    "_todoTranslate": "",
+
+    "rangeLabel": "KI-Bewertungsspanne (nur zur Orientierung)",
+
+    "midHint": "Mittelwert als Referenz",
+
+    "confidenceLabel": "Konfidenz",
+
+    "blurredNotice": "Detaillierte Aufschlüsselung gesperrt — hinterlassen Sie Ihre E-Mail, um sie freizuschalten",
+
+    "unlockTitle": "Präzise Bewertung freischalten",
+
+    "unlockDesc": "Geben Sie Ihre E-Mail ein und erhalten Sie sofort die präzise KI-Bewertung, die Formelaufschlüsselung und eine Kaufberatung",
+
+    "emailPlaceholder": "E-Mail-Adresse eingeben",
+
+    "unlockButton": "Präzise Bewertung freischalten",
+
+    "unlocking": "Wird freigeschaltet...",
+
+    "emailInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
+
+    "unlockFailed": "Freischaltung fehlgeschlagen. Bitte versuchen Sie es später erneut.",
+
+    "limitReached": "Kostenlose Bewertungen für heute aufgebraucht",
+
+    "limitReachedDesc": "Hinterlassen Sie Ihre E-Mail, um diese präzise Bewertung freizuschalten; registrieren Sie sich oder melden Sie sich an, um mehr tägliche Bewertungen zu erhalten.",
+
+    "privacyNote": "Wir respektieren Ihre Privatsphäre — keine Spam-E-Mails, versprochen"
+
+  },
+
+  "adminSystem": {
+
+    "roles": "Rollenverwaltung",
+
+    "rolesDesc": "Benutzerrollen und Berechtigungen verwalten",
+
+    "audit": "Audit-Protokolle",
+
+    "auditDesc": "Zugriffe auf personenbezogene Daten und E-Mail-Versand protokollieren",
+
+    "config": "Systemkonfiguration",
+
+    "configDesc": "Umgebungsvariablen und Status des E-Mail-Anbieters anzeigen",
+
+    "compliance": "Compliance-Dashboard",
+
+    "complianceDesc": "Überwachung der Compliance bei grenzüberschreitenden Datenexporten",
+
+    "systemGovernance": "Systemverwaltung",
+
+    "rolesUpdated": "Rolle aktualisiert",
+
+    "reason": "Änderungsgrund",
+
+    "apply": "Anwenden",
+
+    "piiAudit": "PII-Audit",
+
+    "emailSend": "E-Mail-Versand",
+
+    "actor": "Akteur",
+
+    "target": "Zielbenutzer",
+
+    "field": "Feld",
+
+    "action": "Aktion",
+
+    "purpose": "Zweck",
+
+    "createdAt": "Zeitpunkt",
+
+    "provider": "Anbieter",
+
+    "recipient": "Empfänger-Hash",
+
+    "status": "Status",
+
+    "loading": "Wird geladen...",
+
+    "total": "Gesamt",
+
+    "prev": "Zurück",
+
+    "next": "Weiter",
+
+    "configEnv": "Umgebungsvariablen",
+
+    "configProviders": "E-Mail-Anbieter",
+
+    "configured": "Konfiguriert",
+
+    "notConfigured": "Nicht konfiguriert",
+
+    "crossBorderRecipients": "Grenzüberschreitende Empfänger",
+
+    "thresholdExceeded": "Compliance-Schwellenwert überschritten — bitte umgehend prüfen",
+
+    "ratio": "Anteil",
+
+    "providers": "Anbieterverteilung"
+
+  },
+
+  "quota": {
+
+    "title": "Monatliches Kontingent",
+
+    "resetAt": "Zurückgesetzt am",
+
+    "unlimited": "Unbegrenzt",
+
+    "used": "Verwendet",
+
+    "remaining": "Verfügbar",
+
+    "exhausted": "Monatliches Kontingent aufgebraucht. Upgraden Sie, um mehr freizuschalten.",
+
+    "upgrade": "Aufladen",
+
+    "actions": {
+
+      "publish": "Produkt veröffentlichen",
+
+      "inquiry": "Anfrage senden",
+
+      "aiValuation": "KI-Bewertung",
+
+      "viewContact": "Kontakt anzeigen"
+
+    }
+
+  },
+
+  "common": {
+
+    "appName": "AgriTrade",
+
+    "appSlogan": "Globale Handelsplattform für gebrauchte Landmaschinen",
+
+    "loading": "Wird geladen...",
+
+    "error": "Ein Fehler ist aufgetreten",
+
+    "retry": "Erneut versuchen",
+
+    "save": "Speichern",
+
+    "cancel": "Abbrechen",
+
+    "confirm": "Bestätigen",
+
+    "delete": "Löschen",
+
+    "edit": "Bearbeiten",
+
+    "search": "Suchen",
+
+    "filter": "Filtern",
+
+    "reset": "Zurücksetzen",
+
+    "more": "Mehr",
+
+    "back": "Zurück",
+
+    "next": "Weiter",
+
+    "previous": "Zurück",
+
+    "viewDetails": "Details ansehen",
+
+    "submit": "Senden",
+
+    "close": "Schließen",
+
+    "required": "Pflichtfeld",
+
+    "optional": "Optional",
+
+    "currency": {
+
+      "cny": "CNY",
+
+      "usd": "USD"
+
+    }
+
+  },
+
+  "credits": {
+
+    "customAmount": "Individueller Betrag",
+
+    "amountPlaceholder": "Guthabenbetrag eingeben",
+
+    "creditUnit": "Pkt.",
+
+    "upgradeNow": "Jetzt upgraden",
+
+    "title": "Guthaben-Center",
+
+    "membershipStatus": "Kontostatus",
+
+    "creditsBalance": "Guthabensaldo",
+
+    "validUntil": "Gültig bis",
+
+    "upgrade": "Aufladen",
+
+    "alreadyHighest": "Bereits auf höchster Stufe",
+
+    "upgradeComingSoon": "Weitere Aufladepakete folgen in Kürze",
+
+    "recharge": "Guthaben kaufen",
+
+    "rechargeComingSoon": "Guthabenkauf ist bald verfügbar. Bleiben Sie dran.",
+
+    "transactions": "Guthabenverlauf",
+
+    "refresh": "Aktualisieren",
+
+    "noRecords": "Noch keine Einträge",
+
+    "pleaseLogin": "Bitte melden Sie sich an, um dies anzuzeigen",
+
+    "transactionTypes": {
+"first_order_reward": "Belohnung für Erstbestellung",
+"publish_cost": "Veröffentlichungsgebühr",
+"mall_cost": "Kauf im Shop",
+"ai_deduct": "KI-Servicegebühr",
+"inquiry_cost": "Anfragegebühr",
+"viewcontact_cost": "Gebühr für Kontaktfreigabe",
+"migration": "Guthabenmigration",
+
+      "recharge": "Aufladung",
+
+      "consume": "Verbrauch",
+
+      "reward": "Belohnung",
+
+      "expire": "Abgelaufen",
+
+      "register_gift": "Registrierungsgeschenk",
+
+      "email_verified_gift": "Geschenk für E-Mail-Bestätigung",
+
+      "cert_gift": "Geschenk für Zertifizierung",
+
+      "invite_reward": "Einladungsprämie",
+
+      "checkin": "Check-in",
+
+      "admin_adjust": "Admin-Korrektur",
+
+      "gift": "Geschenk"
+
+    },
+
+    "rechargeComRate": "Zahlung in USD; das Guthaben wird zum CNY-Tageskurs umgerechnet (sichere Online-Zahlung)",
+
+    "rechargeCnRate": "¥1 = 100 Guthaben, beliebiger Betrag",
+
+    "payWechat": "WeChat Pay",
+
+    "payAlipay": "Alipay",
+
+    "invalidAmount": "Bitte geben Sie einen gültigen Betrag ein",
+
+    "processing": "Wird verarbeitet…",
+
+    "networkError": "Netzwerkfehler. Bitte versuchen Sie es erneut.",
+
+    "scanToPay": "Scannen Sie den QR-Code zur Zahlung; {credits} Guthaben werden automatisch gutgeschrieben",
+
+    "orderFailed": "Aufladebestellung konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.",
+
+    "paymentQrAlt": "Zahlungs-QR-Code",
+
+    "freeFeaturesTitle": "Kostenlose Funktionen",
+
+    "freeFeaturesBody": "Produkte veröffentlichen, Anfragen senden und Kontakte anzeigen sind völlig kostenlos — kein Guthaben erforderlich"
+
+  },
+
+  "nav": {
+    "subsidy": "Datenbank für inländische Landmaschinen-Subventionen",
+    "brands": "Marken",
+
+    "home": "Startseite",
+
+    "products": "Maschinen",
+
+    "logistics": "Logistik",
+
+    "about": "Über uns",
+
+    "arbitrageCalculator": "Arbitrage-Rechner",
+
+    "arbitrageTop": "Arbitrage-Rangliste",
+
+    "login": "Anmelden",
+
+    "register": "Registrieren",
+
+    "logout": "Abmelden",
+
+    "dashboard": "Dashboard",
+
+    "myProducts": "Meine Maschinen",
+
+    "myInquiries": "Meine Anfragen",
+
+    "sellEquipment": "Maschine verkaufen",
+
+    "intelligence": "Marktinformationen",
+
+    "blog": "Branchennews",
+
+    "categories": "Kategorien",
+
+    "buyMachinery": "Kaufen",
+
+    "sellMachinery": "Verkaufen",
+
+    "marketInsights": "Einblicke",
+
+    "serviceSupport": "Services",
+
+    "browseEquipment": "Maschinen durchsuchen",
+
+    "publishProduct": "Maschine inserieren",
+
+    "publishGuide": "Leitfaden zum Inserieren",
+
+    "sellerCenter": "Verkäuferbereich",
+
+    "inquiryManagement": "Anfragen",
+
+    "buyerRequest": "Käuferanfragen",
+
+    "dailyReport": "Tagesbericht",
+
+    "bargain": "Preisverhandlung",
+
+    "industryReport": "Branchenbericht",
+
+    "inspectionService": "Prüfung",
+
+    "parts": "Ersatzteile",
+
+    "solutions": "Lösungen",
+
+    "standards": "Standards",
+
+    "serviceNetwork": "Servicenetz",
+
+    "certification": "Zertifizierung",
+
+    "myFavorites": "Meine Favoriten",
+
+    "contactUs": "Kontakt",
+
+    "machinery": "Landmaschinen",
+
+    "arena": "KI-Arena",
+
+    "engineer": "KI-Zertifizierung",
+
+    "expo": "Expo",
+
+    "services": "Services",
+
+    "research": "Forschung",
+
+    "credits": "Guthaben-Center",
+
+    "machineryExpo": "Landmaschinen-Expo",
+
+    "benchmark": "Globale Referenzpreise",
+
+    "aiValuation": "KI-Bewertung",
+
+    "finance": "Finanzdienstleistungen"
+
+  },
+
+  "hero": {
+
+    "arenaTitle": "Können Sie Landmaschinen mit KI steuern?",
+
+    "arenaSubtitle": "Beschreiben Sie Ihren Betrieb, die KI wählt die passende Maschine und bewertet Ihr Engineer-Level",
+
+    "crop": "Fruchtart",
+
+    "cropWheat": "Weizen",
+
+    "cropCorn": "Mais",
+
+    "cropRice": "Reis",
+
+    "cropSoybean": "Soja",
+
+    "cropCotton": "Baumwolle",
+
+    "cropOther": "Sonstige",
+
+    "machineType": "Maschinentyp",
+
+    "machineTractor": "Traktor",
+
+    "machineHarvester": "Mähdrescher",
+
+    "machineBaler": "Ballenpresse",
+
+    "machineWrapper": "Ballenwickler",
+
+    "machineOther": "Sonstige",
+
+    "budget": "Budget",
+
+    "engineerLevel": "Engineer-Level",
+
+    "engineerNone": "Nicht zertifiziert",
+
+    "engineerL1": "L1 KI-Azubi",
+
+    "engineerL2": "L2 Bediener",
+
+    "engineerL3": "L3 Engineer",
+
+    "engineerL4": "L4 Senior Engineer",
+
+    "engineerL5": "L5 Chefingenieur",
+
+    "startArena": "Arena starten",
+
+    "learnCert": "Mehr zur KI-Engineer-Zertifizierung →"
+
+  },
+
+  "engineer": {
+
+    "heroBadge": "Weltweit erste KI-Zertifizierung für Landmaschinen",
+
+    "title": "KI-Zertifizierung für Landmaschinen-Engineers",
+
+    "subtitle": "Kein Fahrer mehr. Ein KI-Landmaschinen-Engineer. Beherrschen Sie 8 Fähigkeiten, erreichen Sie 5 Zertifizierungsstufen und steuern Sie Maschinenflotten mit KI.",
+
+    "heroCTA": "Testen Sie Ihr Engineer-Level",
+
+    "learnMore": "Zertifizierungssystem entdecken",
+
+    "whyTitle": "Warum eine KI-Zertifizierung für Landmaschinen-Engineer?",
+
+    "whySubtitle": "Die globale Landmaschinenbranche wandelt sich von „Menschen, die Maschinen fahren“ zu „Menschen, die KI-Maschinenflotten befehligen“",
+
+    "why1Title": "Karriereaufstieg",
+
+    "why1Desc": "Aufstieg vom klassischen Bediener zum KI-Engineer mit 30–80 % Gehaltsplus. Neue globale Berufstandards entstehen.",
+
+    "why2Title": "Arena-Vorteil",
+
+    "why2Desc": "Das Zertifizierungslevel beeinflusst direkt die Arena-Platzierung — L5 Chefingenieur erhält +20 % kombinierte Leistung. Sichern Sie sich den Vorsprung im 14-Dimensionen-PK.",
+
+    "why3Title": "Plattform-Vergabe",
+
+    "why3Desc": "Ab L3 werden Aufträge über die Plattform vergeben: Prüfleistungen, Expo-Demonstrationen, Markenempfehlungen. Monetarisieren Sie Ihre Fachkenntnisse.",
+
+    "skillsTitle": "8-Dimensionen-Bewertungssystem",
+
+    "skillsSubtitle": "KI-Kernkompetenzen (55 %) + klassische Bedienung (45 %) = vollständiges KI-Engineer-Profil",
+
+    "coreSkills": "KI-Kernkompetenzen",
+
+    "tradSkills": "Klassische Bedienfähigkeiten",
+
+    "skill1Name": "KI-Programmierung & Pfadplanung",
+
+    "skill1Desc": "Autonome Pfadplanung, Rezeptkarten, KI-Parameteroptimierung, Grenzflächenkartierung, variable Dosierprogrammierung",
+
+    "skill1Weight": "Gewichtung 20 %",
+
+    "skill2Name": "Mensch-Maschine-Kollaboration",
+
+    "skill2Desc": "Zeitpunkt für KI-Eingriffe, Fernübernahme, Handling außergewöhnlicher Situationen, Kenntnis der Grenzen des autonomen Fahrens",
+
+    "skill2Weight": "Gewichtung 15 %",
+
+    "skill3Name": "Flottenbefehl & Disposition",
+
+    "skill3Desc": "Formationsplanung, Aufgabenverteilung, Kollisionsvermeidung, Fernüberwachung der Flotte, Effizienzmaximierung",
+
+    "skill3Weight": "Gewichtung 12 %",
+
+    "skill4Name": "Dateninterpretation & Entscheidung",
+
+    "skill4Desc": "Ertragskartenanalyse, Bodenkartendaten, Satelliten-NDVI, ROI-Berechnung, Erstellung von Einsatzberichten",
+
+    "skill4Weight": "Gewichtung 8 %",
+
+    "skill5Name": "Betriebseffizienz",
+
+    "skill5Desc": "Geschwindigkeitsregelung, Abdeckungsoptimierung, Verstopfungsreduktion, Wendeeffizienz, Ausnutzung der Arbeitsbreite",
+
+    "skill5Weight": "Gewichtung 15 %",
+
+    "skill6Name": "Sicherheit & Compliance",
+
+    "skill6Desc": "Notfallreaktion, sicherer Betrieb, Gefahrenvermeidung, Vorschriften für unbemannte Systeme, Carbon-Compliance",
+
+    "skill6Weight": "Gewichtung 10 %",
+
+    "skill7Name": "Predictive Maintenance",
+
+    "skill7Desc": "Sensordatenanalyse, Verschleißprognose, Fehlerbaumanalyse, Wartung mit digitalem Zwilling, KI-Ausfallprognose",
+
+    "skill7Weight": "Gewichtung 10 %",
+
+    "skill8Name": "Energie- & Carbon-Management",
+
+    "skill8Desc": "Kraftstoffverbrauchssteuerung, Carbon-Management, Leerlaufoptimierung, ökologischer Betriebsmodus, Carbon-Credit-Management",
+
+    "skill8Weight": "Gewichtung 10 %",
+
+    "certTitle": "5-Stufen-Zertifizierungssystem",
+
+    "certSubtitle": "Vom KI-Azubi zum Chefingenieur — jede Stufe mit klaren Kompetenzschwellen und Arena-Boni",
+
+    "certL1Name": "L1 — KI-Azubi",
+
+    "certL1Badge": "Einsteiger",
+
+    "certL1Req": "4 grundlegende Videomodule abgeschlossen + Quiz ≥70, 8D-Gesamtwert ≥50",
+
+    "certL1Score": "Gesamtwert ≥50",
+
+    "certL1Bonus": "Arena-Bonus: Basis",
+
+    "certL1Price": "$14",
+
+    "certL1Perks": "Digitales Zertifikat|Lern-Community",
+
+    "certL2Name": "L2 — Bediener",
+
+    "certL2Badge": "Grundlagen",
+
+    "certL2Req": "L1 + Simulator ≥75 + 1 Maschinenzertifizierung, 8D-Gesamtwert ≥65",
+
+    "certL2Score": "Gesamtwert ≥65",
+
+    "certL2Bonus": "Arena-Bonus +5 %",
+
+    "certL2Price": "$42",
+
+    "certL2Perks": "Zertifikat|Bevorzugte Auftragsvergabe",
+
+    "certL3Name": "L3 — Engineer",
+
+    "certL3Badge": "Professionell",
+
+    "certL3Req": "L2 + Simulator ≥85 + Praxisprüfung + Flottentest, 8D-Gesamtwert ≥80",
+
+    "certL3Score": "Gesamtwert ≥80",
+
+    "certL3Bonus": "Arena-Bonus +10 %",
+
+    "certL3Price": "$85",
+
+    "certL3Perks": "Zertifikat|Plattform-Aufträge freigeschaltet|Markenempfehlung",
+
+    "certL4Name": "L4 — Senior Engineer",
+
+    "certL4Badge": "Senior",
+
+    "certL4Req": "L3 + Datenentscheidungstest + KI-Programmierprojekt + 3× Arena-Top-5, 8D-Gesamtwert ≥90",
+
+    "certL4Score": "Gesamtwert ≥90",
+
+    "certL4Bonus": "Arena-Bonus +15 %",
+
+    "certL4Price": "$142",
+
+    "certL4Perks": "Senior-Badge|Prüfungsaufträge|Expo-Demo",
+
+    "certL5Name": "L5 — Chefingenieur",
+
+    "certL5Badge": "Chef",
+
+    "certL5Req": "L4 + 5× Arena-Platz 1 + technische Arbeit + Expertenprüfung, 8D-Gesamtwert ≥95",
+
+    "certL5Score": "Gesamtwert ≥95",
+
+    "certL5Bonus": "Arena-Bonus +20 %",
+
+    "certL5Price": "$285",
+
+    "certL5Perks": "Chef-Badge|Globale Zertifizierung|Dozentenqualifikation|Plattform-Umsatzbeteiligung",
+
+    "certTop": "Spitze",
+
+    "processTitle": "Zertifizierungsprozess",
+
+    "processSubtitle": "Vier Schritte vom Einsteiger zum zertifizierten Engineer",
+
+    "processStep": "Schritt",
+
+    "process1Title": "Online-Lernen",
+
+    "process1Desc": "Maschinenspezifische Schulungsvideos ansehen (16 Module) zu 8 Fähigkeitsdimensionen, mit Untertiteln in 8 Sprachen",
+
+    "process2Title": "Simulator-Training",
+
+    "process2Desc": "3D-Browser-Simulation mit Echtzeit-KI-Bewertung für Mähdrescher, Traktoren, Feldhäcksler und Ballenpressen",
+
+    "process3Title": "Wissenstest",
+
+    "process3Desc": "200 Fragen, KI-generiert mit automatischer Bewertung: praxisnahe Multiple-Choice-, Wahr/Falsch- und Fallanalysefragen",
+
+    "process4Title": "Praktische Prüfung",
+
+    "process4Desc": "Ab L3 ist eine praktische Prüfung vor Ort auf Feldausstellungen oder bei Partnerbetrieben erforderlich, mit menschlicher Bewertung und KI-Unterstützung",
+
+    "ctaTitle": "Bereit, loszulegen?",
+
+    "ctaSubtitle": "Betreten Sie die KI-Arena, beschreiben Sie Ihren Bedarf — die KI bewertet Ihr Engineer-Level und zeigt Ihnen, welche Fähigkeiten Sie ausbauen sollten.",
+
+    "ctaButton": "KI-Arena betreten →"
+
+  },
+
+  "pillar": {
+
+    "tradeTitle": "Gebrauchthandel",
+
+    "tradeDesc": "200+ zertifizierte gebrauchte Maschinen, weltweiter Handel",
+
+    "expoTitle": "Virtuelle Expo",
+
+    "expoDesc": "105 Marken in einer immersiven Online-Ausstellung",
+
+    "partsTitle": "Ersatzteile",
+
+    "partsDesc": "500+ SKU OEM- & kompatible Ersatzteile",
+
+    "servicesTitle": "Mehrwertdienste",
+
+    "servicesDesc": "Prüfung, grenzüberschreitende Logistik, Finanzierung",
+
+    "arenaTitle": "KI-Arena",
+
+    "arenaDesc": "Intelligente Zuordnung für die optimale Maschineninvestition",
+
+    "researchTitle": "Forschungsbereich",
+
+    "researchDesc": "Branchenberichte, Politikanalyse, Markttrends"
+
+  },
+
+  "expoHome": {
+
+    "globalLeadersHall": "Globale Marktführer-Halle",
+
+    "globalLeadersHallDesc": "John Deere, CLAAS, Fendt — weltweit führende Maschinenhersteller, Flaggschiffmodelle im Showcase",
+
+    "industryPillarsHall": "Halle der chinesischen Kernmarken",
+
+    "industryPillarsHallDesc": "YTO, Lovol, World, Zoomlion — bewährte chinesische Anbieter als Teil des globalen Liefermix",
+
+    "risingSpecialtyHall": "Halle aufstrebender Innovatoren",
+
+    "risingSpecialtyHallDesc": "DJI, XAG, Spezialmarken & Nischenanbieter — nach Verdienst kuratiert",
+
+    "enterHall": "Halle betreten"
+
+  },
+
+  "research": {
+
+    "title": "KI-Spitzenforschung · Brancheneinblicke",
+
+    "subtitle": "Berichte · Technik · Politik · Unternehmen",
+
+    "description": "Tiefgehende Einblicke in globale Trends bei Landmaschinen, datengestützte Entscheidungen",
+
+    "categories": {
+
+      "all": "Alle",
+
+      "research-industry-report": "Branchenberichte",
+
+      "research-tech-frontier": "Tech-Frontier",
+
+      "research-policy-tracking": "Politik-Tracking",
+
+      "research-company-map": "Unternehmenskarte"
+
+    },
+
+    "viewCount": "{count} Aufrufe",
+
+    "publishedOn": "Veröffentlicht am {date}",
+
+    "relatedReports": "Verwandte Berichte",
+
+    "backToHub": "← Zurück zum Forschungsbereich",
+
+    "tryArena": "Sie suchen die passende Maschine mit KI? Probieren Sie die KI-Arena →",
+
+    "noReports": "Noch keine Berichte vorhanden",
+
+    "readMore": "Weiterlesen",
+
+    "reportCount": "{count} Berichte",
+
+    "viewAll": "Alle ansehen"
+
+  },
+
+  "trust": {
+
+    "camda": "Vizepräsidenten-Einheit der Fachabteilung für Gebraucht-Landmaschinen der China Association of Agricultural Machinery Circulation",
+
+    "globalCdn": "Vercel Global CDN",
+
+    "oss": "Alibaba Cloud OSS",
+
+    "languages": "8-Sprachen-Service"
+
+  },
+
+  "cta": {
+
+    "title": "KI-Maschinen-Arena",
+
+    "subtitle": "Die passende Maschine mit einem Klick finden",
+
+    "button": "Loslegen"
+
+  },
+
+  "home": {
+
+    "bannerBrand": "Shendiao",
+
+    "bannerMain": "Globale Vermittlung gebrauchter Landmaschinen",
+
+    "searchPlaceholder": "Marke, Kategorie oder Modell suchen",
+
+    "bannerSub": "Ein KI-Ökosystem für Landmaschinen mit Landwirten weltweit aufbauen",
+
+    "bannerMainCn": "Für Chinas Handel mit gebrauchten Landmaschinen",
+
+    "bannerSubCn": "Ein KI-Ökosystem für Landmaschinen mit chinesischen Landwirten aufbauen",
+
+    "heroTitle": "Shendiao Landmaschinen Global Trading",
+
+    "heroSubtitle": "Intelligente Bewertung · Grenzüberschreitende Logistik · Sicheres Trading",
+
+    "heroCta": "Maschinen durchsuchen",
+
+    "heroSecondaryCta": "Arbitrage entdecken",
+
+    "heroVideoCta": "Einführungsvideo ansehen",
+
+    "arbitrageCardTitle": "Arbitrage-Chance",
+
+    "arbitrageCardDesc": "Bis zu 40 % Preisunterschied zwischen China und internationalen Märkten. Entdecken Sie grenzüberschreitende Investitionschancen.",
+
+    "arbitrageCardCta": "Mehr erfahren",
+
+    "hotEquipment": "Gefragte Maschinen",
+
+    "hotEquipmentDesc": "Premium-Maschinen · Globale Lieferung",
+
+    "hotEquipmentSubtitle": "Von verifizierten Verkäufern weltweit, qualitätsgeprüft — dazu Direktpreise aus China, die noch mehr sparen",
+
+    "viewAll": "Alle ansehen",
+
+    "features": "Plattform-Vorteile",
+
+    "feature1Title": "KI-gestützte Smart-Bewertung",
+
+    "feature1Desc": "Präzise Preise auf Basis von Marke, Baujahr, Betriebsstunden und mehr",
+
+    "feature2Title": "Grenzüberschreitende Arbitrage",
+
+    "feature2Desc": "Echtzeit-Preisvergleich China–international für Arbitrage-Chancen",
+
+    "feature3Title": "Sicheres Trading",
+
+    "feature3Desc": "Treuhandzahlung durch Dritte sichert die Transaktion",
+
+    "feature4Title": "Globale Logistik",
+
+    "feature4Desc": "Seefracht, Luftfracht und Door-to-Door-Service",
+
+    "testimonialsTitle": "Kundenfeedback",
+
+    "testimonialsDesc": "Echte Anwendungsszenarien von Landmaschinennutzern weltweit",
+
+    "recruitment": {
+
+      "badge": "Globale Plattform für gebrauchte Landmaschinen",
+
+      "title": "Shendiao Nongji — Globaler Handel mit gebrauchten Landmaschinen",
+
+      "subtitle": "Jede Maschine · Mehr Wert",
+
+      "sellers": "Maschinenverkäufer",
+
+      "partsDealers": "Ersatzteilhändler",
+
+      "serviceProviders": "Dienstleister",
+
+      "ctaApply": "Bewerben",
+
+      "ctaContact": "Kontakt"
+
+    },
+
+    "parts": {
+
+      "title": "Landmaschinenteile",
+
+      "subtitle": "Vollständige Kategorien · Universelle Passform",
+
+      "viewAll": "Alle ansehen",
+
+      "feature1Title": "OEM-Ersatzteile",
+
+      "feature1Desc": "Zertifizierte Originalteile mit Qualitätsgarantie",
+
+      "feature2Title": "Kompatible Ersatzteile",
+
+      "feature2Desc": "Kostengünstige kompatible Teile, Unterstützung mehrerer Marken",
+
+      "feature3Title": "Schnellsuche",
+
+      "feature3Desc": "Intelligente Zuordnung findet Ersatzteile im Handumdrehen"
+
+    },
+
+    "services": {
+
+      "title": "Mehrwertdienste · Alles aus einer Hand für den Grenzverkehr",
+
+      "subtitle": "Prüfung · Finanzierung · Zentren",
+
+      "learnMore": "Mehr erfahren",
+
+      "service1Title": "Professionelle Prüfung",
+
+      "service1Desc": "Qualitätsberichte von Dritten für sichere Transaktionen",
+
+      "service2Title": "Finanzierung & Versicherung",
+
+      "service2Desc": "Maschinenfinanzierung und Transportversicherung",
+
+      "service3Title": "Servicecenter",
+
+      "service3Desc": "Flächendeckendes Netz, Prüfung und Wartung an einem Ort",
+
+      "serviceAiValuationTitle": "KI-Bewertung",
+
+      "serviceAiValuationDesc": "Mehrdimensionale Preisermittlung nach Marke, Baujahr und Stunden",
+
+      "serviceArbitrageTitle": "Smart Arbitrage",
+
+      "serviceArbitrageDesc": "Echtzeit-Preisvergleich grenzüberschreitend"
+
+    },
+
+    "engineerCert": {
+
+      "title": "KI-Engineer-Zertifizierung · Fünf Stufen",
+
+      "subtitle": "Vom Azubi zum Chef-Bediener",
+
+      "level1": "KI-Azubi",
+
+      "level3": "Bediener",
+
+      "level5": "Chef-Bediener",
+
+      "cta": "Zertifizierung entdecken"
+
+    }
+
+  },
+
+  "brandPage": {
+
+    "home": "Startseite",
+
+    "products": "Maschinen",
+
+    "notFound": "Marke nicht gefunden",
+
+    "backToProducts": "Zurück zu den Maschinen",
+
+    "originCountry": "Herkunftsland",
+
+    "productCount": "{count} Maschinen verfügbar",
+
+    "importedBrand": "Importmarke",
+
+    "noProducts": "Für diese Marke sind keine Maschinen verfügbar"
+
+  },
+
+  "categoryPage": {
+
+    "home": "Startseite",
+
+    "products": "Maschinen",
+
+    "notFound": "Kategorie nicht gefunden",
+
+    "backToProducts": "Zurück zu den Maschinen",
+
+    "productCount": "{count} Maschinen verfügbar",
+
+    "subCategories": "Unterkategorien",
+
+    "noProducts": "In dieser Kategorie sind keine Maschinen verfügbar"
+
+  },
+
+  "products": {
+
+    "title": "Maschinenmarkt",
+
+    "subtitle": "Gebrauchte Landmaschinen aus aller Welt entdecken",
+
+    "total": "{count} Maschinen gefunden",
+
+    "noResults": "Keine Maschinen entsprechen Ihren Kriterien",
+
+    "filters": {
+
+      "brand": "Marke",
+
+      "category": "Kategorie",
+
+      "year": "Baujahr",
+
+      "yearRange": "Baujahrspanne",
+
+      "price": "Preis",
+
+      "priceRange": "Preisspanne",
+
+      "location": "Standort",
+
+      "condition": "Zustand",
+
+      "allBrands": "Alle Marken",
+
+      "allCategories": "Alle Kategorien",
+
+      "allLocations": "Alle Standorte",
+
+      "allConditions": "Alle Zustände",
+
+      "sortBy": "Sortieren nach",
+
+      "sortNewest": "Neueste zuerst",
+
+      "sortPriceLow": "Preis: Aufsteigend",
+
+      "sortPriceHigh": "Preis: Absteigend",
+
+      "sortYearNew": "Neuestes Baujahr",
+
+      "sortHoursLow": "Wenigste Stunden",
+
+      "filter": "Filtern",
+
+      "reset": "Zurücksetzen"
+
+    },
+
+    "card": {
+
+      "year": "Baujahr {year}",
+
+      "hours": "{hours} Stunden",
+
+      "location": "Standort",
+
+      "arbitrage": "Arbitrage",
+
+      "arbitragePercent": "Preisdifferenz {percent} %",
+
+      "priceCny": "¥{price}",
+
+      "priceUsd": "${price}",
+
+      "chinaPrice": "China-Preis",
+
+      "usPrice": "Intl. Preis"
+
+    },
+
+    "detail": {
+
+      "specs": "Technische Daten",
+
+      "brand": "Marke",
+
+      "model": "Modell",
+
+      "year": "Baujahr",
+
+      "workingHours": "Betriebsstunden",
+
+      "condition": "Zustand",
+
+      "location": "Standort",
+
+      "priceComparison": "Preisvergleich",
+
+      "chinaMarketPrice": "China-Marktpreis",
+
+      "usMarketPrice": "Internationaler Marktpreis",
+
+      "priceDifference": "Preisunterschied",
+
+      "arbitrageOpportunity": "Arbitrage-Chance",
+
+      "description": "Beschreibung",
+
+      "contactSeller": "Verkäufer kontaktieren",
+
+      "inquiry": "Anfrage senden",
+
+      "share": "Teilen",
+
+      "conditionExcellent": "Hervorragend",
+
+      "conditionGood": "Gut",
+
+      "conditionFair": "Akzeptabel",
+
+      "conditionPoor": "Schlecht"
+
+    }
+
+  },
+
+  "inquiry": {
+
+    "title": "Anfrage senden",
+
+    "subtitle": "Füllen Sie die untenstehenden Angaben aus; der Verkäufer meldet sich in Kürze",
+
+    "name": "Name",
+
+    "namePlaceholder": "Namen eingeben",
+
+    "email": "E-Mail",
+
+    "emailPlaceholder": "E-Mail-Adresse eingeben",
+
+    "phone": "Telefon",
+
+    "phonePlaceholder": "Telefonnummer eingeben",
+
+    "company": "Firma",
+
+    "companyPlaceholder": "Firmennamen eingeben (optional)",
+
+    "message": "Nachricht",
+
+    "messagePlaceholder": "Nachricht eingeben",
+
+    "submit": "Anfrage senden",
+
+    "success": "Anfrage gesendet! Der Verkäufer meldet sich in Kürze.",
+
+    "error": "Senden fehlgeschlagen. Bitte versuchen Sie es später erneut."
+
+  },
+
+  "auth": {
+
+    "login": {
+
+      "title": "Anmelden",
+
+      "subtitle": "Bei Ihrem Konto anmelden",
+
+      "email": "E-Mail",
+
+      "emailPlaceholder": "E-Mail-Adresse eingeben",
+
+      "password": "Passwort",
+
+      "passwordPlaceholder": "Passwort eingeben",
+
+      "submit": "Anmelden",
+
+      "noAccount": "Noch kein Konto?",
+
+      "registerLink": "Jetzt registrieren",
+
+      "error": "Ungültiger Benutzername/E-Mail oder Passwort",
+
+      "success": "Anmeldung erfolgreich",
+
+      "identifier": "Benutzername oder E-Mail",
+
+      "identifierPlaceholder": "Benutzername oder E-Mail eingeben",
+
+      "forgotPassword": "Passwort vergessen?"
+
+    },
+
+    "register": {
+
+      "title": "Registrieren",
+
+      "subtitle": "Konto erstellen",
+
+      "email": "E-Mail (optional)",
+
+      "emailPlaceholder": "Optional, für die Passwortwiederherstellung",
+
+      "password": "Passwort",
+
+      "passwordPlaceholder": "Mindestens 6 Zeichen",
+
+      "confirmPassword": "Passwort bestätigen",
+
+      "confirmPasswordPlaceholder": "Passwort erneut eingeben",
+
+      "phone": "Telefon",
+
+      "phonePlaceholder": "Telefonnummer eingeben",
+
+      "companyName": "Firmenname",
+
+      "companyNamePlaceholder": "Firmennamen eingeben",
+
+      "country": "Land/Region",
+
+      "countryPlaceholder": "Land/Region auswählen",
+
+      "role": "Rolle",
+
+      "roleBuyer": "Käufer",
+
+      "roleSeller": "Verkäufer",
+
+      "submit": "Registrieren",
+
+      "hasAccount": "Bereits ein Konto?",
+
+      "loginLink": "Jetzt anmelden",
+
+      "error": "Registrierung fehlgeschlagen. Bitte versuchen Sie es erneut.",
+
+      "success": "Registrierung erfolgreich",
+
+      "passwordMismatch": "Passwörter stimmen nicht überein",
+
+      "crossBorderConsent": "Ich habe die gesonderte Einwilligung zur grenzüberschreitenden Datenübermittlung gelesen und stimme ihr zu",
+
+      "crossBorderConsentRequired": "Bitte prüfen Sie die gesonderte Einwilligung zur grenzüberschreitenden Datenübermittlung und stimmen Sie ihr zu",
+
+      "username": "Benutzername",
+
+      "usernamePlaceholder": "Mindestens 3 Zeichen",
+
+      "usernameTooShort": "Der Benutzername muss mindestens 3 Zeichen haben",
+
+      "passwordTooShort": "Das Passwort muss mindestens 6 Zeichen haben",
+
+      "crossBorderConsentLink": "Einwilligung zur grenzüberschreitenden Datenübermittlung"
+
+    },
+
+    "forgotPassword": {
+
+      "title": "Passwort vergessen",
+
+      "subtitle": "Geben Sie Ihren Benutzernamen oder Ihre E-Mail ein, um einen Reset-Link zu erhalten",
+
+      "identifier": "Benutzername oder E-Mail",
+
+      "identifierPlaceholder": "Registrierten Benutzernamen oder registrierte E-Mail eingeben",
+
+      "hint": "Wir senden einen Link zum Zurücksetzen des Passworts an Ihre registrierte E-Mail-Adresse",
+
+      "submit": "Reset-Link senden",
+
+      "errorEmpty": "Bitte geben Sie Benutzername oder E-Mail ein",
+
+      "sentMessage": "Falls zu dem Konto eine E-Mail hinterlegt ist, wurde ein Reset-Link versendet. Bitte prüfen Sie Ihr Postfach (auch den Spam-Ordner).",
+
+      "backToLogin": "Zurück zur Anmeldung",
+
+      "error": "Vorgang fehlgeschlagen. Bitte versuchen Sie es später erneut.",
+
+      "contactAdmin": "Wenn Sie bei der Registrierung keine E-Mail hinterlegt haben, erhalten Sie keine Reset-E-Mail. Bitte wenden Sie sich an den Kundenservice oder einen Administrator, um Ihr Passwort zurückzusetzen."
+
+    },
+
+    "resetPassword": {
+
+      "title": "Passwort zurücksetzen",
+
+      "subtitle": "Neues Passwort eingeben",
+
+      "newPassword": "Neues Passwort",
+
+      "passwordPlaceholder": "Mindestens 6 Zeichen",
+
+      "confirmPassword": "Neues Passwort bestätigen",
+
+      "confirmPlaceholder": "Neues Passwort erneut eingeben",
+
+      "submit": "Passwort zurücksetzen",
+
+      "tooShort": "Das Passwort muss mindestens 6 Zeichen haben",
+
+      "mismatch": "Passwörter stimmen nicht überein",
+
+      "successMessage": "Passwort erfolgreich zurückgesetzt. Weiterleitung zur Anmeldung...",
+
+      "noToken": "Reset-Token fehlt. Bitte rufen Sie diese Seite über den Link in Ihrer E-Mail auf.",
+
+      "requestNew": "Neuen Reset-Link anfordern",
+
+      "error": "Zurücksetzen fehlgeschlagen. Bitte versuchen Sie es später erneut."
+
+    },
+
+    "verifyEmail": {
+
+      "successTitle": "E-Mail bestätigt",
+
+      "successMessage": "Ihre E-Mail wurde bestätigt. Sie können nun Funktionen wie die Passwortwiederherstellung nutzen.",
+
+      "successMessageWithGift": "Ihre E-Mail wurde bestätigt — Sie haben {amount} Guthaben als Belohnung erhalten!",
+
+      "expiredTitle": "Link abgelaufen",
+
+      "expiredMessage": "Dieser Bestätigungslink ist abgelaufen oder ungültig. Bitte fordern Sie eine neue Bestätigungs-E-Mail an.",
+
+      "invalidTitle": "Ungültiger Link",
+
+      "invalidMessage": "Der Bestätigungslink ist ungültig oder wurde bereits verwendet. Bitte fordern Sie eine neue Bestätigungs-E-Mail an.",
+
+      "gotoAccount": "Zum Konto",
+
+      "backHome": "Zurück zur Startseite"
+
+    }
+
+  },
+
+  "account": {
+
+    "completeProfile": {
+
+      "title": "Profil vervollständigen",
+
+      "subtitle": "Vervollständigen Sie Ihr Profil, um alle Leistungen zu nutzen (optional)",
+
+      "email": "E-Mail (optional)",
+
+      "emailPlaceholder": "Für die Passwortwiederherstellung",
+
+      "emailInvalid": "Ungültiges E-Mail-Format",
+
+      "companyName": "Firmenname (optional)",
+
+      "companyNamePlaceholder": "Optional",
+
+      "country": "Land/Region (optional)",
+
+      "countryPlaceholder": "Land/Region auswählen",
+
+      "password": "Passwort festlegen (optional)",
+
+      "passwordPlaceholder": "Mindestens 6 Zeichen; leer lassen, um das aktuelle Passwort zu behalten",
+
+      "passwordTooShort": "Das Passwort muss mindestens 6 Zeichen haben",
+
+      "crossBorderConsent": "Ich habe die gesonderte Einwilligung zur grenzüberschreitenden Datenübermittlung gelesen und stimme ihr zu",
+
+      "consentRequired": "Bitte prüfen Sie die gesonderte Einwilligung zur grenzüberschreitenden Datenübermittlung und stimmen Sie ihr zu",
+
+      "submit": "Senden",
+
+      "successMessage": "Profil vervollständigt. Guthaben wurde gutgeschrieben, sofern zutreffend.",
+
+      "successMessageWithGift": "Profil vervollständigt. Guthaben wurde gutgeschrieben.",
+
+      "currentCredits": "Aktuelles Guthaben: {credits}",
+
+      "notLoggedIn": "Bitte melden Sie sich an, bevor Sie Ihr Profil vervollständigen",
+
+      "backToAccount": "Zurück zum Konto",
+
+      "error": "Profil konnte nicht vervollständigt werden. Bitte versuchen Sie es erneut."
+
+    }
+
+  },
+
+  "logistics": {
+
+    "title": "Grenzüberschreitende Logistik",
+
+    "subtitle": "Mehrere Versandoptionen für sichere und effiziente globale Lieferung",
+
+    "timeline": {
+
+      "title": "Versandablauf",
+
+      "step1": "Maschinenprüfung",
+
+      "step1Desc": "Professionelle Prüfung vor Ort",
+
+      "step2": "Verpackung",
+
+      "step2Desc": "Fachgerechte Verpackung zum Schutz vor Schäden",
+
+      "step3": "Zollabfertigung Export",
+
+      "step3Desc": "Erledigung der Exportzollabfertigung",
+
+      "step4": "Internationaler Versand",
+
+      "step4Desc": "See-/Luftfracht zum Zielort",
+
+      "step5": "Import & Lieferung",
+
+      "step5Desc": "Zollabfertigung und Lieferung bis zur Tür"
+
+    },
+
+    "fcl": {
+
+      "title": "Komplette Containerladung (FCL)",
+
+      "desc": "Ideal für Großbestellungen. Direktversand, wirtschaftlicher.",
+
+      "price": "Ca. $2.500–4.000/Container",
+
+      "time": "25–35 Tage",
+
+      "features": "Großmengenfreundlich|Niedrigere Kosten|Eigener Container|Vollständige Sendungsverfolgung"
+
+    },
+
+    "lcl": {
+
+      "title": "Teilcontainerladung (LCL)",
+
+      "desc": "Ideal für kleine und mittlere Bestellungen. Flexible Konsolidierung.",
+
+      "price": "Ca. $800–1.500/cbm",
+
+      "time": "30–45 Tage",
+
+      "features": "Flexibel|Bezahlung nach Volumen|Testbestellungen|Door-to-Door"
+
+    },
+
+    "air": {
+
+      "title": "Luftfracht",
+
+      "desc": "Ideal bei dringendem Bedarf. Schnelle globale Lieferung.",
+
+      "price": "Ca. $3–8/kg",
+
+      "time": "5–10 Tage",
+
+      "features": "Expresslieferung|Dringende Fälle|Sicher & zuverlässig|Vollversicherung"
+
+    }
+
+  },
+
+  "about": {
+
+    "title": "Über AgriTrade",
+
+    "subtitle": "Die Brücke zwischen globalen Landmaschinenmärkten",
+
+    "mission": "Unsere Mission",
+
+    "missionText": "Gebrauchte Landmaschinen weltweit transparenter, effizienter und sicherer handeln. Durch KI-Bewertung, grenzüberschreitende Arbitrageanalyse und Logistik aus einer Hand helfen wir Käufern und Verkäufern, den größtmöglichen Wert zu erzielen.",
+
+    "values": "Unsere Kernwerte",
+
+    "value1Title": "Transparenz",
+
+    "value1Desc": "KI-gestützte Präzisepreise beseitigen Informationsasymmetrie",
+
+    "value2Title": "Sicherheit",
+
+    "value2Desc": "Treuhandzahlung durch Dritte sichert die Transaktion",
+
+    "value3Title": "Effizienz",
+
+    "value3Desc": "Services aus einer Hand vereinfachen den Grenzhandel",
+
+    "value4Title": "Win-Win",
+
+    "value4Desc": "Arbitrage-Chancen zu beidseitigem Nutzen entdecken",
+
+    "team": "Unser Team",
+
+    "teamText": "Wir sind ein Team mit fundierter Erfahrung in der Landmaschinenbranche sowie langjähriger Expertise im internationalen Handel und in der Technologieentwicklung. Unsere Teammitglieder stammen aus China, den USA, Japan und anderen Ländern und arbeiten daran, die führende globale Plattform für gebrauchte Landmaschinen zu bauen.",
+    "complianceTitle": "Kostenloser Compliance-Check",
+    "complianceDesc": "10 Fragen, 2 Minuten — erfahren Sie, was Sie zuerst tun sollten. Open-Source-Projekt, Berechnung lokal ohne Datenerhebung. Immer kostenlos.",
+    "complianceBtn": "Check starten"
+
+  },
+
+  "arbitrageCalculator": {
+
+    "title": "Grenzüberschreitender Arbitrage-Rechner",
+
+    "description": "Berechnen Sie grenzüberschreitende Arbitrage-Chancen für gebrauchte Landmaschinen unter Berücksichtigung von Versandkosten, Zöllen, Versicherung und weiteren Ausgaben, um die besten Investitionsmöglichkeiten zu finden. Unser intelligenter Rechner ruft Produktdaten automatisch aus der Datenbank ab und liefert detaillierte Gewinnanalysen sowie Risikobewertungen.",
+
+    "howToUseTitle": "So nutzen Sie den Arbitrage-Rechner",
+
+    "step1": "Wählen Sie ein Produkt aus der Liste",
+
+    "step2": "Inlands- und internationale Marktpreise werden automatisch eingetragen",
+
+    "step3": "Passen Sie Versandkosten, Zölle, Versicherung und weitere Parameter für präzisere Schätzungen an",
+
+    "step4": "Klicken Sie auf „Arbitrage-Chance berechnen“, um detaillierte Gewinnanalyse und Risikobewertung zu sehen"
+
+  },
+
+  "arbitrageTop": {
+
+    "title": "Arbitrage-Rangliste",
+
+    "description": "Sehen Sie sich die Rangliste der Landmaschinenprodukte mit den größten Arbitrage-Chancen an. Entdecken Sie die besten Investitionsoptionen für den Grenzhandel. Wir berechnen Arbitrage-Scores auf Basis von China–Ausland-Preisdifferenzen, Versandkosten, Zöllen und weiteren Faktoren, um die wertvollsten Produkte zu empfehlen.",
+
+    "liveRanking": "Live-Arbitrage-Rangliste",
+
+    "dataUpdatedAt": "Daten aktualisiert",
+
+    "showCount": "Anzeigen",
+
+    "refreshing": "Wird aktualisiert...",
+
+    "refresh": "Aktualisieren",
+
+    "reload": "Neu laden",
+
+    "noData": "Keine Arbitrage-Daten verfügbar",
+
+    "noDataHint": "Bitte versuchen Sie es später erneut oder prüfen Sie, ob internationale Preisdaten importiert wurden",
+
+    "loadError": "Daten konnten nicht geladen werden. Bitte aktualisieren Sie die Seite.",
+
+    "loading": "Arbitrage-Rangliste wird geladen...",
+
+    "rankingExplanationTitle": "Erklärung zur Rangliste",
+
+    "explanation1": "Die Rangliste wird wöchentlich automatisch aktualisiert",
+
+    "explanation2": "Die Scores berücksichtigen Preisdifferenz, Gewinnspanne, Risikobewertung und politische Faktoren",
+
+    "explanation3": "Hohe Chance: Gewinnspanne >30 %, vertretbares Risiko, dringend empfohlen",
+
+    "explanation4": "Mittlere Chance: Gewinnspanne 15–30 %, Risiko beobachten, vorsichtige Investition",
+
+    "explanation5": "Geringe Chance: Gewinnspanne <15 % oder höheres Risiko, weitere Recherche empfohlen",
+
+    "table": {
+
+      "rank": "Rang",
+
+      "productInfo": "Produktinformation",
+
+      "priceInfo": "Preisinformation",
+
+      "arbitrageEval": "Arbitrage-Bewertung",
+
+      "action": "Aktion",
+
+      "domesticPrice": "Inlandspreis",
+
+      "foreignPrice": "Intl. Preis (CNY)",
+
+      "priceDiff": "Differenz",
+
+      "profitMargin": "Gewinnspanne",
+
+      "viewDetail": "Details ansehen",
+
+      "score": "{score} Pkt.",
+
+      "year": "{year}"
+
+    },
+
+    "filters": {
+
+      "all": "Alle",
+
+      "high": "Hohe Chance",
+
+      "medium": "Mittlere Chance",
+
+      "low": "Geringe Chance"
+
+    },
+
+    "levels": {
+
+      "high": "Hohe Chance",
+
+      "medium": "Mittlere Chance",
+
+      "low": "Geringe Chance",
+
+      "unknown": "Unbekannt"
+
+    },
+
+    "stats": {
+
+      "totalProducts": "Produkte insgesamt",
+
+      "highOpportunity": "Hohe Chance",
+
+      "profitMargin": "Ø Gewinnspanne",
+
+      "totalProfit": "Geschätzter Gesamtgewinn",
+
+      "avgArbitrage": "Ø Arbitrage"
+
+    },
+
+    "priceTrend": "Preistrendanalyse",
+
+    "priceTrendDesc": "Preistrends im In- und Ausland für {productName} — so finden Sie den richtigen Kaufzeitpunkt.",
+
+    "note": "Hinweis: Die Rangliste basiert auf aktuellen internationalen Preisen und Echtzeit-Wechselkursen. Die Berechnungen dienen nur zur Orientierung. Bitte berücksichtigen Sie bei realen Transaktionen Versand, Zölle, Versicherung und weitere Kosten."
+
+  },
+
+  "footer": {
+
+    "description": "Chinesische Plattform für den Handel mit gebrauchten Landmaschinen, für Chinas Gebrauchtmaschinenhandel",
+
+    "descriptionGlobal": "Globale Handelsplattform für gebrauchte Landmaschinen, die China und Weltmärkte verbindet",
+
+    "quickLinks": "Industriepartner",
+
+    "quickLinkRb": "Ritchie Bros Auctioneers",
+
+    "quickLinkCamda": "China Agricultural Machinery Distribution Association",
+
+    "quickLinkTractorHouse": "TractorHouse",
+
+    "quickLinkAgriaffaires": "Agriaffaires",
+
+    "contactUs": "Kontakt",
+
+    "legal": "Rechtliches",
+
+    "privacy": "Datenschutzrichtlinie",
+
+    "terms": "Nutzungsbedingungen",
+
+    "company": "Firma",
+
+    "companyName": "Shijiazhuang Shendiao Agricultural Machinery Technology Co., Ltd.",
+
+    "companyAddress": "Dorf Liao, Gemeinde Macun, Kreis Yuanshi, Shijiazhuang, Hebei, China",
+
+    "email": "E-Mail",
+
+    "phone": "Telefon",
+
+    "address": "Adresse",
+
+    "copyright": "© 2024 Shijiazhuang Shendiao Agricultural Machinery Technology Co., Ltd. Alle Rechte vorbehalten."
+
+  },
+
+  "intelligence": {
+
+    "title": "Marktinformationen",
+
+    "subtitle": "Globale Markttrends für gebrauchte Landmaschinen, Arbitrage-Chancen & Brancheneinblicke",
+
+    "latest": "Neueste",
+
+    "items": "Berichte",
+
+    "arbitrageHighlights": "Top-Arbitrage-Tipps",
+
+    "loading": "Wird geladen...",
+
+    "empty": "Keine Marktdaten vorhanden",
+
+    "count": "{count} Berichte",
+
+    "actionTips": "Handlungstipps"
+
+  },
+
+  "blog": {
+
+    "title": "Brancheneinblicke",
+
+    "subtitle": "Globale Markttrends für gebrauchte Landmaschinen, Preisanalysen, Markenreviews und Kaufberatungen",
+
+    "readMore": "Weiterlesen",
+
+    "publishedOn": "Veröffentlicht am {date}",
+
+    "viewCount": "{count} Aufrufe",
+
+    "categories": {
+
+      "all": "Alle",
+
+      "market-analysis": "Marktanalyse",
+
+      "price-guide": "Preisleitfaden",
+
+      "brand-review": "Markenreview",
+
+      "industry-news": "Branchennews",
+
+      "buying-guide": "Kaufberatung"
+
+    },
+
+    "recentPosts": "Aktuelle Beiträge",
+
+    "relatedPosts": "Verwandte Beiträge",
+
+    "noPosts": "Noch keine Beiträge vorhanden",
+
+    "backToList": "Zurück zu den Beiträgen",
+
+    "shareArticle": "Beitrag teilen",
+
+    "tags": "Tags",
+
+    "source": "Quelle",
+
+    "searchPlaceholder": "Beiträge suchen..."
+
+  },
+
+  "arena": {
+
+    "title": "KI-Maschinen-Arena",
+
+    "subtitle": "Beschreiben Sie Ihren Bedarf, die KI findet die passende Maschine",
+
+    "fieldSize": "Feldgröße (mu)",
+
+    "targetRegion": "Zielregion",
+
+    "regionCentralAsia": "Zentralasien",
+
+    "regionAfrica": "Afrika",
+
+    "regionSouthAmerica": "Südamerika",
+
+    "regionMiddleEast": "Naher Osten",
+
+    "regionAny": "Beliebig",
+
+    "maxAge": "Maximales Maschinenalter",
+
+    "age5": "Innerhalb von 5 Jahren",
+
+    "age8": "Innerhalb von 8 Jahren",
+
+    "age10": "Innerhalb von 10 Jahren",
+
+    "ageAny": "Beliebig",
+
+    "startMatch": "Zuordnung starten",
+
+    "matching": "KI sucht...",
+
+    "foundCandidates": "{count} passende Maschinen gefunden",
+
+    "showingTop": "Top {count} angezeigt",
+
+    "noMatch": "Keine passenden Maschinen gefunden. Bitte passen Sie Ihre Kriterien an.",
+
+    "rank": "Rang {rank}",
+
+    "totalScore": "Gesamtwert",
+
+    "dimCost": "Kosten",
+
+    "dimPerformance": "Leistung",
+
+    "dimBrand": "Marke",
+
+    "dimParts": "Ersatzteile",
+
+    "dimResidual": "Restwert",
+
+    "dimCrossBorder": "Grenzüberschreitung",
+
+    "viewDetail": "Details ansehen",
+
+    "contactSeller": "Verkäufer kontaktieren",
+
+    "champion": "Champion",
+
+    "compareTitle": "6-Dimensionen-Vergleich",
+
+    "sourceUsed": "Verwendet",
+
+    "sourceNew": "Neu",
+
+    "sourceShowcase": "Showcase"
+
+  },
+
+  "cn": {
+
+    "common": {
+
+      "serviceFee": "Gebühr für wertsteigernde Informationsdienste",
+
+      "notTransactionFee": "Keine Transaktions- oder Provisionsgebühr",
+
+      "icpDisplay": "ICP-Nr.: {icp}",
+
+      "dataLocalized": "Daten werden im Inland gespeichert, nicht exportiert",
+
+      "complianceNote": "Diese Plattform erfüllt strikt die inländischen Gesetze. Alle garantierten Transaktionsgelder werden ausschließlich über das WeChat Mini Program abgewickelt; die Website bietet lediglich Informationsdarstellung und Anfrage-Dienste an.",
+
+      "trustSeller": "Vertrauenswürdiger Verkäufer",
+
+      "verified": "Verifiziert"
+
+    },
+
+    "publish": {
+
+      "title": "Inserat veröffentlichen",
+
+      "subtitle": "Maschinenangaben einreichen · Transparente Servicegebühren",
+
+      "basicInfo": "Grundinformationen",
+
+      "brand": "Marke",
+
+      "selectBrand": "Marke auswählen",
+
+      "category": "Kategorie",
+
+      "selectCategory": "Kategorie auswählen",
+
+      "modelName": "Modell",
+
+      "year": "Baujahr",
+
+      "workingHours": "Betriebsstunden",
+
+      "priceCny": "Preis (CNY)",
+
+      "location": "Standort",
+
+      "description": "Beschreibung",
+
+      "conditionCard": "Zustandskarte",
+
+      "required": "Pflichtfeld",
+
+      "conditionCardDesc": "8 Zustandsangaben machen",
+
+      "feeNote": "Gebühren im Überblick",
+
+      "feeDetail": "Diese Plattform erhebt ausschließlich Gebühren für wertsteigernde Informationsdienste (keine Transaktionsgebühren oder Provisionen). Das Inserieren ist kostenlos; Mehrwertdienste sind optional und kostenpflichtig. Auktionen werden von unserem lizenzierten Auktionspartner durchgeführt, der Provisionen gesetzeskonform erhebt; die Plattform erhebt keine Transaktionsprovision und verwaltet keine Transaktionsgelder.",
+
+      "submit": "Inserat senden",
+
+      "tips": "Tipps",
+
+      "tip1": "Zustandsangaben korrekt halten",
+
+      "tip2": "Fotos aus mehreren Winkeln hochladen",
+
+      "tip3": "Verifizierungsabzeichen erhalten",
+
+      "tip4": "Blinder Anfragemodus schützt die Privatsphäre",
+
+      "complianceTitle": "Compliance-Hinweis",
+
+      "complianceDesc": "Alle Transaktionsgelder laufen ausschließlich über das WeChat Mini Program."
+
+    },
+
+    "verify": {
+
+      "title": "Eigentumsprüfung",
+
+      "subtitle": "Dokumente zur Prüfung hochladen und das Abzeichen „Verifiziert“ erhalten",
+
+      "step1Title": "Dokumente hochladen",
+
+      "step1Desc": "Kaufrechnungen, Zertifikate und Zulassungsdokumente hochladen",
+
+      "step2Title": "Plattformprüfung",
+
+      "step2Desc": "Prüfung innerhalb von 1–3 Werktagen abgeschlossen",
+
+      "step3Title": "Abzeichen erhalten",
+
+      "step3Desc": "Maschine erhält nach Freigabe das Abzeichen „Verifiziert“",
+
+      "applyForm": "Prüfung beantragen",
+
+      "productLink": "Zugehörige Maschinen",
+
+      "selectProduct": "Maschine auswählen",
+
+      "certType": "Art der Prüfung",
+
+      "ownership": "Eigentumsprüfung",
+
+      "identity": "Identitätsprüfung",
+
+      "full": "Vollständige Prüfung",
+
+      "documents": "Dokumente",
+
+      "uploadHint": "Dateien hierher klicken oder ziehen",
+
+      "uploadFormats": "JPG, PNG, PDF, max. 10 MB",
+
+      "notes": "Anmerkungen",
+
+      "notesPlaceholder": "Zusätzliche Hinweise",
+
+      "privacyNote": "Datenschutzhinweis",
+
+      "privacyDetail": "Dokumente werden ausschließlich zur Prüfung verwendet und nach Abschluss anonymisiert gespeichert.",
+
+      "submit": "Anfrage senden"
+
+    },
+
+    "inquiry": {
+
+      "title": "Anfrage-Center",
+
+      "subtitle": "Inserat entdecken → Anfrage senden → Garantierte Transaktion über das Mini Program",
+
+      "recentInquiries": "Meine Anfragen",
+
+      "seller": "Verkäufer",
+
+      "postedAt": "Veröffentlicht",
+
+      "statusQuoted": "Angeboten",
+
+      "statusPending": "Ausstehend",
+
+      "price": "Preis",
+
+      "location": "Standort",
+
+      "viewQuote": "Angebot ansehen",
+
+      "createGuarantee": "Garantie erstellen",
+
+      "askSeller": "Verhandelbar",
+
+      "sendInquiry": "Anfrage senden",
+
+      "loadMore": "Weitere laden...",
+
+      "miniProgramTitle": "Mini-Programm-Zahlung",
+
+      "miniProgramDesc": "Scannen Sie den QR-Code, um die garantierte Transaktion über das WeChat Mini Program abzuschließen.",
+
+      "howItWorks": "So funktioniert es",
+
+      "step1": "Inserate durchsuchen und auf „Anfrage senden“ klicken",
+
+      "step2": "Verkäufer gibt ein blindes Angebot ab",
+
+      "step3": "Einigung → Garantieabsicht erstellt",
+
+      "step4": "Käufer zahlt über das Mini Program",
+
+      "step5": "Gelder gehen direkt an den Verkäufer",
+
+      "complianceTitle": "Compliance-Hinweis",
+
+      "complianceDesc": "Blinder Anfragemodus (keine Auktion). Gelder werden ausschließlich über das WeChat Mini Program abgewickelt."
+
+    },
+
+    "intel": {
+
+      "title": "Preisindex & Marktinformationen",
+
+      "subtitle": "Marktanalyse auf Basis nationaler Transaktionsdaten",
+
+      "premiumFeature": "Premium · Für einige Berichte ist Guthaben erforderlich",
+
+      "priceIndexTitle": "Preisindex",
+
+      "currentIndex": "Aktueller Index",
+
+      "monthOverMonth": "MoM",
+
+      "yearOverYear": "YoY",
+
+      "marketAnalysis": "Marktanalyse",
+
+      "avgPrice": "Ø Preis",
+
+      "industryReports": "Berichte",
+
+      "viewReport": "Ansehen",
+
+      "filter": "Filter",
+
+      "category": "Kategorie",
+
+      "region": "Region",
+
+      "period": "Zeitraum",
+
+      "all": "Alle",
+
+      "last3Months": "Letzte 3 Monate",
+
+      "last6Months": "Letzte 6 Monate",
+
+      "lastYear": "Letztes Jahr",
+
+      "premiumTitle": "Premium-Service",
+
+      "premiumDesc": "Abonnieren Sie für ausführliche Berichte und Prognosen.",
+
+      "premiumFee": "* Gebühr für wertsteigernde Dienste",
+
+      "subscribe": "Abonnieren",
+
+      "disclaimer": "Haftungsausschluss",
+
+      "disclaimerDesc": "Nur zur Orientierung, keine Anlageberatung."
+
+    },
+
+    "expo": {
+
+      "title": "Expos & Feldveranstaltungen",
+
+      "subtitle": "Nationale Landmaschinenveranstaltungen",
+
+      "all": "Alle",
+
+      "fieldExpo": "Feld-Expo",
+
+      "indoorExpo": "Hallen-Expo",
+
+      "online": "Online",
+
+      "viewDetails": "Details",
+
+      "register": "Registrieren",
+
+      "note": "Hinweis",
+
+      "noteDesc": "Veranstaltungen werden vom jeweiligen Veranstalter organisiert; Änderungen vorbehalten gemäß den offiziellen Bekanntgaben des Veranstalters.",
+      "selfPublishCta": "Gebrauchtmaschinen inserieren — kostenlos & sofort live",
+      "selfPublishDesc": "Kein Guthaben nötig — einreichen und live gehen. Präsentieren Sie Ihre gebrauchten Maschinen direkt Käufern weltweit.",
+      "selfPublishBtn": "Gebrauchte Maschinen kostenlos inserieren",
+      "videoShowcase": "WingShow Feldarbeitsvideos",
+      "showroomShowcase": "Digitaler Showroom — Neu eingetroffen",
+      "viewAll": "Alle ansehen",
+      "loading": "Wird geladen…",
+      "noData": "Noch keine Inhalte vorhanden",
+      "playsUnit": "Aufrufe",
+      "contactAdvisor": "Oder kontaktieren Sie einen Berater: "
+
+    },
+
+    "govDashboard": {
+
+      "title": "Behörden-Dashboard",
+
+      "subtitle": "Überblick über Umlaufdaten — Für befugte Aufsichtsbehörden",
+
+      "restricted": "Nur für autorisierten Zugriff",
+
+      "totalListings": "Inserate insgesamt",
+
+      "verifiedCount": "Verifiziert",
+
+      "verificationRate": "Quote",
+
+      "inquiryCount": "Anfragen",
+
+      "guaranteeCount": "Garantien",
+
+      "monthOverMonth": "MoM",
+
+      "verificationTrend": "Verifizierungstrend",
+
+      "regionalDistribution": "Regionale Verteilung",
+
+      "chartPlaceholder": "Diagrammbereich",
+
+      "recentVerifications": "Aktuelle Verifizierungen",
+
+      "productName": "Maschinen",
+
+      "sellerName": "Verkäufer",
+
+      "status": "Status",
+
+      "date": "Datum",
+
+      "verified": "Verifiziert",
+
+      "pending": "Ausstehend",
+
+      "dataNote": "Hinweis",
+
+      "dataNoteDesc": "Nur Daten aus China, gespeichert in Alibaba Cloud RDS Peking."
+
+    }
+
+  },
+
+  "buyerMatch": {
+
+    "title": "Käufer-Zuordnung",
+
+    "subtitle": "Fruchtart, Fläche und Budget eingeben und passende Maschinen empfohlen bekommen",
+
+    "cropType": "Fruchtart *",
+
+    "farmSize": "Betriebsfläche *",
+
+    "machineType": "Maschinentyp",
+
+    "budget": "Budget (10k CNY)",
+
+    "select": "Auswählen",
+
+    "any": "Beliebig",
+
+    "min": "Min",
+
+    "max": "Max",
+
+    "match": "Zuordnen",
+
+    "reset": "Zurücksetzen",
+
+    "errCrop": "Bitte Fruchtart auswählen",
+
+    "errFarmSize": "Bitte Betriebsfläche auswählen",
+
+    "errNetwork": "Netzwerkfehler. Bitte erneut versuchen.",
+
+    "errMatchFailed": "Zuordnung fehlgeschlagen",
+
+    "purchaseAdvice": "Kaufberatung",
+
+    "avgPrice": "Ø Preis",
+
+    "minPrice": "Min",
+
+    "maxPrice": "Max",
+
+    "available": "Verfügbar",
+
+    "unitWan": "0k",
+
+    "unitTai": "u",
+
+    "priceUnit": "0k CNY",
+
+    "hasVideo": "Video",
+
+    "matchLabel": "Zuordnen",
+
+    "noMatch": "Keine Treffer. Bitte passen Sie die Filter an.",
+
+    "matchesFound": "{count} Treffer gefunden",
+
+    "yearSuffix": "Jahre"
+
+  },
+
+  "crops": {
+
+    "wheat": "Weizen",
+
+    "corn": "Mais",
+
+    "rice": "Reis",
+
+    "forageGrass": "Futtergras",
+
+    "sugarcane": "Zuckerrohr",
+
+    "soybean": "Soja",
+
+    "potato": "Kartoffel",
+
+    "sugarbeet": "Zuckerrübe",
+
+    "cotton": "Baumwolle",
+
+    "rape": "Raps",
+
+    "oat": "Hafer",
+
+    "alfalfa": "Luzerne",
+
+    "sorghum": "Sorghum",
+
+    "silageCorn": "Silomais"
+
+  },
+
+  "farmSizes": {
+
+    "small": "Klein (<100 mu)",
+
+    "medium": "Mittel (100–500 mu)",
+
+    "large": "Groß (500–2000 mu)",
+
+    "xlarge": "Sehr groß (>2000 mu)"
+
+  },
+
+  "machineTypes": {
+
+    "forage": "Feldhäcksler",
+
+    "harvester": "Mähdrescher",
+
+    "baler": "Ballenpresse",
+
+    "tractor": "Traktor",
+
+    "mower": "Mäher",
+
+    "rake": "Rechen",
+
+    "wrapper": "Wickler",
+
+    "seeder": "Sämaschine",
+
+    "reaper": "Getreidemäher",
+
+    "picker": "Pickup-Aufnehmer"
+
+  },
+
+  "sellerPublish": {
+
+    "prefillBanner": "Wir haben Ihre KI-Bewertungsdaten bereits vorausgefüllt — bestätigen und veröffentlichen",
+
+    "prefillClear": "Leeren",
+
+    "moreInfoTitle": "Weitere Angaben (optional — je vollständiger, desto mehr Reichweite)",
+
+    "optionalTag": "Optional",
+
+    "workingHours": "Betriebsstunden",
+
+    "workingHoursPlaceholder": "z. B. 1200"
+
+  }
+
+}
+

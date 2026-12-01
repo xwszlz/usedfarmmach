@@ -1,0 +1,2233 @@
+{
+  "benchmarkPublic": {
+    "metaTitle": "Küresel İkinci El Tarım Makinesi Referans Fiyatları · Shendiao",
+    "metaDescription": "İkinci el tarım makineleri için marka bazlı toplu referans fiyat aralıkları; bireysel ilanlar veya satıcı iletişim bilgileri yer almaz.",
+    "title": "Küresel Marka Referans Fiyatları (Herkese Açık Özet)",
+    "description": "Marka bazlı referans aralıkları CNY 10k birimindedir ve yalnızca piyasa bilgisi amaçlıdır.",
+    "notice": "Aşağıdaki rakamlar marka bazlı toplu verilerdir ve CNY 10k'ya yuvarlanmıştır. 5'ten az örneği olan markalar gizlenir. Bireysel ilanlar, satıcı iletişim bilgileri, sınır ötesi arbitraj veya fiyat farkları yer almaz.",
+    "loginHint": "Tam panoyu (arbitraj, yerel ilanlar, fiyat farkları) görmek için yönetici hesabıyla giriş yapıp bu sayfayı yeniden ziyaret edin.",
+    "brand": "Marka",
+    "priceRange": "Referans aralığı",
+    "sample": "Örnekler",
+    "models": "Modeller",
+    "brandsLabel": "Kapsanan markalar",
+    "samplesLabel": "Toplam örnek",
+    "sourcesLabel": "Veri kaynakları",
+    "unitWan": "CNY 10k",
+    "unitHint": "Fiyatlar CNY'ye dönüştürülür ve 10k birimine yuvarlanır. Yalnızca gösterge niteliğindedir, teklif değildir.",
+    "empty": "Veri bulunamadı",
+    "emptyHint": "Bu sitede henüz yayınlanabilir referans veri yok. Lütfen daha sonra tekrar kontrol edin.",
+    "errorTitle": "Veriler geçici olarak kullanılamıyor",
+    "loading": "Yükleniyor…",
+    "adminTitle": "Küresel Referans ve Sınır Ötesi Arbitraj Panosu",
+    "adminDescription": "① Küresel marka referans endeksi · ② Sınır ötesi arbitraj · ③ Yerel satıcı ilanları."
+  },
+
+  "valuationGate": {
+
+    "membershipUpsell": "Tam değerleme raporunu açmak için kredi kullanın",
+
+    "membershipUpsellDesc": "Sınırsız değerleme, ayrıntılı döküm ve satın alma önerileri",
+
+    "membershipCta": "Kredi yükle",
+
+    "_todoTranslate": "",
+
+    "rangeLabel": "AI Değerleme Aralığı (yalnızca referans için)",
+
+    "midHint": "Orta nokta referansı",
+
+    "confidenceLabel": "Güven düzeyi",
+
+    "blurredNotice": "Ayrıntılı döküm kilitli — açmak için e-posta adresinizi bırakın",
+
+    "unlockTitle": "Kesin değerlemeyi açın",
+
+    "unlockDesc": "AI kesin değerlemesini, formül dökümünü ve satın alma önerilerini anında almak için e-posta adresinizi girin",
+
+    "emailPlaceholder": "E-posta adresinizi girin",
+
+    "unlockButton": "Kesin değerlemeyi aç",
+
+    "unlocking": "Açılıyor...",
+
+    "emailInvalid": "Lütfen geçerli bir e-posta adresi girin",
+
+    "unlockFailed": "Açma başarısız oldu, lütfen daha sonra tekrar deneyin",
+
+    "limitReached": "Günlük ücretsiz değerleme hakkınız tükendi",
+
+    "limitReachedDesc": "Bu kesin değerlemeyi açmak için e-posta adresinizi bırakın; daha fazla günlük değerleme için kayıt olun veya giriş yapın.",
+
+    "privacyNote": "Gizliliğinize saygı duyuyoruz — asla spam göndermeyiz"
+
+  },
+
+  "adminSystem": {
+
+    "roles": "Rol Yönetimi",
+
+    "rolesDesc": "Kullanıcı rolleri ve izin atamalarını yönetin",
+
+    "audit": "Denetim Kayıtları",
+
+    "auditDesc": "Kişisel veri erişim ve e-posta gönderim kayıtlarını görüntüleyin",
+
+    "config": "Sistem Yapılandırması",
+
+    "configDesc": "Ortam değişkenlerini ve e-posta sağlayıcı durumunu görüntüleyin",
+
+    "compliance": "Uyum Panosu",
+
+    "complianceDesc": "Sınır ötesi veri aktarımı uyum izleme",
+
+    "systemGovernance": "Sistem Yönetişimi",
+
+    "rolesUpdated": "Rol güncellendi",
+
+    "reason": "Değişiklik nedeni",
+
+    "apply": "Uygula",
+
+    "piiAudit": "Kişisel Veri Denetimi",
+
+    "emailSend": "E-posta Gönderimi",
+
+    "actor": "İşlemi yapan",
+
+    "target": "Hedef kullanıcı",
+
+    "field": "Alan",
+
+    "action": "İşlem",
+
+    "purpose": "Amaç",
+
+    "createdAt": "Zaman",
+
+    "provider": "Sağlayıcı",
+
+    "recipient": "Alıcı karma değeri",
+
+    "status": "Durum",
+
+    "loading": "Yükleniyor...",
+
+    "total": "Toplam",
+
+    "prev": "Önceki",
+
+    "next": "Sonraki",
+
+    "configEnv": "Ortam Değişkenleri",
+
+    "configProviders": "E-posta Sağlayıcıları",
+
+    "configured": "Yapılandırıldı",
+
+    "notConfigured": "Yapılandırılmadı",
+
+    "crossBorderRecipients": "Sınır ötesi alıcılar",
+
+    "thresholdExceeded": "Uyum eşiği aşıldı, lütfen hemen inceleyin",
+
+    "ratio": "Oran",
+
+    "providers": "Sağlayıcı dağılımı"
+
+  },
+
+  "quota": {
+
+    "title": "Aylık kota",
+
+    "resetAt": "Sıfırlanma tarihi",
+
+    "unlimited": "Sınırsız",
+
+    "used": "Kullanılan",
+
+    "remaining": "Kalan",
+
+    "exhausted": "Aylık kotanız tükendi. Daha fazlası için yükseltin.",
+
+    "upgrade": "Yükle",
+
+    "actions": {
+
+      "publish": "Ürün Yayınla",
+
+      "inquiry": "Talep Gönder",
+
+      "aiValuation": "AI Değerleme",
+
+      "viewContact": "İletişim Bilgilerini Gör"
+
+    }
+
+  },
+
+  "common": {
+
+    "appName": "AgriTrade",
+
+    "appSlogan": "Küresel İkinci El Tarım Makineleri Ticaret Platformu",
+
+    "loading": "Yükleniyor...",
+
+    "error": "Bir şeyler ters gitti",
+
+    "retry": "Tekrar dene",
+
+    "save": "Kaydet",
+
+    "cancel": "İptal",
+
+    "confirm": "Onayla",
+
+    "delete": "Sil",
+
+    "edit": "Düzenle",
+
+    "search": "Ara",
+
+    "filter": "Filtrele",
+
+    "reset": "Sıfırla",
+
+    "more": "Daha fazla",
+
+    "back": "Geri",
+
+    "next": "Sonraki",
+
+    "previous": "Önceki",
+
+    "viewDetails": "Ayrıntıları Gör",
+
+    "submit": "Gönder",
+
+    "close": "Kapat",
+
+    "required": "Zorunlu",
+
+    "optional": "İsteğe bağlı",
+
+    "currency": {
+
+      "cny": "CNY",
+
+      "usd": "USD"
+
+    }
+
+  },
+
+  "credits": {
+
+    "customAmount": "Özel tutar",
+
+    "amountPlaceholder": "Kredi tutarını girin",
+
+    "creditUnit": "puan",
+
+    "upgradeNow": "Şimdi Yükselt",
+
+    "title": "Kredi Merkezi",
+
+    "membershipStatus": "Hesap Durumu",
+
+    "creditsBalance": "Kredi Bakiyesi",
+
+    "validUntil": "Geçerlilik tarihi",
+
+    "upgrade": "Yükle",
+
+    "alreadyHighest": "En üst seviyedesiniz",
+
+    "upgradeComingSoon": "Daha fazla yükleme paketi yakında",
+
+    "recharge": "Kredi Satın Al",
+
+    "rechargeComingSoon": "Kredi satın alma yakında kullanıma sunulacak. Takipte kalın.",
+
+    "transactions": "Kredi Geçmişi",
+
+    "refresh": "Yenile",
+
+    "noRecords": "Henüz kayıt yok",
+
+    "pleaseLogin": "Görüntülemek için lütfen giriş yapın",
+
+    "transactionTypes": {
+"first_order_reward": "İlk Sipariş Ödülü",
+"publish_cost": "Yayınlama Ücreti",
+"mall_cost": "Mağaza Alışverişi",
+"ai_deduct": "AI Hizmet Ücreti",
+"inquiry_cost": "Talep Ücreti",
+"viewcontact_cost": "İletişim Bilgisi Görme Ücreti",
+"migration": "Kredi Taşıma",
+
+      "recharge": "Yükleme",
+
+      "consume": "Harcama",
+
+      "reward": "Ödül",
+
+      "expire": "Süresi doldu",
+
+      "register_gift": "Kayıt hediyesi",
+
+      "email_verified_gift": "E-posta doğrulama hediyesi",
+
+      "cert_gift": "Sertifikasyon hediyesi",
+
+      "invite_reward": "Davet ödülü",
+
+      "checkin": "Günlük giriş",
+
+      "admin_adjust": "Yönetici düzeltmesi",
+
+      "gift": "Hediye"
+
+    },
+
+    "rechargeComRate": "USD ile ödeyin; krediler günlük CNY kuruna dönüştürülür (güvenli çevrimiçi ödeme)",
+
+    "rechargeCnRate": "¥1 = 100 kredi, istediğiniz tutarda",
+
+    "payWechat": "WeChat Pay",
+
+    "payAlipay": "Alipay",
+
+    "invalidAmount": "Lütfen geçerli bir tutar girin",
+
+    "processing": "İşleniyor…",
+
+    "networkError": "Ağ hatası, lütfen tekrar deneyin",
+
+    "scanToPay": "Ödeme için QR kodunu tarayın; {credits} kredi otomatik olarak hesabınıza eklenecek",
+
+    "orderFailed": "Yükleme siparişi oluşturulamadı, lütfen daha sonra tekrar deneyin",
+
+    "paymentQrAlt": "Ödeme QR kodu",
+
+    "freeFeaturesTitle": "Ücretsiz özellikler",
+
+    "freeFeaturesBody": "Ürün yayınlamak, talep göndermek ve iletişim bilgilerini görmek tamamen ücretsizdir — kredi gerekmez"
+
+  },
+
+  "nav": {
+    "subsidy": "Yerel Makine Sübvansiyon Veritabanı",
+    "brands": "Markalar",
+
+    "home": "Ana Sayfa",
+
+    "products": "Ekipman",
+
+    "logistics": "Lojistik",
+
+    "about": "Hakkımızda",
+
+    "arbitrageCalculator": "Arbitraj Hesaplayıcı",
+
+    "arbitrageTop": "Arbitraj Sıralamaları",
+
+    "login": "Giriş",
+
+    "register": "Kayıt Ol",
+
+    "logout": "Çıkış",
+
+    "dashboard": "Pano",
+
+    "myProducts": "Ekipmanlarım",
+
+    "myInquiries": "Taleplerim",
+
+    "sellEquipment": "Ekipman Sat",
+
+    "intelligence": "Piyasa İstihbaratı",
+
+    "blog": "Sektör Haberleri",
+
+    "categories": "Kategoriler",
+
+    "buyMachinery": "Satın Al",
+
+    "sellMachinery": "Sat",
+
+    "marketInsights": "İçgörüler",
+
+    "serviceSupport": "Hizmetler",
+
+    "browseEquipment": "Ekipmanlara Göz At",
+
+    "publishProduct": "Ekipman Listele",
+
+    "publishGuide": "İlan Rehberi",
+
+    "sellerCenter": "Satıcı Merkezi",
+
+    "inquiryManagement": "Talepler",
+
+    "buyerRequest": "Alıcı Talepleri",
+
+    "dailyReport": "Günlük Rapor",
+
+    "bargain": "Fiyat Pazarlığı",
+
+    "industryReport": "Sektör Raporu",
+
+    "inspectionService": "Muayene",
+
+    "parts": "Parçalar",
+
+    "solutions": "Çözümler",
+
+    "standards": "Standartlar",
+
+    "serviceNetwork": "Servis Ağı",
+
+    "certification": "Sertifikasyon",
+
+    "myFavorites": "Favorilerim",
+
+    "contactUs": "İletişim",
+
+    "machinery": "Makineler",
+
+    "arena": "AI Arenası",
+
+    "engineer": "AI Sertifikası",
+
+    "expo": "Fuar",
+
+    "services": "Hizmetler",
+
+    "research": "Araştırma",
+
+    "credits": "Kredi Merkezi",
+
+    "machineryExpo": "Makine Fuarı",
+
+    "benchmark": "Küresel Referans Fiyatları",
+
+    "aiValuation": "AI Değerleme",
+
+    "finance": "Finansal Hizmetler"
+
+  },
+
+  "hero": {
+
+    "arenaTitle": "Tarım makinelerini AI ile yönetebilir misiniz?",
+
+    "arenaSubtitle": "Çiftliğinizi anlatın, AI en uygun makineyi seçsin ve Mühendis seviyenizi değerlendirsin",
+
+    "crop": "Ürün Türü",
+
+    "cropWheat": "Buğday",
+
+    "cropCorn": "Mısır",
+
+    "cropRice": "Pirinç",
+
+    "cropSoybean": "Soya",
+
+    "cropCotton": "Pamuk",
+
+    "cropOther": "Diğer",
+
+    "machineType": "Makine Türü",
+
+    "machineTractor": "Traktör",
+
+    "machineHarvester": "Hasat Makinesi",
+
+    "machineBaler": "Balya Makinesi",
+
+    "machineWrapper": "Balya Sarıcı",
+
+    "machineOther": "Diğer",
+
+    "budget": "Bütçe",
+
+    "engineerLevel": "Mühendis Seviyesi",
+
+    "engineerNone": "Sertifikasız",
+
+    "engineerL1": "L1 AI Çırağı",
+
+    "engineerL2": "L2 Operatör",
+
+    "engineerL3": "L3 Mühendis",
+
+    "engineerL4": "L4 Kıdemli Mühendis",
+
+    "engineerL5": "L5 Baş Mühendis",
+
+    "startArena": "Arenayı Başlat",
+
+    "learnCert": "AI Mühendis Sertifikası hakkında bilgi alın →"
+
+  },
+
+  "engineer": {
+
+    "heroBadge": "Dünyanın İlk Tarım Makineleri AI Sertifikasyonu",
+
+    "title": "AI Tarım Makineleri Mühendis Sertifikasyonu",
+
+    "subtitle": "Artık sürücü değilsiniz. Bir AI Tarım Makinesi Mühendisisiniz. 8 beceriyi ustalıkla öğrenin, 5 sertifika seviyesi kazanın, makine filolarını AI ile yönetin.",
+
+    "heroCTA": "Mühendis Seviyenizi Test Edin",
+
+    "learnMore": "Sertifikasyon Sistemini Keşfedin",
+
+    "whyTitle": "Neden AI Tarım Makineleri Mühendisi Sertifikası Almalısınız?",
+
+    "whySubtitle": "Küresel tarım makineleri sektörü 'insanın makine sürmesinden' 'insanın AI makine filolarını yönetmesine' doğru değişiyor",
+
+    "why1Title": "Kariyer Yükseltme",
+
+    "why1Desc": "Geleneksel operatörden AI Mühendisine geçin, maaşınız %30-80 artsın. Yeni küresel mesleki standartlar oluşuyor.",
+
+    "why2Title": "Arena Avantajı",
+
+    "why2Desc": "Sertifika seviyesi arena sıralamasını doğrudan etkiler — L5 Baş Mühendis +%20 birleşik performans kazanır. 14 boyutlu yarışmadan önce kazanın.",
+
+    "why3Title": "Platform Sevkıyatı",
+
+    "why3Desc": "L3 ve üzeri platform sevkıyatını açar: muayene hizmetleri, fuar demoları, marka destekleri. Mesleki becerilerinizi para kazanın.",
+
+    "skillsTitle": "8 Boyutlu Beceri Puanlama Sistemi",
+
+    "skillsSubtitle": "AI Temel Yetkinlikleri (%55) + Geleneksel Operasyon (%45) = Tam AI Mühendisi Profili",
+
+    "coreSkills": "AI Temel Becerileri",
+
+    "tradSkills": "Geleneksel Operasyon Becerileri",
+
+    "skill1Name": "AI Programlama ve Rota Planlama",
+
+    "skill1Desc": "Otonom sürüş rota planlama, reçete haritaları, AI parametre ayarı, sınır haritalama, değişken oranlı programlama",
+
+    "skill1Weight": "Ağırlık %20",
+
+    "skill2Name": "İnsan-Makine İşbirliği",
+
+    "skill2Desc": "AI müdahale zamanlaması, uzaktan devralma, anormal durum yönetimi, otonom sürüş sınır farkındalığı",
+
+    "skill2Weight": "Ağırlık %15",
+
+    "skill3Name": "Fil Komutası ve Sevkıyat",
+
+    "skill3Desc": "Dizilim planlama, çoklu görev atama, çarpışma önleme, uzaktan fil izleme, verimlilik maksimizasyonu",
+
+    "skill3Weight": "Ağırlık %12",
+
+    "skill4Name": "Veri Yorumlama ve Karar Verme",
+
+    "skill4Desc": "Verim haritası analizi, toprak verisi yorumlama, uydu NDVI, ROI hesaplama, operasyon raporu oluşturma",
+
+    "skill4Weight": "Ağırlık %8",
+
+    "skill5Name": "Operasyonel Verimlilik",
+
+    "skill5Desc": "Hız kontrolü, kapsama optimizasyonu, tıkanıklık azaltma, dönüş verimliliği, kesim genişliği kullanımı",
+
+    "skill5Weight": "Ağırlık %15",
+
+    "skill6Name": "Güvenlik ve Uyum",
+
+    "skill6Desc": "Acil durum müdahalesi, koruyucu operasyon, tehlikeden kaçınma, insansız sistem yönetmelikleri, karbon uyumu",
+
+    "skill6Weight": "Ağırlık %10",
+
+    "skill7Name": "Öngörücü Bakım",
+
+    "skill7Desc": "Sensör verisi analizi, aşınma tahmini, hata ağacı tanısı, dijital ikiz bakımı, AI arıza tahmini",
+
+    "skill7Weight": "Ağırlık %10",
+
+    "skill8Name": "Enerji ve Karbon Yönetimi",
+
+    "skill8Desc": "Yakıt tüketimi kontrolü, karbon yönetimi, rölanti optimizasyonu, yeşil operasyon modu, karbon kredisi yönetimi",
+
+    "skill8Weight": "Ağırlık %10",
+
+    "certTitle": "5 Seviyeli Sertifikasyon Sistemi",
+
+    "certSubtitle": "AI Çırağından Baş Mühendise — her seviyede net beceri eşikleri ve arena bonusları vardır",
+
+    "certL1Name": "L1 — AI Çırağı",
+
+    "certL1Badge": "Giriş",
+
+    "certL1Req": "4 temel video modülünü tamamlayın + test ≥70, 8D genel ≥50",
+
+    "certL1Score": "Genel ≥50",
+
+    "certL1Bonus": "Arena Bonusu: temel",
+
+    "certL1Price": "$14",
+
+    "certL1Perks": "Dijital Sertifika|Öğrenme Topluluğu",
+
+    "certL2Name": "L2 — Operatör",
+
+    "certL2Badge": "Temel",
+
+    "certL2Req": "L1 + simülatör ≥75 + 1 makine sertifikası, 8D genel ≥65",
+
+    "certL2Score": "Genel ≥65",
+
+    "certL2Bonus": "Arena Bonusu +%5",
+
+    "certL2Price": "$42",
+
+    "certL2Perks": "Sertifika|Öncelikli Sevkıyat",
+
+    "certL3Name": "L3 — Mühendis",
+
+    "certL3Badge": "Profesyonel",
+
+    "certL3Req": "L2 + simülatör ≥85 + uygulamalı + fil testi, 8D genel ≥80",
+
+    "certL3Score": "Genel ≥80",
+
+    "certL3Bonus": "Arena Bonusu +%10",
+
+    "certL3Price": "$85",
+
+    "certL3Perks": "Sertifika|Platform Sevkıyatını Aç|Marka Desteği",
+
+    "certL4Name": "L4 — Kıdemli Mühendis",
+
+    "certL4Badge": "Kıdemli",
+
+    "certL4Req": "L3 + veri karar testi + AI programlama projesi + Arena İlk5 ×3, 8D genel ≥90",
+
+    "certL4Score": "Genel ≥90",
+
+    "certL4Bonus": "Arena Bonusu +%15",
+
+    "certL4Price": "$142",
+
+    "certL4Perks": "Kıdemli Rozeti|Muayene Sevkıyatı|Fuar Demosu",
+
+    "certL5Name": "L5 — Baş Mühendis",
+
+    "certL5Badge": "Baş",
+
+    "certL5Req": "L4 + Arena Birinciliği ×5 + teknik makale + uzman incelemesi, 8D genel ≥95",
+
+    "certL5Score": "Genel ≥95",
+
+    "certL5Bonus": "Arena Bonusu +%20",
+
+    "certL5Price": "$285",
+
+    "certL5Perks": "Baş Mühendis Rozeti|Küresel Sertifikasyon|Eğitmen Yeterliliği|Platform Gelir Paylaşımı",
+
+    "certTop": "Zirve",
+
+    "processTitle": "Sertifikasyon Süreci",
+
+    "processSubtitle": "Sıfırdan sertifikalı mühendise dört adım",
+
+    "processStep": "Adım",
+
+    "process1Title": "Çevrimiçi Öğrenme",
+
+    "process1Desc": "Makineye özel eğitim videolarını izleyin (16 modül), 8 beceri boyutunu kapsar, 8 dilde altyazılıdır",
+
+    "process2Title": "Simülatör Eğitimi",
+
+    "process2Desc": "Tarayıcıda 3D simülasyon, gerçek zamanlı AI puanlaması; hasat makineleri, traktörler, silaj makineleri ve balya makinelerini kapsar",
+
+    "process3Title": "Bilgi Testi",
+
+    "process3Desc": "200 soruluk havuz, AI tarafından oluşturulur ve otomatik puanlanır: senaryo bazlı çoktan seçmeli, doğru/yanlış ve vaka analizi",
+
+    "process4Title": "Değerlendirme",
+
+    "process4Desc": "L3 ve üzeri için saha fuarlarında veya ortak tesislerde insan puanlaması + AI desteğiyle yüz yüze uygulamalı değerlendirme gerekir",
+
+    "ctaTitle": "Başlamaya Hazır mısınız?",
+
+    "ctaSubtitle": "AI Arenasına girin, çiftlik ihtiyaçlarınızı anlatın — AI mühendis seviyenizi değerlendirip geliştirmeniz gereken becerileri söyleyecek.",
+
+    "ctaButton": "AI Arenasına Gir →"
+
+  },
+
+  "pillar": {
+
+    "tradeTitle": "İkinci El Ticaret",
+
+    "tradeDesc": "200+ sertifikalı ikinci el makine, küresel ticaret",
+
+    "expoTitle": "Sanal Fuar",
+
+    "expoDesc": "Sürükleyici çevrimiçi sergide 105 marka",
+
+    "partsTitle": "Parçalar",
+
+    "partsDesc": "500+ SKU OEM ve uyumlu parça",
+
+    "servicesTitle": "Katma Değerli Hizmetler",
+
+    "servicesDesc": "Muayene, sınır ötesi lojistik, finansman",
+
+    "arenaTitle": "AI Arenası",
+
+    "arenaDesc": "Optimal makine yatırımı için akıllı eşleştirme",
+
+    "researchTitle": "Araştırma Merkezi",
+
+    "researchDesc": "Sektör raporları, politika analizi, piyasa eğilimleri"
+
+  },
+
+  "expoHome": {
+
+    "globalLeadersHall": "Küresel Liderler Salonu",
+
+    "globalLeadersHallDesc": "John Deere, CLAAS, Fendt — dünyanın önde gelen makine liderleri, amiral gemisi modeller sergileniyor",
+
+    "industryPillarsHall": "Çin'in Omurga Salonu",
+
+    "industryPillarsHallDesc": "YTO, Lovol, World, Zoomlion — köklü Çin merkezli tedarikçiler, küresel tedarik zincirinin bir parçası",
+
+    "risingSpecialtyHall": "Yükselen Yenilikçiler Salonu",
+
+    "risingSpecialtyHallDesc": "DJI, XAG, özel markalar ve niş oyuncular — liyakatle seçildi",
+
+    "enterHall": "Salona Gir"
+
+  },
+
+  "research": {
+
+    "title": "AI Öncü Araştırma · Sektör İçgörüleri",
+
+    "subtitle": "Raporlar · Teknoloji · Politika · Şirketler",
+
+    "description": "Küresel tarım makineleri eğilimlerine derin içgörüler, veri odaklı kararlar",
+
+    "categories": {
+
+      "all": "Tümü",
+
+      "research-industry-report": "Sektör Raporları",
+
+      "research-tech-frontier": "Teknoloji Öncüsü",
+
+      "research-policy-tracking": "Politika Takibi",
+
+      "research-company-map": "Şirket Haritası"
+
+    },
+
+    "viewCount": "{count} okunma",
+
+    "publishedOn": "Yayın tarihi: {date}",
+
+    "relatedReports": "İlgili Raporlar",
+
+    "backToHub": "← Araştırma Merkezine Dön",
+
+    "tryArena": "Makine seçiminde AI mı lazım? AI Arenasını deneyin →",
+
+    "noReports": "Henüz rapor yok",
+
+    "readMore": "Daha Fazla Oku",
+
+    "reportCount": "{count} rapor",
+
+    "viewAll": "Tümünü Gör"
+
+  },
+
+  "trust": {
+
+    "camda": "Çin Tarım Makineleri Dolaşım Birliği İkinci El Tarım Makineleri Dolaşım Şubesi Başkan Yardımcısı Birim",
+
+    "globalCdn": "Vercel Global CDN",
+
+    "oss": "Alibaba Cloud OSS",
+
+    "languages": "8 Dilli Hizmet"
+
+  },
+
+  "cta": {
+
+    "title": "AI Makine Arenası",
+
+    "subtitle": "Tek Tıkla En İyi Makineyi Bulun",
+
+    "button": "Başlayın"
+
+  },
+
+  "home": {
+
+    "bannerBrand": "Shendiao",
+
+    "bannerMain": "Küresel İkinci El Tarım Makineleri Ticaretini Bağlıyoruz",
+
+    "searchPlaceholder": "Marka, kategori veya model arayın",
+
+    "bannerSub": "Dünya çapındaki çiftçilerle AI Tarım Makineleri Ekosistemi kuruyoruz",
+
+    "bannerMainCn": "Çin'in İkinci El Tarım Makineleri Ticaretine Hizmet Ediyoruz",
+
+    "bannerSubCn": "Çinli çiftçilerle AI Tarım Makineleri Ekosistemi kuruyoruz",
+
+    "heroTitle": "Shendiao Tarım Makineleri Küresel Ticareti",
+
+    "heroSubtitle": "Akıllı Değerleme · Sınır Ötesi Lojistik · Güvenli Ticaret",
+
+    "heroCta": "Ekipmanlara Göz At",
+
+    "heroSecondaryCta": "Arbitrajı Keşfedin",
+
+    "heroVideoCta": "Tanıtım Videosunu İzleyin",
+
+    "arbitrageCardTitle": "Arbitraj Fırsatı",
+
+    "arbitrageCardDesc": "Çin ile uluslararası piyasalar arasında %40'a varan fiyat farkı. Sınır ötesi yatırım fırsatlarını keşfedin.",
+
+    "arbitrageCardCta": "Daha Fazla Bilgi",
+
+    "hotEquipment": "Popüler Ekipmanlar",
+
+    "hotEquipmentDesc": "Birinci Sınıf Makineler · Küresel Tedarik",
+
+    "hotEquipmentSubtitle": "Doğrulanmış küresel satıcılardan, kalite kontrollü — ayrıca daha fazla tasarruf sağlayan Çin çıkışlı fiyatlarla",
+
+    "viewAll": "Tümünü Gör",
+
+    "features": "Platform Avantajları",
+
+    "feature1Title": "AI Akıllı Değerleme",
+
+    "feature1Desc": "Marka, yıl, çalışma saati ve daha fazlasına dayalı isabetli fiyatlandırma",
+
+    "feature2Title": "Sınır Ötesi Arbitraj",
+
+    "feature2Desc": "Arbitraj fırsatları için gerçek zamanlı Çin-uluslararası fiyat karşılaştırması",
+
+    "feature3Title": "Güvenli Ticaret",
+
+    "feature3Desc": "Üçüncü taraf emanet hesabı işlem güvenliğini sağlar",
+
+    "feature4Title": "Küresel Lojistik",
+
+    "feature4Desc": "Deniz yolu, hava yolu ve kapı kapı hizmetleri",
+
+    "testimonialsTitle": "Müşteri Geri Bildirimleri",
+
+    "testimonialsDesc": "Dünya çapındaki tarım makinesi kullanıcılarından gerçek kullanım senaryoları",
+
+    "recruitment": {
+
+      "badge": "Küresel İkinci El Makine Platformu",
+
+      "title": "Shendiao Nongji — Küresel İkinci El Tarım Makineleri Ticareti",
+
+      "subtitle": "Her Makine · Daha Büyük Değer",
+
+      "sellers": "Makine Satıcıları",
+
+      "partsDealers": "Parça Bayileri",
+
+      "serviceProviders": "Hizmet Sağlayıcıları",
+
+      "ctaApply": "Katılmak İçin Başvur",
+
+      "ctaContact": "İletişim"
+
+    },
+
+    "parts": {
+
+      "title": "Makine Parçaları",
+
+      "subtitle": "Tam Kategori Kapsamı · Evrensel Uyum",
+
+      "viewAll": "Tümünü Gör",
+
+      "feature1Title": "OEM Parçalar",
+
+      "feature1Desc": "Kalite garantili, marka onaylı orijinal parçalar",
+
+      "feature2Title": "Uyumlu Parçalar",
+
+      "feature2Desc": "Uygun maliyetli uyumlu parçalar, çoklu marka desteği",
+
+      "feature3Title": "Hızlı Arama",
+
+      "feature3Desc": "Parçaları hızla bulmak için akıllı eşleştirme sistemi"
+
+    },
+
+    "services": {
+
+      "title": "Katma Değerli Hizmetler · Tek Noktadan Sınır Ötesi",
+
+      "subtitle": "Muayene · Finansman · Merkezler",
+
+      "learnMore": "Daha Fazla Bilgi",
+
+      "service1Title": "Profesyonel Muayene",
+
+      "service1Desc": "Güvenli işlemler için üçüncü taraf kalite raporları",
+
+      "service2Title": "Finansman ve Sigorta",
+
+      "service2Desc": "Ekipman finansmanı ve nakliye sigortası",
+
+      "service3Title": "Servis Merkezleri",
+
+      "service3Desc": "Ülke geneli kapsama, muayene ve bakım tek noktada",
+
+      "serviceAiValuationTitle": "AI Değerleme",
+
+      "serviceAiValuationDesc": "Marka, yıl ve çalışma saatine dayalı çok boyutlu fiyatlandırma",
+
+      "serviceArbitrageTitle": "Akıllı Arbitraj",
+
+      "serviceArbitrageDesc": "Gerçek zamanlı sınır ötesi fiyat karşılaştırması"
+
+    },
+
+    "engineerCert": {
+
+      "title": "AI Mühendis Sertifikasyonu · Beş Seviye",
+
+      "subtitle": "Çıraktan Baş Operatöre",
+
+      "level1": "AI Çırağı",
+
+      "level3": "Operatör",
+
+      "level5": "Baş Operatör",
+
+      "cta": "Sertifikasyonu Keşfedin"
+
+    }
+
+  },
+
+  "brandPage": {
+
+    "home": "Ana Sayfa",
+
+    "products": "Ekipman",
+
+    "notFound": "Marka bulunamadı",
+
+    "backToProducts": "Ekipmanlara Dön",
+
+    "originCountry": "Menşe Ülke",
+
+    "productCount": "{count} makine mevcut",
+
+    "importedBrand": "İthal Marka",
+
+    "noProducts": "Bu marka için mevcut ekipman yok"
+
+  },
+
+  "categoryPage": {
+
+    "home": "Ana Sayfa",
+
+    "products": "Ekipman",
+
+    "notFound": "Kategori bulunamadı",
+
+    "backToProducts": "Ekipmanlara Dön",
+
+    "productCount": "{count} makine mevcut",
+
+    "subCategories": "Alt kategoriler",
+
+    "noProducts": "Bu kategoride mevcut ekipman yok"
+
+  },
+
+  "products": {
+
+    "title": "Ekipman Piyasası",
+
+    "subtitle": "Dünyanın dört bir yanından ikinci el tarım makinelerine göz atın",
+
+    "total": "{count} makine bulundu",
+
+    "noResults": "Kriterlerinize uygun ekipman bulunamadı",
+
+    "filters": {
+
+      "brand": "Marka",
+
+      "category": "Kategori",
+
+      "year": "Yıl",
+
+      "yearRange": "Yıl Aralığı",
+
+      "price": "Fiyat",
+
+      "priceRange": "Fiyat Aralığı",
+
+      "location": "Konum",
+
+      "condition": "Durum",
+
+      "allBrands": "Tüm Markalar",
+
+      "allCategories": "Tüm Kategoriler",
+
+      "allLocations": "Tüm Konumlar",
+
+      "allConditions": "Tüm Durumlar",
+
+      "sortBy": "Sıralama Ölçütü",
+
+      "sortNewest": "En Yeni Önce",
+
+      "sortPriceLow": "Fiyat: Düşükten Yükseğe",
+
+      "sortPriceHigh": "Fiyat: Yüksekten Düşüğe",
+
+      "sortYearNew": "En Yeni Yıl",
+
+      "sortHoursLow": "En Az Çalışma Saati",
+
+      "filter": "Filtrele",
+
+      "reset": "Sıfırla"
+
+    },
+
+    "card": {
+
+      "year": "Yıl {year}",
+
+      "hours": "{hours} saat",
+
+      "location": "Konum",
+
+      "arbitrage": "Arbitraj",
+
+      "arbitragePercent": "Fiyat farkı %{percent}",
+
+      "priceCny": "¥{price}",
+
+      "priceUsd": "${price}",
+
+      "chinaPrice": "Çin Fiyatı",
+
+      "usPrice": "Uluslararası Fiyat"
+
+    },
+
+    "detail": {
+
+      "specs": "Teknik Özellikler",
+
+      "brand": "Marka",
+
+      "model": "Model",
+
+      "year": "Yıl",
+
+      "workingHours": "Çalışma Saatleri",
+
+      "condition": "Durum",
+
+      "location": "Konum",
+
+      "priceComparison": "Fiyat Karşılaştırması",
+
+      "chinaMarketPrice": "Çin Piyasa Fiyatı",
+
+      "usMarketPrice": "Uluslararası Piyasa Fiyatı",
+
+      "priceDifference": "Fiyat Farkı",
+
+      "arbitrageOpportunity": "Arbitraj Fırsatı",
+
+      "description": "Açıklama",
+
+      "contactSeller": "Satıcıya Ulaş",
+
+      "inquiry": "Talep Gönder",
+
+      "share": "Paylaş",
+
+      "conditionExcellent": "Mükemmel",
+
+      "conditionGood": "İyi",
+
+      "conditionFair": "Orta",
+
+      "conditionPoor": "Kötü"
+
+    }
+
+  },
+
+  "inquiry": {
+
+    "title": "Talep Gönder",
+
+    "subtitle": "Aşağıdaki bilgileri doldurun, satıcı kısa süre içinde sizinle iletişime geçecek",
+
+    "name": "Ad",
+
+    "namePlaceholder": "Adınızı girin",
+
+    "email": "E-posta",
+
+    "emailPlaceholder": "E-posta adresinizi girin",
+
+    "phone": "Telefon",
+
+    "phonePlaceholder": "Telefon numaranızı girin",
+
+    "company": "Şirket",
+
+    "companyPlaceholder": "Şirket adını girin (isteğe bağlı)",
+
+    "message": "Mesaj",
+
+    "messagePlaceholder": "Mesajınızı girin",
+
+    "submit": "Talep Gönder",
+
+    "success": "Talep gönderildi! Satıcı kısa süre içinde sizinle iletişime geçecek.",
+
+    "error": "Gönderilemedi. Lütfen daha sonra tekrar deneyin."
+
+  },
+
+  "auth": {
+
+    "login": {
+
+      "title": "Giriş",
+
+      "subtitle": "Hesabınıza giriş yapın",
+
+      "email": "E-posta",
+
+      "emailPlaceholder": "E-posta adresinizi girin",
+
+      "password": "Şifre",
+
+      "passwordPlaceholder": "Şifrenizi girin",
+
+      "submit": "Giriş",
+
+      "noAccount": "Hesabınız yok mu?",
+
+      "registerLink": "Şimdi kayıt olun",
+
+      "error": "Geçersiz kullanıcı adı/e-posta veya şifre",
+
+      "success": "Giriş başarılı",
+
+      "identifier": "Kullanıcı Adı veya E-posta",
+
+      "identifierPlaceholder": "Kullanıcı adı veya e-posta girin",
+
+      "forgotPassword": "Şifrenizi mi unuttunuz?"
+
+    },
+
+    "register": {
+
+      "title": "Kayıt Ol",
+
+      "subtitle": "Hesabınızı oluşturun",
+
+      "email": "E-posta (İsteğe bağlı)",
+
+      "emailPlaceholder": "İsteğe bağlı, şifre kurtarma için",
+
+      "password": "Şifre",
+
+      "passwordPlaceholder": "En az 6 karakter",
+
+      "confirmPassword": "Şifreyi Onayla",
+
+      "confirmPasswordPlaceholder": "Şifreyi tekrar girin",
+
+      "phone": "Telefon",
+
+      "phonePlaceholder": "Telefon numarasını girin",
+
+      "companyName": "Şirket Adı",
+
+      "companyNamePlaceholder": "Şirket adını girin",
+
+      "country": "Ülke/Bölge",
+
+      "countryPlaceholder": "Ülke/bölge seçin",
+
+      "role": "Rol",
+
+      "roleBuyer": "Alıcı",
+
+      "roleSeller": "Satıcı",
+
+      "submit": "Kayıt Ol",
+
+      "hasAccount": "Zaten hesabınız var mı?",
+
+      "loginLink": "Şimdi giriş yapın",
+
+      "error": "Kayıt başarısız. Lütfen tekrar deneyin.",
+
+      "success": "Kayıt başarılı",
+
+      "passwordMismatch": "Şifreler eşleşmiyor",
+
+      "crossBorderConsent": "Sınır ötesi veri aktarımına ilişkin ayrı onayı okudum ve kabul ediyorum",
+
+      "crossBorderConsentRequired": "Lütfen sınır ötesi veri aktarımına ilişkin ayrı onayı işaretleyip kabul edin",
+
+      "username": "Kullanıcı Adı",
+
+      "usernamePlaceholder": "En az 3 karakter",
+
+      "usernameTooShort": "Kullanıcı adı en az 3 karakter olmalıdır",
+
+      "passwordTooShort": "Şifre en az 6 karakter olmalıdır",
+
+      "crossBorderConsentLink": "Sınır Ötesi Veri Aktarımı Onayı"
+
+    },
+
+    "forgotPassword": {
+
+      "title": "Şifremi Unuttum",
+
+      "subtitle": "Sıfırlama bağlantısı almak için kullanıcı adınızı veya e-postanızı girin",
+
+      "identifier": "Kullanıcı Adı veya E-posta",
+
+      "identifierPlaceholder": "Kayıtlı kullanıcı adınızı veya e-postanızı girin",
+
+      "hint": "Kayıtlı e-posta adresinize bir şifre sıfırlama bağlantısı göndereceğiz",
+
+      "submit": "Sıfırlama Bağlantısı Gönder",
+
+      "errorEmpty": "Lütfen kullanıcı adı veya e-posta girin",
+
+      "sentMessage": "Bu e-postayla kayıtlı bir hesap varsa sıfırlama bağlantısı gönderildi. Lütfen gelen kutunuzu (ve spam klasörünüzü) kontrol edin.",
+
+      "backToLogin": "Girişe Dön",
+
+      "error": "İşlem başarısız, lütfen daha sonra tekrar deneyin",
+
+      "contactAdmin": "Kayıt sırasında e-posta bağlamadıysanız sıfırlama e-postası alamazsınız. Şifrenizi sıfırlamak için müşteri hizmetleri veya bir yöneticiyle iletişime geçin."
+
+    },
+
+    "resetPassword": {
+
+      "title": "Şifreyi Sıfırla",
+
+      "subtitle": "Yeni şifrenizi girin",
+
+      "newPassword": "Yeni Şifre",
+
+      "passwordPlaceholder": "En az 6 karakter",
+
+      "confirmPassword": "Yeni Şifreyi Onayla",
+
+      "confirmPlaceholder": "Yeni şifreyi tekrar girin",
+
+      "submit": "Şifreyi Sıfırla",
+
+      "tooShort": "Şifre en az 6 karakter olmalıdır",
+
+      "mismatch": "Şifreler eşleşmiyor",
+
+      "successMessage": "Şifre sıfırlama başarılı! Giriş sayfasına yönlendiriliyorsunuz...",
+
+      "noToken": "Sıfırlama belirteci eksik. Lütfen bu sayfaya e-postanızdaki bağlantı üzerinden erişin.",
+
+      "requestNew": "Yeni sıfırlama bağlantısı isteyin",
+
+      "error": "Sıfırlama başarısız, lütfen daha sonra tekrar deneyin"
+
+    },
+
+    "verifyEmail": {
+
+      "successTitle": "E-posta Doğrulandı",
+
+      "successMessage": "E-posta adresiniz doğrulandı. Artık şifre kurtarma gibi özellikleri kullanabilirsiniz.",
+
+      "successMessageWithGift": "E-posta adresiniz doğrulandı ve {amount} kredi ödülü kazandınız!",
+
+      "expiredTitle": "Bağlantının Süresi Doldu",
+
+      "expiredMessage": "Bu doğrulama bağlantısının süresi doldu veya geçersiz. Lütfen yeni bir doğrulama e-postası isteyin.",
+
+      "invalidTitle": "Geçersiz Bağlantı",
+
+      "invalidMessage": "Doğrulama bağlantısı geçersiz veya zaten kullanılmış. Lütfen yeni bir doğrulama e-postası isteyin.",
+
+      "gotoAccount": "Hesabıma Git",
+
+      "backHome": "Ana Sayfaya Dön"
+
+    }
+
+  },
+
+  "account": {
+
+    "completeProfile": {
+
+      "title": "Profili Tamamla",
+
+      "subtitle": "Tüm hizmetlerden yararlanmak için profilinizi tamamlayın (isteğe bağlı, zorunlu değildir)",
+
+      "email": "E-posta (isteğe bağlı)",
+
+      "emailPlaceholder": "Şifre kurtarma için",
+
+      "emailInvalid": "Geçersiz e-posta biçimi",
+
+      "companyName": "Şirket Adı (isteğe bağlı)",
+
+      "companyNamePlaceholder": "İsteğe bağlı",
+
+      "country": "Ülke/Bölge (isteğe bağlı)",
+
+      "countryPlaceholder": "Ülke/bölge seçin",
+
+      "password": "Şifre Belirle (isteğe bağlı)",
+
+      "passwordPlaceholder": "En az 6 karakter; değiştirmemek için boş bırakın",
+
+      "passwordTooShort": "Şifre en az 6 karakter olmalıdır",
+
+      "crossBorderConsent": "Sınır ötesi veri aktarımına ilişkin ayrı onayı okudum ve kabul ediyorum",
+
+      "consentRequired": "Lütfen sınır ötesi veri aktarımına ilişkin ayrı onayı işaretleyip kabul edin",
+
+      "submit": "Gönder",
+
+      "successMessage": "Profil tamamlandı. Uygunsa krediler verildi.",
+
+      "successMessageWithGift": "Profil tamamlandı. Krediler verildi.",
+
+      "currentCredits": "Mevcut krediler: {credits}",
+
+      "notLoggedIn": "Profilinizi tamamlamadan önce lütfen giriş yapın",
+
+      "backToAccount": "Hesabıma Dön",
+
+      "error": "Profil tamamlanamadı. Lütfen tekrar deneyin."
+
+    }
+
+  },
+
+  "logistics": {
+
+    "title": "Sınır Ötesi Lojistik",
+
+    "subtitle": "Güvenli ve verimli küresel teslimat için çoklu gönderim seçenekleri",
+
+    "timeline": {
+
+      "title": "Gönderim Süreci",
+
+      "step1": "Ekipman Muayenesi",
+
+      "step1Desc": "Profesyonel yerinde muayene",
+
+      "step2": "Paketleme",
+
+      "step2Desc": "Hasarı önlemek için profesyonel paketleme",
+
+      "step3": "Gümrük İhracatı",
+
+      "step3Desc": "İhracat gümrük işlemleri",
+
+      "step4": "Uluslararası Nakliye",
+
+      "step4Desc": "Varış noktasına deniz/hava yoluyla nakliye",
+
+      "step5": "İthalat ve Teslimat",
+
+      "step5Desc": "Gümrük işlemleri ve kapıya teslimat"
+
+    },
+
+    "fcl": {
+
+      "title": "Tam Konteyner Yükü (FCL)",
+
+      "desc": "Toplu alımlar için idealdir. Doğrudan gönderim, daha ekonomik.",
+
+      "price": "Yaklaşık $2.500-4.000/konteyner",
+
+      "time": "25-35 gün",
+
+      "features": "Toplu alıma uygun|Daha düşük maliyet|Özel konteyner|Tam takip"
+
+    },
+
+    "lcl": {
+
+      "title": "Kısmi Konteyner Yükü (LCL)",
+
+      "desc": "Küçük ve orta ölçekli siparişler için idealdir. Esnek birleştirme.",
+
+      "price": "Yaklaşık $800-1.500/m³",
+
+      "time": "30-45 gün",
+
+      "features": "Esnek|Hacme göre ödeme|Deneme siparişleri|Kapı kapı"
+
+    },
+
+    "air": {
+
+      "title": "Hava Kargo",
+
+      "desc": "Acil ihtiyaçlar için idealdir. Hızlı küresel teslimat.",
+
+      "price": "Yaklaşık $3-8/kg",
+
+      "time": "5-10 gün",
+
+      "features": "Ekspres teslimat|Acil ihtiyaçlar|Güvenli ve güvenilir|Tam sigorta"
+
+    }
+
+  },
+
+  "about": {
+
+    "title": "AgriTrade Hakkında",
+
+    "subtitle": "Küresel tarım makineleri pazarlarını birleştiren köprü",
+
+    "mission": "Misyonumuz",
+
+    "missionText": "Küresel ikinci el tarım makineleri ticaretini daha şeffaf, verimli ve güvenli hale getiriyoruz. AI değerleme, sınır ötesi arbitraj analizi ve tek noktadan lojistik hizmetleriyle alıcı ve satıcıların değeri en üst düzeye çıkarmasına yardımcı oluyoruz.",
+
+    "values": "Temel Değerlerimiz",
+
+    "value1Title": "Şeffaflık",
+
+    "value1Desc": "AI destekli isabetli fiyatlandırma bilgi asimetrisini ortadan kaldırır",
+
+    "value2Title": "Güvenlik",
+
+    "value2Desc": "Üçüncü taraf emanet hesabı işlem güvenliğini sağlar",
+
+    "value3Title": "Verimlilik",
+
+    "value3Desc": "Tek noktadan hizmetler sınır ötesi ticareti kolaylaştırır",
+
+    "value4Title": "Kazan-Kazan",
+
+    "value4Desc": "Karşılıklı fayda için arbitraj fırsatlarını keşfedin",
+
+    "team": "Ekibimiz",
+
+    "teamText": "Tarım makineleri sektöründe derin uzmanlığa, uluslararası ticaret ve teknoloji geliştirmede zengin deneyime sahip bir ekibiz. Ekip üyelerimiz Çin, ABD, Japonya ve ötesinden geliyor; dünyanın önde gelen ikinci el tarım makineleri ticaret platformunu inşa etmeye adadık kendimizi.",
+    "complianceTitle": "Ücretsiz Uyum Kontrolü",
+    "complianceDesc": "10 soru, 2 dakika — önce yapmanız gereken 3 şeyi öğrenin. Açık kaynaklı kamu projesi, yerel olarak hesaplanır, veri toplanmaz. Her zaman ücretsiz.",
+    "complianceBtn": "Kontrolü Başlat"
+
+  },
+
+  "arbitrageCalculator": {
+
+    "title": "Sınır Ötesi Arbitraj Hesaplayıcı",
+
+    "description": "İkinci el tarım makineleri için sınır ötesi arbitraj fırsatlarını hesaplayın; nakliye maliyetleri, tarifeler, sigorta ve diğer giderleri dikkate alarak en iyi yatırım fırsatlarını keşfedin. Akıllı hesaplayıcımız ürün bilgilerini veritabanından otomatik alır ve ayrıntılı kâr analizi ile risk değerlendirmesi sunar.",
+
+    "howToUseTitle": "Arbitraj Hesaplayıcıyı Kullanma",
+
+    "step1": "Listeden bir ürün seçin",
+
+    "step2": "Yerel ve uluslararası piyasa fiyatları otomatik doldurulur",
+
+    "step3": "Daha isabetli tahminler için nakliye maliyetlerini, tarifeleri, sigortayı ve diğer parametreleri ayarlayın",
+
+    "step4": "Ayrıntılı kâr analizi ve risk değerlendirmesi için \"Arbitraj Fırsatını Hesapla\"ya tıklayın"
+
+  },
+
+  "arbitrageTop": {
+
+    "title": "Arbitraj Sıralamaları",
+
+    "description": "En yüksek arbitraj fırsatına sahip tarım makineleri ürünlerinin sıralamasını görüntüleyin. Sınır ötesi ticaret için en iyi yatırım seçeneklerini keşfedin. Çin-uluslararası fiyat farkları, nakliye maliyetleri, tarifeler ve diğer faktörlere dayalı arbitraj puanları hesaplayarak en değerli ürünleri öneriyoruz.",
+
+    "liveRanking": "Canlı Arbitraj Sıralamaları",
+
+    "dataUpdatedAt": "Veri Güncelleme",
+
+    "showCount": "Göster",
+
+    "refreshing": "Yenileniyor...",
+
+    "refresh": "Yenile",
+
+    "reload": "Yeniden Yükle",
+
+    "noData": "Arbitraj verisi bulunamadı",
+
+    "noDataHint": "Lütfen daha sonra tekrar deneyin veya uluslararası fiyat verilerinin aktarılıp aktarılmadığını kontrol edin",
+
+    "loadError": "Veriler yüklenemedi, lütfen sayfayı yenileyin",
+
+    "loading": "Arbitraj sıralamaları yükleniyor...",
+
+    "rankingExplanationTitle": "Sıralama Açıklaması",
+
+    "explanation1": "Sıralamalar her hafta otomatik güncellenir",
+
+    "explanation2": "Puanlar fiyat farkı, kâr marjı, risk değerlendirmesi ve politika faktörlerini dikkate alır",
+
+    "explanation3": "Yüksek fırsat: Kâr marjı >%30, yönetilebilir risk, kesinlikle önerilir",
+
+    "explanation4": "Orta fırsat: Kâr marjı %15-30, riski izleyin, temkinli yatırım",
+
+    "explanation5": "Düşük fırsat: Kâr marjı <%15 veya daha yüksek risk, araştırma önerilir",
+
+    "table": {
+
+      "rank": "Sıra",
+
+      "productInfo": "Ürün Bilgileri",
+
+      "priceInfo": "Fiyat Bilgileri",
+
+      "arbitrageEval": "Arbitraj Değerlendirmesi",
+
+      "action": "İşlem",
+
+      "domesticPrice": "Yerel Fiyat",
+
+      "foreignPrice": "Uluslararası Fiyat (CNY)",
+
+      "priceDiff": "Fark",
+
+      "profitMargin": "Kâr Marjı",
+
+      "viewDetail": "Ayrıntıları Gör",
+
+      "score": "{score} puan",
+
+      "year": "{year}"
+
+    },
+
+    "filters": {
+
+      "all": "Tümü",
+
+      "high": "Yüksek Fırsat",
+
+      "medium": "Orta Fırsat",
+
+      "low": "Düşük Fırsat"
+
+    },
+
+    "levels": {
+
+      "high": "Yüksek Fırsat",
+
+      "medium": "Orta Fırsat",
+
+      "low": "Düşük Fırsat",
+
+      "unknown": "Bilinmiyor"
+
+    },
+
+    "stats": {
+
+      "totalProducts": "Toplam Ürün",
+
+      "highOpportunity": "Yüksek Fırsat",
+
+      "profitMargin": "Ort. Kâr Marjı",
+
+      "totalProfit": "Tahmini Toplam Kâr",
+
+      "avgArbitrage": "Ort. Arbitraj"
+
+    },
+
+    "priceTrend": "Fiyat Eğilimi Analizi",
+
+    "priceTrendDesc": "{productName} için yerel ve uluslararası fiyat eğilimleri gösterilerek alım zamanınızı belirlemenize yardımcı olunur.",
+
+    "note": "Not: Sıralamalar en son uluslararası fiyatlara ve gerçek zamanlı kurlara dayanır. Hesaplamalar yalnızca referans amaçlıdır. Gerçek işlemlerde nakliye, tarife, sigorta ve diğer maliyetleri dikkate alın."
+
+  },
+
+  "footer": {
+
+    "description": "Çin ikinci el tarım makineleri ticaret platformu, Çin'in ikinci el makine ticaretine hizmet eder",
+
+    "descriptionGlobal": "Küresel ikinci el tarım makineleri ticaret platformu, Çin'i ve dünya pazarlarını birleştirir",
+
+    "quickLinks": "Sektör Ortakları",
+
+    "quickLinkRb": "Ritchie Bros Auctioneers",
+
+    "quickLinkCamda": "Çin Tarım Makineleri Dağıtım Birliği",
+
+    "quickLinkTractorHouse": "TractorHouse",
+
+    "quickLinkAgriaffaires": "Agriaffaires",
+
+    "contactUs": "İletişim",
+
+    "legal": "Yasal",
+
+    "privacy": "Gizlilik Politikası",
+
+    "terms": "Hizmet Koşulları",
+
+    "company": "Şirket",
+
+    "companyName": "Shijiazhuang Shendiao Agricultural Machinery Technology Co., Ltd.",
+
+    "companyAddress": "Çin, Hebei, Shijiazhuang, Yuanshi İlçesi, Macun Beldesi, Liao Köyü",
+
+    "email": "E-posta",
+
+    "phone": "Telefon",
+
+    "address": "Adres",
+
+    "copyright": "© 2024 Shijiazhuang Shendiao Agricultural Machinery Technology Co., Ltd. Tüm hakları saklıdır."
+
+  },
+
+  "intelligence": {
+
+    "title": "Piyasa İstihbaratı",
+
+    "subtitle": "Küresel ikinci el tarım makineleri piyasa eğilimleri, arbitraj fırsatları ve sektör içgörüleri",
+
+    "latest": "En Son",
+
+    "items": "rapor",
+
+    "arbitrageHighlights": "Öne Çıkan Arbitraj Seçenekleri",
+
+    "loading": "Yükleniyor...",
+
+    "empty": "İstihbarat verisi yok",
+
+    "count": "{count} rapor",
+
+    "actionTips": "Eylem Önerileri"
+
+  },
+
+  "blog": {
+
+    "title": "Sektör İçgörüleri",
+
+    "subtitle": "Küresel ikinci el tarım makineleri piyasa eğilimleri, fiyat analizi, marka incelemeleri ve satın alma rehberleri",
+
+    "readMore": "Daha Fazla Oku",
+
+    "publishedOn": "Yayın tarihi: {date}",
+
+    "viewCount": "{count} görüntülenme",
+
+    "categories": {
+
+      "all": "Tümü",
+
+      "market-analysis": "Piyasa Analizi",
+
+      "price-guide": "Fiyat Rehberi",
+
+      "brand-review": "Marka İncelemesi",
+
+      "industry-news": "Sektör Haberleri",
+
+      "buying-guide": "Satın Alma Rehberi"
+
+    },
+
+    "recentPosts": "Son Yazılar",
+
+    "relatedPosts": "İlgili Yazılar",
+
+    "noPosts": "Henüz makale yok",
+
+    "backToList": "Yazılara Dön",
+
+    "shareArticle": "Makaleyi Paylaş",
+
+    "tags": "Etiketler",
+
+    "source": "Kaynak",
+
+    "searchPlaceholder": "Makale ara..."
+
+  },
+
+  "arena": {
+
+    "title": "AI Makine Arenası",
+
+    "subtitle": "İhtiyaçlarınızı girin, AI sizin için en uygun makineyi eşleştirsin",
+
+    "fieldSize": "Tarım Alanı (mu)",
+
+    "targetRegion": "Hedef Bölge",
+
+    "regionCentralAsia": "Orta Asya",
+
+    "regionAfrica": "Afrika",
+
+    "regionSouthAmerica": "Güney Amerika",
+
+    "regionMiddleEast": "Orta Doğu",
+
+    "regionAny": "Fark etmez",
+
+    "maxAge": "Maksimum Makine Yaşı",
+
+    "age5": "5 yıl içinde",
+
+    "age8": "8 yıl içinde",
+
+    "age10": "10 yıl içinde",
+
+    "ageAny": "Fark etmez",
+
+    "startMatch": "Eşleştirmeyi Başlat",
+
+    "matching": "AI eşleştiriyor...",
+
+    "foundCandidates": "{count} aday bulundu",
+
+    "showingTop": "İlk {count} gösteriliyor",
+
+    "noMatch": "Eşleşen makine bulunamadı, lütfen kriterlerinizi ayarlayın",
+
+    "rank": "Sıra {rank}",
+
+    "totalScore": "Toplam Puan",
+
+    "dimCost": "Maliyet",
+
+    "dimPerformance": "Performans",
+
+    "dimBrand": "Marka",
+
+    "dimParts": "Parçalar",
+
+    "dimResidual": "Kalıntı Değer",
+
+    "dimCrossBorder": "Sınır Ötesi",
+
+    "viewDetail": "Ayrıntıları Gör",
+
+    "contactSeller": "Satıcıya Ulaş",
+
+    "champion": "Şampiyon",
+
+    "compareTitle": "Altı Boyutlu Karşılaştırma",
+
+    "sourceUsed": "Kullanılan",
+
+    "sourceNew": "Yeni",
+
+    "sourceShowcase": "Sergi"
+
+  },
+
+  "cn": {
+
+    "common": {
+
+      "serviceFee": "Katma Değerli Bilgi Hizmeti Ücreti",
+
+      "notTransactionFee": "İşlem/komisyon ücreti değildir",
+
+      "icpDisplay": "ICP Kayıt No.: {icp}",
+
+      "dataLocalized": "Veriler ülke içinde saklanır, dışarı aktarılmaz",
+
+      "complianceNote": "Bu platform yerel mevzuata tam olarak uymaktadır. Tüm garantili işlem fonları yalnızca WeChat Mini Program aracılığıyla mutabakat görür; web sitesi yalnızca bilgi gösterimi ve talep hizmetleri sunar.",
+
+      "trustSeller": "Güvenilir Satıcı",
+
+      "verified": "Doğrulanmış"
+
+    },
+
+    "publish": {
+
+      "title": "İlan Yayınla",
+
+      "subtitle": "Makine bilgilerini doldurun · Şeffaf hizmet ücretleri",
+
+      "basicInfo": "Temel Bilgiler",
+
+      "brand": "Marka",
+
+      "selectBrand": "Marka seçin",
+
+      "category": "Kategori",
+
+      "selectCategory": "Kategori seçin",
+
+      "modelName": "Model",
+
+      "year": "Yıl",
+
+      "workingHours": "Çalışma Saatleri",
+
+      "priceCny": "Fiyat (CNY)",
+
+      "location": "Konum",
+
+      "description": "Açıklama",
+
+      "conditionCard": "Araç Durum Kartı",
+
+      "required": "Zorunlu",
+
+      "conditionCardDesc": "8 durum verisi noktası sağlayın",
+
+      "feeNote": "Ücretler Hakkında",
+
+      "feeDetail": "Bu platform yalnızca katma değerli bilgi hizmeti ücreti alır (işlem ücreti veya komisyon değildir). İlan ücretsizdir; katma değerli hizmetler isteğe bağlı ücretli kalemlerdir. Müzayede hizmetleri lisanslı müzayede ortağımız tarafından yürütülür ve komisyonu yasaya uygun şekilde tahsil eder; platform işlem komisyonu almaz ve işlem fonlarını yönetmez.",
+
+      "submit": "İlanı Gönder",
+
+      "tips": "İpuçları",
+
+      "tip1": "Durum bilgilerinin doğru olduğundan emin olun",
+
+      "tip2": "Çok açılı fotoğraf yükleyin",
+
+      "tip3": "Doğrulama rozeti kazanın",
+
+      "tip4": "Kör talep modu gizliliğinizi korur",
+
+      "complianceTitle": "Uyum Bildirimi",
+
+      "complianceDesc": "Tüm işlem fonları yalnızca WeChat Mini Program üzerinden geçer."
+
+    },
+
+    "verify": {
+
+      "title": "Mülkiyet Doğrulaması",
+
+      "subtitle": "İnceleme için belge yükleyerek 'Doğrulanmış' rozeti kazanın",
+
+      "step1Title": "Belge Yükle",
+
+      "step1Desc": "Satın alma faturaları, sertifikalar, kayıt belgeleri yükleyin",
+
+      "step2Title": "Platform İncelemesi",
+
+      "step2Desc": "İnceleme 1-3 iş günü içinde tamamlanır",
+
+      "step3Title": "Rozeti Al",
+
+      "step3Desc": "Onaylandığında ekipman 'Doğrulanmış' rozetini alır",
+
+      "applyForm": "Doğrulamayı Gönder",
+
+      "productLink": "İlgili Ekipman",
+
+      "selectProduct": "Ekipman seçin",
+
+      "certType": "Doğrulama Türü",
+
+      "ownership": "Mülkiyet Doğrulaması",
+
+      "identity": "Kimlik Doğrulama",
+
+      "full": "Tam Doğrulama",
+
+      "documents": "Belgeler",
+
+      "uploadHint": "Dosyaları buraya tıklayarak veya sürükleyerek yükleyin",
+
+      "uploadFormats": "JPG, PNG, PDF desteklenir, en fazla 10MB",
+
+      "notes": "Notlar",
+
+      "notesPlaceholder": "Ek notlar",
+
+      "privacyNote": "Gizlilik Bildirimi",
+
+      "privacyDetail": "Belgeler yalnızca doğrulama için kullanılır ve incelemeden sonra kimliksizleştirilerek saklanır.",
+
+      "submit": "Talebi Gönder"
+
+    },
+
+    "inquiry": {
+
+      "title": "Talep Merkezi",
+
+      "subtitle": "Keşfet → Talep gönder → Mini Program üzerinden garantili işlem",
+
+      "recentInquiries": "Taleplerim",
+
+      "seller": "Satıcı",
+
+      "postedAt": "Yayınlandı",
+
+      "statusQuoted": "Teklif verildi",
+
+      "statusPending": "Beklemede",
+
+      "price": "Fiyat",
+
+      "location": "Konum",
+
+      "viewQuote": "Teklifi Gör",
+
+      "createGuarantee": "Garanti Oluştur",
+
+      "askSeller": "Pazarlık yapılabilir",
+
+      "sendInquiry": "Talep Gönder",
+
+      "loadMore": "Daha fazla yükle...",
+
+      "miniProgramTitle": "Mini Program Ödemesi",
+
+      "miniProgramDesc": "WeChat Mini Program üzerinden garantili işlemi tamamlamak için QR kodunu tarayın.",
+
+      "howItWorks": "Nasıl Çalışır",
+
+      "step1": "İlanlara göz atın, 'Talep Gönder'e tıklayın",
+
+      "step2": "Satıcı kör teklif sunar",
+
+      "step3": "Anlaşma → Garanti niyeti oluşturulur",
+
+      "step4": "Alıcı Mini Program üzerinden ödeme yapar",
+
+      "step5": "Fonlar doğrudan satıcıya aktarılır",
+
+      "complianceTitle": "Uyum Bildirimi",
+
+      "complianceDesc": "Kör talep modu (müzayede değildir). Fonlar yalnızca WeChat Mini Program üzerinden mutabakat görür."
+
+    },
+
+    "intel": {
+
+      "title": "Fiyat Endeksi ve İstihbarat",
+
+      "subtitle": "Ulusal işlem verilerine dayalı piyasa analizi",
+
+      "premiumFeature": "Premium · Bazı raporlar kredi gerektirir",
+
+      "priceIndexTitle": "Fiyat Endeksi",
+
+      "currentIndex": "Mevcut Endeks",
+
+      "monthOverMonth": "MoM",
+
+      "yearOverYear": "YoY",
+
+      "marketAnalysis": "Piyasa Analizi",
+
+      "avgPrice": "Ortalama Fiyat",
+
+      "industryReports": "Raporlar",
+
+      "viewReport": "Görüntüle",
+
+      "filter": "Filtreler",
+
+      "category": "Kategori",
+
+      "region": "Bölge",
+
+      "period": "Dönem",
+
+      "all": "Tümü",
+
+      "last3Months": "Son 3 ay",
+
+      "last6Months": "Son 6 ay",
+
+      "lastYear": "Geçen yıl",
+
+      "premiumTitle": "Premium Hizmet",
+
+      "premiumDesc": "Derinlemesine raporlar ve tahminler için abone olun.",
+
+      "premiumFee": "* Katma değerli hizmet ücreti",
+
+      "subscribe": "Abone Ol",
+
+      "disclaimer": "Feragatname",
+
+      "disclaimerDesc": "Yalnızca referans içindir, yatırım tavsiyesi değildir."
+
+    },
+
+    "expo": {
+
+      "title": "Fuarlar ve Saha Etkinlikleri",
+
+      "subtitle": "Ulusal tarım makineleri etkinlikleri",
+
+      "all": "Tümü",
+
+      "fieldExpo": "Saha Fuarı",
+
+      "indoorExpo": "Kapalı Alan Fuarı",
+
+      "online": "Çevrimiçi",
+
+      "viewDetails": "Ayrıntılar",
+
+      "register": "Kayıt Ol",
+
+      "note": "Not",
+
+      "noteDesc": "Etkinlikler etkinlik düzenleyicisi tarafından düzenlenir; ayrıntılar düzenleyicinin resmi duyurularına tabidir.",
+      "selfPublishCta": "İkinci El Makinenizi Listeleyin — Ücretsiz ve Hemen Yayında",
+      "selfPublishDesc": "Kredi gerekmez — gönderin ve hemen yayına alın. İkinci el makinenizi doğrudan küresel alıcılara gösterin.",
+      "selfPublishBtn": "İkinci El Makineyi Ücretsiz Yayınla",
+      "videoShowcase": "WingShow Saha Operasyon Videoları",
+      "showroomShowcase": "Dijital Gösterim Salonu — Yeni Gelenler",
+      "viewAll": "Tümünü Gör",
+      "loading": "Yükleniyor…",
+      "noData": "Henüz içerik yok",
+      "playsUnit": "izlenme",
+      "contactAdvisor": "Veya bir danışmanla iletişime geçin: "
+
+    },
+
+    "govDashboard": {
+
+      "title": "Devlet Panosu",
+
+      "subtitle": "Dolaşım verisi genel bakışı — Yetkili düzenleyiciler için",
+
+      "restricted": "Yalnızca Yetkili Erişim",
+
+      "totalListings": "Toplam İlan",
+
+      "verifiedCount": "Doğrulanmış",
+
+      "verificationRate": "Oran",
+
+      "inquiryCount": "Talepler",
+
+      "guaranteeCount": "Garantiler",
+
+      "monthOverMonth": "MoM",
+
+      "verificationTrend": "Doğrulama Eğilimi",
+
+      "regionalDistribution": "Bölgesel Dağılım",
+
+      "chartPlaceholder": "Grafik Alanı",
+
+      "recentVerifications": "Son Doğrulamalar",
+
+      "productName": "Ekipman",
+
+      "sellerName": "Satıcı",
+
+      "status": "Durum",
+
+      "date": "Tarih",
+
+      "verified": "Doğrulanmış",
+
+      "pending": "Beklemede",
+
+      "dataNote": "Bildirim",
+
+      "dataNoteDesc": "Yalnızca Çin verileri, Alibaba Cloud RDS Beijing'de saklanır."
+
+    }
+
+  },
+
+  "buyerMatch": {
+
+    "title": "Alıcı Eşleştirme",
+
+    "subtitle": "Akıllı makine önerileri için ürün, alan büyüklüğü ve bütçenizi girin",
+
+    "cropType": "Ürün Türü *",
+
+    "farmSize": "Çiftlik Büyüklüğü *",
+
+    "machineType": "Makine Türü",
+
+    "budget": "Bütçe (10k CNY)",
+
+    "select": "Seçin",
+
+    "any": "Fark etmez",
+
+    "min": "Min",
+
+    "max": "Maks",
+
+    "match": "Eşleştir",
+
+    "reset": "Sıfırla",
+
+    "errCrop": "Lütfen ürün türü seçin",
+
+    "errFarmSize": "Lütfen çiftlik büyüklüğü seçin",
+
+    "errNetwork": "Ağ hatası, lütfen tekrar deneyin",
+
+    "errMatchFailed": "Eşleştirme başarısız",
+
+    "purchaseAdvice": "Satın Alma Önerisi",
+
+    "avgPrice": "Ortalama Fiyat",
+
+    "minPrice": "Min",
+
+    "maxPrice": "Maks",
+
+    "available": "Mevcut",
+
+    "unitWan": "0k",
+
+    "unitTai": "u",
+
+    "priceUnit": "0k CNY",
+
+    "hasVideo": "Video",
+
+    "matchLabel": "Eşleştir",
+
+    "noMatch": "Eşleşme bulunamadı, filtreleri ayarlamayı deneyin",
+
+    "matchesFound": "{count} Eşleşme Bulundu",
+
+    "yearSuffix": "yıl"
+
+  },
+
+  "crops": {
+
+    "wheat": "Buğday",
+
+    "corn": "Mısır",
+
+    "rice": "Pirinç",
+
+    "forageGrass": "Yem otu",
+
+    "sugarcane": "Şeker kamışı",
+
+    "soybean": "Soya",
+
+    "potato": "Patates",
+
+    "sugarbeet": "Şeker pancarı",
+
+    "cotton": "Pamuk",
+
+    "rape": "Kolza",
+
+    "oat": "Yulaf",
+
+    "alfalfa": "Alfalfa",
+
+    "sorghum": "Sorgum",
+
+    "silageCorn": "Silaj mısırı"
+
+  },
+
+  "farmSizes": {
+
+    "small": "Küçük (<100 mu)",
+
+    "medium": "Orta (100-500 mu)",
+
+    "large": "Büyük (500-2000 mu)",
+
+    "xlarge": "Çok Büyük (>2000 mu)"
+
+  },
+
+  "machineTypes": {
+
+    "forage": "Silaj Makinesi",
+
+    "harvester": "Biçerdöver",
+
+    "baler": "Balya Makinesi",
+
+    "tractor": "Traktör",
+
+    "mower": "Biçici",
+
+    "rake": "Tırmık",
+
+    "wrapper": "Sarıcı",
+
+    "seeder": "Ekim Makinesi",
+
+    "reaper": "Orak Makinesi",
+
+    "picker": "Toplama Başlığı"
+
+  },
+
+  "sellerPublish": {
+
+    "prefillBanner": "AI değerleme bilgilerinizi önceden doldurduk — onaylayın ve yayınlayın",
+
+    "prefillClear": "Temizle",
+
+    "moreInfoTitle": "Daha fazla bilgi (isteğe bağlı — ne kadar eksiksizse o kadar fazla görünürlük)",
+
+    "optionalTag": "İsteğe bağlı",
+
+    "workingHours": "Çalışma saatleri",
+
+    "workingHoursPlaceholder": "ör. 1200"
+
+  }
+
+}
+
