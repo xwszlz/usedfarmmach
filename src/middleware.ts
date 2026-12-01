@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
+// W1 PR-04：locale 集合从真相源读取，与 site.ts / i18n.ts 同源。
+// 注意：@/config/locales 是纯常量 + zod，可在 Edge Runtime 使用。
+import { getLocales, DEFAULT_LOCALE_BY_SITE } from "@/config/locales";
 // 注意：不能用 @/lib/auth.ts（jsonwebtoken 是 Node.js-only，middleware 是 Edge Runtime）
 import { verifyTokenEdge } from "@/lib/auth-edge";
+
+// W1 PR-04：locale 前缀正则从真相源构造（模块级，避免每请求重复 new RegExp）。
+// 注意：这只用于函数体内剥前缀；config.matcher 必须静态字面量（见文件末尾 codegen 段）。
+const LOCALE_PREFIX_RE = new RegExp(`^\\/(${getLocales("com").join("|")})(?=\\/|$)`);
 
 // ============================================================
 // SITE 判断（Edge Runtime 无法直接读 process.env 文件系统，
@@ -16,14 +23,11 @@ function detectSiteFromHost(host: string): "com" | "cn" {
 // next-intl 中间件工厂（按 SITE 动态生成 locales）
 // ============================================================
 function createIntlMiddleware(site: "com" | "cn") {
-  const configs: Record<string, { locales: string[]; defaultLocale: string }> = {
-    com: { locales: ["zh", "en", "ru", "es", "pt", "ar", "fr", "hi"], defaultLocale: "en" },
-    cn: { locales: ["zh", "en"], defaultLocale: "zh" },
-  };
-  const cfg = configs[site];
+  // W1 PR-04：locales / defaultLocale 从真相源读取（.com 24 语 / .cn 锁 2 语），
+  // 不再内联 8 语数组——否则 M2 扩 24 语时 middleware 会静默挡掉新语种。
   return createMiddleware({
-    locales: cfg.locales,
-    defaultLocale: cfg.defaultLocale,
+    locales: [...getLocales(site)],
+    defaultLocale: DEFAULT_LOCALE_BY_SITE[site],
     localePrefix: "always",
     localeDetection: true,
   });
@@ -189,7 +193,10 @@ export async function middleware(request: NextRequest) {
     // 复用 next-intl 协商结果，保住浏览器语言自动跳转体验
     const negotiated =
       intlResponse.headers.get("x-middleware-request-x-next-intl-locale") || "zh";
-    const rootLocale = ["zh", "en"].includes(negotiated) ? negotiated : "zh";
+    // .cn 只接受真相源里的 2 语（zh/en），协商出的其它语种一律回退 zh。
+    const rootLocale = (getLocales("cn") as readonly string[]).includes(negotiated)
+      ? negotiated
+      : "zh";
     const headers = new Headers(request.headers);
     headers.set("x-next-intl-locale", rootLocale);
     return NextResponse.rewrite(
@@ -206,10 +213,10 @@ export async function middleware(request: NextRequest) {
   // 跳过非保护路径
   // 🔒 localePrefix: "always" 下 pathname 恒为 /<locale>/...，
   // 必须先剥离 locale 前缀再匹配，否则 /zh/admin 永远匹不上 /admin。
-  const pathnameWithoutLocale = pathname.replace(/^\/(zh|en|ru|es|pt|ar|fr|hi)(?=\/|$)/, "");
+  const pathnameWithoutLocale = pathname.replace(LOCALE_PREFIX_RE, "");
   // 登录跳转语种：优先取「用户实际访问路径」里的 locale，
   // 取不到（裸路径 /、/seller、/api/... 等无 locale 前缀）时回退到按站点默认语种。
-  const pathnameLocale = pathname.match(/^\/(zh|en|ru|es|pt|ar|fr|hi)(?=\/|$)/)?.[1];
+  const pathnameLocale = pathname.match(LOCALE_PREFIX_RE)?.[1];
   const loginLocale = pathnameLocale ?? (site === "cn" ? "zh" : "en");
   const isProtected = PROTECTED_PATHS.some((p) => pathnameWithoutLocale.startsWith(p));
   if (!isProtected) {
@@ -267,5 +274,9 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/(zh|en|ru|es|pt|ar|fr|hi)/:path*", "/api/:path*"],
+  // ⚠️ 本段由 scripts/gen-middleware-matcher.mjs 从真相源生成，勿手改。
+  // Next 14 config.matcher 必须静态字面量（SWC 静态分析不认运行时拼接），故用 codegen。
+  // <locale-matcher-generated>
+  matcher: ["/", "/(zh|en|ru|es|pt|fr|ar|hi|de|pl|cs|ro|hu|bg|el|uk|tr|fa|vi|th|id|ms|he|sw)/:path*", "/api/:path*"],
+  // </locale-matcher-generated>
 };
