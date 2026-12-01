@@ -116,6 +116,18 @@ jobs:
       #      并非最终上线产物 —— 真正的权威校验是 docker build 之后那一道。
       - name: Build verify (.cn artifact purity, pre-docker)
         run: bash scripts/build-verify.sh "${{ github.sha }}"
+        env:
+          # W1 PR-07：.cn 的产物字典 map 是 messages.cn.ts（构建期替换目标，2 语）。
+          DICT_MAP: src/lib/i18n/messages.cn.ts
+
+      # W1 PR-07：.cn 静态字典计数硬断言（zh/en 两路，≤ 2）。
+      # build-verify 已把 dict_bundle_count 写进报告，这里只做阻断，不重复扫描。
+      - name: Assert .cn dict bundle <= 2 (pre-docker)
+        run: |
+          REPORT="/tmp/build-verify-report-${{ github.sha }}.json"
+          COUNT=$(node -e "process.stdout.write(String(require('$REPORT').dict_bundle_count))")
+          echo "dict_bundle_count=$COUNT"
+          test "$COUNT" -le 2 || { echo "FAIL: .cn 字典 bundle $COUNT 份（应 ≤2）"; exit 1; }
 
       - name: Upload build-verify report
         if: always()
@@ -153,7 +165,15 @@ jobs:
           IMAGE_MODE=1 \
           BUILD_DIR=/tmp/image-next/next \
           REPORT_FILE=/tmp/build-verify-report-image-${{ github.sha }}.json \
+          DICT_MAP=src/lib/i18n/messages.cn.ts \
             bash scripts/build-verify.sh "${{ github.sha }}"
+
+      - name: Assert .cn dict bundle <= 2 (image, authoritative)
+        run: |
+          REPORT="/tmp/build-verify-report-image-${{ github.sha }}.json"
+          COUNT=$(node -e "process.stdout.write(String(require('$REPORT').dict_bundle_count))")
+          echo "dict_bundle_count=$COUNT"
+          test "$COUNT" -le 2 || { echo "FAIL: 镜像 .cn 字典 bundle $COUNT 份（应 ≤2）"; exit 1; }
 
       - name: Install ossutil (Aliyun OSS CLI)
         run: |

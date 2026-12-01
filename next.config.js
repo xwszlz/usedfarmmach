@@ -188,6 +188,17 @@ const nextConfig = {
           path.resolve(__dirname, "src/components/analytics/yandex-metrika.disabled.tsx")
         )
       );
+
+      // W1 PR-07：.cn 构建期把静态字典 map 换成只含 zh/en 的两路版本。
+      // 必须在模块图层替换，不能运行时 if —— 动态 import 的 context module
+      // 会把 messages/ 全目录打进 chunk 图，.dockerignore 事后挡不住。
+      // 与上面 Resend / external-endpoints 同一个机制，构建期生效、tsc 仍看真实实现。
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /[\\/]i18n[\\/]messages$/,
+          path.resolve(__dirname, "src/lib/i18n/messages.cn.ts")
+        )
+      );
     }
     return config;
   },
