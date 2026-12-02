@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Play, X, Film, Sparkles } from "lucide-react";
 import { isCnSite } from "@/config/site";
+import { isRtlLocale } from "@/config/locales";
 
 /**
  * 品牌影片横幅 · 《跨山海》30 秒
@@ -132,7 +133,7 @@ const CN_TEXTS: Record<string, BannerCopy> = {
 
 export function BrandFilmBanner({ locale }: { locale: string }) {
   const isCn = isCnSite();
-  const isRTL = locale === "ar";
+  const isRTL = isRtlLocale(locale);
   const t: BannerCopy = isCn
     ? CN_TEXTS[locale] || CN_TEXTS.zh
     : COM_TEXTS[locale] || COM_TEXTS.en;
@@ -167,7 +168,7 @@ export function BrandFilmBanner({ locale }: { locale: string }) {
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-24 top-1/2 h-[420px] w-[420px] -translate-y-1/2 rounded-full bg-[#c8a35a]/10 blur-3xl"
+        className="pointer-events-none absolute -end-24 top-1/2 h-[420px] w-[420px] -translate-y-1/2 rounded-full bg-[#c8a35a]/10 blur-3xl"
       />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 md:grid-cols-[1.15fr_1fr] lg:gap-10 lg:px-8 lg:py-10">
@@ -249,7 +250,7 @@ export function BrandFilmBanner({ locale }: { locale: string }) {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t.close}
-              className="absolute -top-10 right-0 inline-flex items-center gap-1.5 text-sm text-white/80 transition hover:text-white"
+              className="absolute -top-10 end-0 inline-flex items-center gap-1.5 text-sm text-white/80 transition hover:text-white"
             >
               <X className="h-4 w-4" />
               {t.close}

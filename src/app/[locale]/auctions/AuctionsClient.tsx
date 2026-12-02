@@ -6,7 +6,12 @@ import Link from "next/link";
 import { useTr } from "@/lib/i18n-tr";
 import { translate } from "@/lib/i18n-runtime";
 import { AuctionLicenseBadge } from "@/components/auction/auction-license-badge";
+import {
+  LicensedAgencyCredit,
+  type LicensedAgencyCreditData,
+} from "@/components/auction/licensed-agency-credit";
 import { InternalTestBanner } from "@/components/auction/internal-test-banner";
+import { formatCny } from "@/lib/rtl/format";
 
 interface Bargain {
   id: string;
@@ -89,18 +94,22 @@ const LIVE_PREVIEW_FEATURES: { icon: string; title: string; desc: string }[] = [
 
 export default function BargainsClient({
   auctionLicenseNo,
+  agencyLicense,
   site,
   isAdmin,
 }: {
   auctionLicenseNo: string | null;
+  agencyLicense: LicensedAgencyCreditData | null;
   site: "com" | "cn";
   isAdmin: boolean;
 }) {
   const locale = useLocale();
   const tr = useTr();
   const isCn = site === "cn";
+  // F-09：DB 已核验机构优先，环境变量仅兜底；公示主体始终是合作持牌机构。
+  const licenseNo = agencyLicense?.licenseNo ?? auctionLicenseNo;
   // 真实拍卖入口闸门：取证前仅管理员可见（合规红线：未取证不得对外展示）
-  const canSeeLive = isCn && (isAdmin || !!auctionLicenseNo);
+  const canSeeLive = isCn && (isAdmin || !!licenseNo);
   const [bargains, setBargains] = useState<Bargain[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>("all");
@@ -178,7 +187,7 @@ export default function BargainsClient({
               </div>
               <div className="text-center">
                 <p className="text-2xl md:text-3xl font-bold text-white font-mono">
-                  ¥{minPrice > 0 ? (minPrice / 10000).toFixed(0) : "0"}
+                  {formatCny(minPrice > 0 ? Math.round(minPrice / 10000) : 0, locale)}
                   <span className="text-base">{tr("万")}</span>
                 </p>
                 <p className="text-xs text-blue-200 mt-1">{tr("起询价")}</p>
@@ -191,8 +200,9 @@ export default function BargainsClient({
       {/* 内部测试横幅：仅管理员可见，说明拍卖功能当前为 P1 占位（取证前勿宣传） */}
       {isAdmin && <InternalTestBanner site={site} />}
 
-      {/* 拍卖经营资质公示（S4，仅 .cn 且已取证时渲染） */}
-      <AuctionLicenseBadge licenseNo={auctionLicenseNo} variant="channel" />
+      {/* 拍卖经营资质公示（S4 / F-09，DB 已核验机构优先，仅 .cn 且已取证时渲染） */}
+      <AuctionLicenseBadge licenseNo={licenseNo} variant="channel" />
+      <LicensedAgencyCredit agency={agencyLicense} />
 
       {/* 模式切换（真实拍卖仅 .cn 展示） */}
       <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
@@ -299,7 +309,7 @@ export default function BargainsClient({
                             <span className="text-gray-300 text-4xl">🚜</span>
                           </div>
                         )}
-                        <span className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-medium ${status.bg} ${status.text}`}>
+                        <span className={`absolute top-3 start-3 px-3 py-1 rounded-full text-xs font-medium ${status.bg} ${status.text}`}>
                           {tr(status.zh)}
                         </span>
                       </div>
@@ -309,7 +319,7 @@ export default function BargainsClient({
                         {/* Title Row */}
                         <div className="flex items-center justify-between">
                           <h3 className="text-base font-semibold text-gray-900 truncate">{bargain.title}</h3>
-                          <span className="text-xs text-gray-500 font-mono ml-2">{p.year}</span>
+                          <span className="text-xs text-gray-500 font-mono ms-2">{p.year}</span>
                         </div>
 
                         {/* Subtitle */}
@@ -343,7 +353,7 @@ export default function BargainsClient({
                           <span className={`text-lg font-bold font-mono ${
                             bargain.status === "accepted" ? "text-green-600" : "text-gray-900"
                           }`}>
-                            ¥{displayPrice.toLocaleString()}
+                            {formatCny(displayPrice, locale)}
                           </span>
                         </div>
 
@@ -379,7 +389,7 @@ export default function BargainsClient({
             </div>
 
             {/* 拍卖收费标准（随资质徽章上线；取证前仅管理员预览） */}
-            {(auctionLicenseNo || isAdmin) && (
+            {(licenseNo || isAdmin) && (
               <div className="pt-8 border-t border-gray-100">
                 <p className="text-center text-gray-700 font-semibold">{tr("拍卖收费标准")}</p>
                 <p className="text-center text-gray-400 text-sm mt-1 mb-6 max-w-2xl mx-auto leading-relaxed">

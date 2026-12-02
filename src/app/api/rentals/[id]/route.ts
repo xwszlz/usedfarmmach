@@ -7,38 +7,55 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getTokenFromHeaders, getUserFromToken } from "@/lib/auth";
+import { assertRentalSite } from "@/lib/rental-guards";
+import { isRentalStatus, canTransitionRentalStatus } from "@/lib/rental-status";
 
 export const dynamic = "force-dynamic";
+
+const BASE_PRODUCT_SELECT = {
+  id: true,
+  modelName: true,
+  year: true,
+  workingHours: true,
+  condition: true,
+  location: true,
+  enginePower: true,
+  brand: { select: { nameZh: true, nameEn: true } },
+  images: {
+    select: { url: true, isPrimary: true },
+    // 二级键 id 必填：(productId, sortOrder) 全库 116 组并列，缺稳定键时 ISR 重生成会换图。
+    orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }],
+  },
+} satisfies Prisma.ProductSelect;
+
+/** F-08 线下成交联系方式：登录用户可见；押金仅信息字段，不接支付。 */
+const CONTACT_PRODUCT_SELECT = {
+  contactName: true,
+  contactPhone: true,
+  contactWechat: true,
+  contactEmail: true,
+  contactEmailPublic: true,
+} satisfies Prisma.ProductSelect;
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const siteDenied = assertRentalSite();
+  if (siteDenied) return siteDenied;
   try {
     const { id } = await params;
+    const token = getTokenFromHeaders(request.headers);
+    const viewer = token ? await getUserFromToken(token) : null;
+    const productSelect = viewer ? { ...BASE_PRODUCT_SELECT, ...CONTACT_PRODUCT_SELECT } : BASE_PRODUCT_SELECT;
 
     const rental = await prisma.rentalListing.findUnique({
       where: { id },
       include: {
-        product: {
-          select: {
-            id: true,
-            modelName: true,
-            year: true,
-            workingHours: true,
-            condition: true,
-            location: true,
-            enginePower: true,
-            brand: { select: { nameZh: true, nameEn: true } },
-            images: {
-              select: { url: true, isPrimary: true },
-              // 二级键 id 必填：(productId, sortOrder) 全库 116 组并列，缺稳定键时 ISR 重生成会换图。
-              orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }],
-            },
-          },
-        },
+        product: { select: productSelect },
       },
     });
 
@@ -57,6 +74,8 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const siteDenied = assertRentalSite();
+  if (siteDenied) return siteDenied;
   try {
     const token = getTokenFromHeaders(request.headers);
     if (!token) {
@@ -89,6 +108,21 @@ export async function PATCH(
       status,
     } = body;
 
+    // F-08 线下成交状态机：禁止任意跳状态（如 available -> completed 直接抹掉线下成交过程）。
+    let nextStatus: string | undefined;
+    if (status !== undefined) {
+      if (!isRentalStatus(status)) {
+        return NextResponse.json({ error: "Invalid rental status" }, { status: 400 });
+      }
+      if (!canTransitionRentalStatus(rental.status, status)) {
+        return NextResponse.json(
+          { error: `Illegal status transition: ${rental.status} -> ${status}` },
+          { status: 409 }
+        );
+      }
+      nextStatus = status === rental.status ? undefined : status;
+    }
+
     const updated = await prisma.rentalListing.update({
       where: { id },
       data: {
@@ -101,7 +135,7 @@ export async function PATCH(
         maxRentalPeriod: maxRentalPeriod !== undefined ? maxRentalPeriod : undefined,
         deliveryAvailable: deliveryAvailable !== undefined ? deliveryAvailable : undefined,
         deliveryFee: deliveryFee !== undefined ? deliveryFee : undefined,
-        status: status || undefined,
+        status: nextStatus,
       },
     });
 
@@ -116,6 +150,8 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const siteDenied = assertRentalSite();
+  if (siteDenied) return siteDenied;
   try {
     const token = getTokenFromHeaders(request.headers);
     if (!token) {

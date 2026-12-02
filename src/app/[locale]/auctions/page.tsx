@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { generatePageMetadata } from "@/lib/seo-metadata";
-import { siteConfig } from "@/config/site";
+import { isCnSite, siteConfig } from "@/config/site";
 import { verifyToken } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import BargainsClient from "./AuctionsClient";
+import type { LicensedAgencyCreditData } from "@/components/auction/licensed-agency-credit";
 
 export async function generateMetadata({
   params,
@@ -28,8 +30,42 @@ export default async function BargainsPage({
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  // 服务端读取拍卖许可编号，注入客户端组件用于频道页公示（50号文要求）
+  // F-09 资质公示：优先读 DB 中已人工核验、未过期的 ACTIVE 合作机构；
+  // 环境变量仅作兜底（存量配置），绝不写成平台自有资质。
   const auctionLicenseNo = siteConfig.compliance.auctionLicenseNo;
+  let agencyLicense: LicensedAgencyCreditData | null = null;
+  if (isCnSite()) {
+    try {
+      const agency = await prisma.licensedAuctionAgency.findFirst({
+        where: {
+          status: "ACTIVE",
+          licenseVerifiedAt: { not: null },
+          licenseValidTo: { gt: new Date() },
+        },
+        orderBy: { licenseVerifiedAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          licenseNo: true,
+          licenseValidTo: true,
+          licenseVerifiedAt: true,
+          licenseFileUrl: true,
+        },
+      });
+      agencyLicense = agency
+        ? {
+            id: agency.id,
+            name: agency.name,
+            licenseNo: agency.licenseNo,
+            licenseValidTo: agency.licenseValidTo?.toISOString() ?? null,
+            licenseVerifiedAt: agency.licenseVerifiedAt?.toISOString() ?? null,
+            licenseFileUrl: agency.licenseFileUrl,
+          }
+        : null;
+    } catch (err) {
+      console.error("Auction license credit lookup error:", err);
+    }
+  }
 
   // 计算当前用户是否为管理员（用于渲染内部测试横幅，普通访客不可见）
   let isAdmin = false;
@@ -46,6 +82,7 @@ export default async function BargainsPage({
   return (
     <BargainsClient
       auctionLicenseNo={auctionLicenseNo}
+      agencyLicense={agencyLicense}
       site={siteConfig.site}
       isAdmin={isAdmin}
     />

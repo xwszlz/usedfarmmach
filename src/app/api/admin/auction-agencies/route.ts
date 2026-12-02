@@ -3,6 +3,7 @@
  *
  * GET  /api/admin/auction-agencies       — 列表（含名下拍卖师数 / 场次数）
  * POST /api/admin/auction-agencies       — 录入合作机构（licenseNo 唯一）
+ * PATCH /api/admin/auction-agencies      — 显式人工核验 { id, action: "verify" }（F-09）
  *
  * 鉴权：admin / super_admin。
  *
@@ -122,5 +123,54 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
     console.error("Auction agency create error:", err);
     return NextResponse.json({ success: false, error: "录入失败" }, { status: 500 });
+  }
+}
+
+/**
+ * 显式人工核验：POST 的「上传即核验」逻辑保持不变（存量兼容），
+ * 本接口供管理员线下查验原件后单独点按「人工核验」留痕，
+ * 写入 licenseVerifiedAt / licenseVerifiedBy 作为 F-09 强校验依据。
+ */
+export async function PATCH(req: NextRequest): Promise<NextResponse> {
+  const guard = assertAdmin(req);
+  if ("error" in guard) return guard.error;
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ success: false, error: "请求体解析失败" }, { status: 400 });
+  }
+
+  const id = typeof body.id === "string" ? body.id.trim() : "";
+  if (!id || body.action !== "verify") {
+    return NextResponse.json(
+      { success: false, error: "需要 { id, action: 'verify' }" },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const agency = await prisma.licensedAuctionAgency.findUnique({ where: { id } });
+    if (!agency) {
+      return NextResponse.json({ success: false, error: "机构档案不存在" }, { status: 404 });
+    }
+    if (!agency.licenseFileUrl) {
+      return NextResponse.json(
+        { success: false, error: "缺少证书扫描件，不得人工核验" },
+        { status: 409 }
+      );
+    }
+    const verified = await prisma.licensedAuctionAgency.update({
+      where: { id },
+      data: {
+        licenseVerifiedAt: new Date(),
+        licenseVerifiedBy: guard.payload!.userId,
+      },
+    });
+    return NextResponse.json({ success: true, data: verified });
+  } catch (err) {
+    console.error("Auction agency verify error:", err);
+    return NextResponse.json({ success: false, error: "核验失败" }, { status: 500 });
   }
 }

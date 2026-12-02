@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { generatePageMetadata } from "@/lib/seo-metadata";
+import { siteConfig } from "@/config/site";
 import RentalsClient from "./RentalsClient";
 
 export async function generateMetadata({
@@ -16,5 +17,5 @@ export default async function RentalsPage({
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  return <RentalsClient />;
+  return <RentalsClient site={siteConfig.site} />;
 }

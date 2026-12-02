@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
+import { isRtlLocale } from "@/config/locales";
 
 interface HomeSearchBarProps {
   /** Current locale, used to build the form action "/{locale}/products". */
@@ -28,7 +29,7 @@ export function HomeSearchBar({ locale }: HomeSearchBarProps) {
       method="get"
       action={`/${locale}/products`}
       role="search"
-      dir={locale === "ar" ? "rtl" : undefined}
+      dir={isRtlLocale(locale) ? "rtl" : undefined}
       className="mx-auto flex w-full max-w-xl items-center gap-2 rounded-full border border-blue-400 bg-white px-4 py-2.5 shadow-lg ring-2 ring-blue-100"
     >
       <label htmlFor="home-search-input" className="sr-only">
