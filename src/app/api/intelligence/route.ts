@@ -107,7 +107,14 @@ export async function GET(request: NextRequest) {
     // 仅在正文真的带占位符时才取汇率；服务异常时保持占位符，不回退到写死牌价。
     let fx: { rates: Record<string, number>; dataAt: string } | null = null;
     const needsFx = items.some((item) =>
-      [item.detailedContent, item.detailedContentEn, item.detailedContentRu].some(
+      [
+        item.detailedContent,
+        item.detailedContentEn,
+        item.detailedContentRu,
+        item.text,
+        item.textEn,
+        item.textRu,
+      ].some(
         (content) => typeof content === "string" && HAS_FX_PLACEHOLDER_RE.test(content)
       )
     );
@@ -146,7 +153,13 @@ export async function GET(request: NextRequest) {
         icon: item.icon,
         region: getField(item, "region", item.regionEn, item.regionRu),
         tags,
-        text: getField(item, "text", item.textEn, item.textRu),
+        text: fx
+          ? resolveIntelFxPlaceholders(
+              getField(item, "text", item.textEn, item.textRu),
+              fx.rates,
+              fx.dataAt
+            )
+          : getField(item, "text", item.textEn, item.textRu),
         url: item.url,
         detailedContent: fx
           ? resolveIntelFxPlaceholders(
