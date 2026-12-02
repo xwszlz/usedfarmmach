@@ -4,6 +4,7 @@ import React from 'react';
 import type { ArbitrageCalculatorParams } from '@/types/arbitrage';
 import type { CurrencyCode } from '@/types/exchange-rates';
 import { CALCULATOR_CONFIG } from '@/config/arbitrage';
+import { CURRENCY_INFO } from '@/config/exchange-rates';
 import { DEFAULT_SHIPPING_RATE, DEFAULT_IMPORT_TAX_RATE, DEFAULT_INSURANCE_RATE } from '@/lib/arbitrage/formulas';
 import { Percent, DollarSign, Package, Shield, FileText, Hash } from 'lucide-react';
 
@@ -16,43 +17,7 @@ interface CalculatorInputsProps {
 // 可用货币列表
 const CURRENCY_OPTIONS: CurrencyCode[] = ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'RUB', 'INR', 'BRL', 'MXN'];
 
-// 货币符号映射
-const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
-  CNY: '¥',
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  JPY: '¥',
-  AUD: 'A$',
-  CAD: 'C$',
-  CHF: 'CHF',
-  RUB: '₽',
-  INR: '₹',
-  BRL: 'R$',
-  MXN: 'MX$',
-  KRW: '₩',
-  TRY: '₺',
-  ZAR: 'R',
-};
-
-// 货币名称映射
-const CURRENCY_NAMES: Record<CurrencyCode, string> = {
-  CNY: '人民币',
-  USD: '美元',
-  EUR: '欧元',
-  GBP: '英镑',
-  JPY: '日元',
-  AUD: '澳元',
-  CAD: '加元',
-  CHF: '瑞士法郎',
-  RUB: '俄罗斯卢布',
-  INR: '印度卢比',
-  BRL: '巴西雷亚尔',
-  MXN: '墨西哥比索',
-  KRW: '韩元',
-  TRY: '土耳其里拉',
-  ZAR: '南非兰特',
-};
+// 符号/名称统一取 config 单一真相源（50 币），不再维护本地 15 币副本。
 
 export default function CalculatorInputs({ params, onChange, disabled }: CalculatorInputsProps) {
   const handleChange = (field: keyof ArbitrageCalculatorParams, value: any) => {
@@ -81,7 +46,7 @@ export default function CalculatorInputs({ params, onChange, disabled }: Calcula
   // 货币符号显示
   const getCurrencySymbol = (currency: CurrencyCode | undefined) => {
     if (!currency) return '¥';
-    return CURRENCY_SYMBOLS[currency] || currency;
+    return CURRENCY_INFO[currency]?.symbol || currency;
   };
 
   // 格式化百分比显示
