@@ -80,7 +80,8 @@ async function main() {
       if (!found.has(id)) console.warn(`[未找到] id=${id}`);
     }
 
-    let changedRows = 0;
+    let pendingRows = 0;
+    let appliedRows = 0;
     for (const row of rows) {
       const data: Partial<Record<(typeof FIELDS)[number], string>> = {};
       for (const field of FIELDS) {
@@ -98,18 +99,19 @@ async function main() {
         continue;
       }
 
+      pendingRows++;
       if (apply) {
         await prisma.marketIntel.update({ where: { id: row.id }, data });
-        changedRows++;
+        appliedRows++;
         console.log(`[${row.id}] 已更新 ${Object.keys(data).join(", ")}`);
       } else {
-        console.log(`[${row.id}] dry-run：未写库，待更新 ${Object.keys(data).join(", ")}`);
+        console.log(`[${row.id}] dry-run：未写库，将替换 ${Object.keys(data).join(", ")}`);
       }
     }
 
     console.log(
-      `\n汇总：命中 ${rows.length} 行，需替换 ${changedRows} 行，` +
-        (apply ? "已写库" : "dry-run 未写库")
+      `\n汇总：命中 ${rows.length} 行，将替换 ${pendingRows} 行，` +
+        (apply ? `已写库 ${appliedRows} 行` : "dry-run 未写库")
     );
   } finally {
     await prisma.$disconnect();

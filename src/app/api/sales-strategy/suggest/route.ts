@@ -160,11 +160,12 @@ interface SalesStrategyResponse {
       arbitrageWindow: string;
     } | null;
     forexAndExport: {
-      eurCny: number;
-      eurRub: number;
-      usdCny: number;
+      /** 汇率取不到时字段省略，不返回 0 牌价（小程序会走本地 fallback） */
+      eurCny?: number;
+      eurRub?: number;
+      usdCny?: number;
       /** 小程序 publish.js 读取的字段名；语义同 usdCny（1 USD 折多少 CNY） */
-      usdCnyRate: number;
+      usdCnyRate?: number;
       trend: string;
       bestExportMarket: string;
       portSuggestion: string;
@@ -408,13 +409,14 @@ export async function POST(request: NextRequest) {
       };
     }
 
-    // 4. 汇率与出口窗口（统一取 exchangeRateService，不再写死牌价）
-    const fxValues = liveFx ?? { eurCny: 0, eurRub: 0, usdCny: 0 };
+    // 4. 汇率与出口窗口（统一取 exchangeRateService；取不到就省略字段，不返回 0 牌价）
     let forexAndExport = {
-      eurCny: fxValues.eurCny,
-      eurRub: fxValues.eurRub,
-      usdCny: fxValues.usdCny,
-      usdCnyRate: fxValues.usdCny,
+      ...(liveFx ? {
+        eurCny: liveFx.eurCny,
+        eurRub: liveFx.eurRub,
+        usdCny: liveFx.usdCny,
+        usdCnyRate: liveFx.usdCny,
+      } : {}),
       trend: liveFx ? `EUR/CNY ${liveFx.eurCny}，EUR/RUB ${liveFx.eurRub}` : "暂无数据",
       bestExportMarket: liveFx && liveFx.eurRub > 85
         ? "俄罗斯（卢布高位，毛利率最高）"
@@ -678,13 +680,14 @@ export async function GET(request: NextRequest) {
       };
     }
 
-    // 4. 汇率与出口窗口（统一取 exchangeRateService，不再写死牌价）
-    const fxValues = liveFx ?? { eurCny: 0, eurRub: 0, usdCny: 0 };
+    // 4. 汇率与出口窗口（统一取 exchangeRateService；取不到就省略字段，不返回 0 牌价）
     let forexAndExport = {
-      eurCny: fxValues.eurCny,
-      eurRub: fxValues.eurRub,
-      usdCny: fxValues.usdCny,
-      usdCnyRate: fxValues.usdCny,
+      ...(liveFx ? {
+        eurCny: liveFx.eurCny,
+        eurRub: liveFx.eurRub,
+        usdCny: liveFx.usdCny,
+        usdCnyRate: liveFx.usdCny,
+      } : {}),
       trend: liveFx ? `EUR/CNY ${liveFx.eurCny}，EUR/RUB ${liveFx.eurRub}` : "暂无数据",
       bestExportMarket: liveFx && liveFx.eurRub > 85
         ? "俄罗斯（卢布高位，毛利率最高）"

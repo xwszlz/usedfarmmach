@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { TrendingUp, ArrowRight, Globe, Newspaper, BarChart3 } from "lucide-react";
 import { getLocalizedData } from "@/config/daily-report-home";
-import { loadRates } from "@/components/product/currency-switcher";
+import { loadRates, STATIC_RATES } from "@/components/product/currency-switcher";
 
 /** 首页日报里的汇率占位符统一由 /api/exchange-rates 的 CNY 基准汇率反解。 */
 type FxRates = Record<string, number>;
@@ -12,24 +12,24 @@ const FX_TOKEN_RE = /\{\{(EUR\/CNY|USD\/CNY|GBP\/CNY|EUR\/RUB)\}\}/g;
 
 function resolveFxText(text: string, rates: FxRates | null): string {
   if (!text.includes("{{")) return text;
-  return text.replace(FX_TOKEN_RE, (token, key: string) => {
-    if (!rates) return "—";
-    const inverse = (currency: string) => {
+  return text.replace(FX_TOKEN_RE, (_token, key: string) => {
+    // loadRates() 失败会返回 STATIC_RATES（2026-10-09 旧牌价）且不暴露失败信号；
+    // 这里按币种识别并拒绝静态兜底，宁可显示 "—" 也不能展示过期数字。
+    const freshPerCny = (currency: string): number | null => {
       const perCny = rates?.[currency];
-      return typeof perCny === "number" && Number.isFinite(perCny) && perCny > 0
-        ? 1 / perCny
-        : null;
+      if (typeof perCny !== "number" || !Number.isFinite(perCny) || perCny <= 0) return null;
+      if (perCny === STATIC_RATES[currency]) return null;
+      return perCny;
     };
+
     if (key === "EUR/RUB") {
-      const eur = rates?.EUR;
-      const rub = rates?.RUB;
-      if (typeof eur !== "number" || typeof rub !== "number" || !Number.isFinite(eur) || !Number.isFinite(rub) || eur <= 0 || rub <= 0) {
-        return token;
-      }
-      return (rub / eur).toFixed(2);
+      const eur = freshPerCny("EUR");
+      const rub = freshPerCny("RUB");
+      return eur === null || rub === null ? "—" : (rub / eur).toFixed(2);
     }
-    const value = inverse(key.split("/")[0]);
-    return value === null ? "—" : value.toFixed(2);
+
+    const perCny = freshPerCny(key.split("/")[0]);
+    return perCny === null ? "—" : (1 / perCny).toFixed(2);
   });
 }
 
