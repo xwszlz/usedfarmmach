@@ -28,6 +28,19 @@ import { buildPdf, wrapText } from "../export";
 import { wrapCjk, A4_LAYOUT } from "../pdf-table";
 import type { StrategyExportPayload } from "../export-types";
 
+/** P1 回归：PDF 附录汇率口径必须从统一 service 取库内实时值，不得印 FX_BASE 静态牌价 */
+vi.mock("@/lib/services/exchange-rate-service", () => ({
+  exchangeRateService: {
+    getAllRates: async () => ({
+      base: "CNY",
+      rates: { CNY: 1, EUR: 0.12, USD: 0.14, JPY: 0.019 },
+      source: "db-live",
+      dataAt: "2026-12-01",
+      fetchedAt: "2026-12-01",
+    }),
+  },
+}));
+
 // ═══════════════════════════════════════════════════════════
 // 夹具
 // ═══════════════════════════════════════════════════════════
@@ -644,6 +657,22 @@ describe("T10 ⑨ · tldr 自由文本不得被解析/切分/改名", () => {
 // ═══════════════════════════════════════════════════════════
 // ⑧ wrapText 委派 wrapCjk
 // ═══════════════════════════════════════════════════════════
+
+describe("P1 · PDF 附录汇率口径走统一 service（禁止静态 FX_BASE）", () => {
+  it("V2 PDF 打印库内实时汇率倒数，不再出现 1 EUR≈7.8元 / 1 USD≈7.15元", async () => {
+    const { calls } = await render(makePayload());
+    const text = allText(calls);
+
+    expect(text).toContain("汇率基准：");
+    expect(text).toContain("库内实时汇率");
+    expect(text).toContain("1 EUR≈8.33元");
+    expect(text).toContain("1 USD≈7.14元");
+    expect(text).toContain("1 JPY≈52.6316元");
+    expect(text).not.toContain("1 EUR≈7.8元");
+    expect(text).not.toContain("1 USD≈7.15元");
+    expect(text).not.toContain("FX base (server constant)");
+  }, 120_000);
+});
 
 describe("T10 ⑧ · wrapText 委派 wrapCjk（任务 E）", () => {
   it("同一输入（中文长句 + \\n + 空行）输出数组逐元素相等", async () => {

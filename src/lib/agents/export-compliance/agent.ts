@@ -599,7 +599,13 @@ export class ExportComplianceAgent {
       this.log(`⚠️ 未提供采购价，使用默认值 ¥${purchasePriceCny}`);
     }
 
-    const usdRate = DEFAULT_COST_PARAMS.usdToCny;
+    // 汇率走统一服务（库内实时值 + 静态兜底，零境外出网），不再使用写死的 USD→CNY 牌价。
+    const { exchangeRateService } = await import("@/lib/services/exchange-rate-service");
+    const allRates = await exchangeRateService.getAllRates();
+    const usdPerCny = allRates?.rates?.USD;
+    const usdRate = typeof usdPerCny === "number" && usdPerCny > 0
+      ? 1 / usdPerCny // getAllRates 的 rate = 1 CNY → X USD，取倒数得 1 USD → X CNY
+      : DEFAULT_COST_PARAMS.usdToCny;
     const purchasePriceUsd = Math.round((purchasePriceCny / usdRate) * 100) / 100;
 
     // ── 1. 品牌知识产权核查 ──

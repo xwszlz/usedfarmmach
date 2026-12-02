@@ -45,7 +45,6 @@ import {
 import { normalizeDecisionFields, type DecisionEnv, type NormalizedStrategy } from "./derive";
 import {
   EMPTY_CELL,
-  FX_NOTE_ZH,
   NO_FABRICATION_CLAUSE,
   NOT_FOUND,
   WEB_DEGRADED_BANNER,
@@ -116,6 +115,8 @@ interface RenderState {
   page: PDFPage;
   font: PDFFont;
   y: number;
+  /** 附录汇率口径文案；由 buildPdfV2 从 exchangeRateService 生成，禁止复用静态 FX_NOTE_ZH */
+  fxNote?: string;
 }
 
 /** 确保当前页剩余空间足够；不足则新建一页 */
@@ -448,7 +449,7 @@ const TEXTS_ZH: PdfTexts = {
   dsName: "来源",
   dsRef: "引用",
   dsNote: "备注",
-  fxPrefix: "汇率基准（服务端常量）：",
+  fxPrefix: "汇率基准：",
 
   p1Scripts: "[P1] 销售话术",
   p1Listing: "[P1] 上架清单",
@@ -563,7 +564,7 @@ const TEXTS_EN: PdfTexts = {
   dsName: "Source",
   dsRef: "Reference",
   dsNote: "Note",
-  fxPrefix: "FX base (server constant): ",
+  fxPrefix: "FX base: ",
 
   p1Scripts: "[P1] Sales scripts",
   p1Listing: "[P1] Listing checklist",
@@ -1252,6 +1253,39 @@ function renderOpenQuestions(
 }
 
 /**
+ * PDF 附录汇率口径：优先取 exchangeRateService 的库内实时值；
+ * 非 db-live 或读取失败时只输出「历史基准/非实时」说明，不印静态牌价数字。
+ */
+async function buildPdfFxNote(zh: boolean): Promise<string> {
+  const fallback = zh
+    ? "历史基准（2026-10-25），非实时汇率，仅供离线参考"
+    : "Historical baseline (2026-10-25), not live FX, offline reference only";
+
+  try {
+    const { exchangeRateService } = await import("@/lib/services/exchange-rate-service");
+    const result = await exchangeRateService.getAllRates();
+    if (result.source === "db-live") {
+      const toCny = (code: "EUR" | "USD" | "JPY"): number | null => {
+        const rate = result.rates[code];
+        return typeof rate === "number" && rate > 0 ? 1 / rate : null;
+      };
+      const eur = toCny("EUR");
+      const usd = toCny("USD");
+      const jpy = toCny("JPY");
+      if (eur !== null && usd !== null && jpy !== null) {
+        return zh
+          ? `库内实时汇率（数据时间 ${result.dataAt}）：1 EUR≈${eur.toFixed(2)}元、1 USD≈${usd.toFixed(2)}元、1 JPY≈${jpy.toFixed(4)}元`
+          : `Live DB rates (as of ${result.dataAt}): 1 EUR≈CNY ${eur.toFixed(2)}, 1 USD≈CNY ${usd.toFixed(2)}, 1 JPY≈CNY ${jpy.toFixed(4)}`;
+      }
+    }
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    console.warn("[pdf] 汇率服务读取失败，PDF 仅保留非实时历史基准说明：", detail);
+  }
+  return fallback;
+}
+
+/**
  * 附录：数据来源 + 固定声明 + **P1 区（G16 补渲染）**。
  *
  * P1 区刻意不新起 13pt 章节标题：A1 验收要求「10 段标题 1:1」，
@@ -1283,9 +1317,9 @@ function renderDataSources(
     headerFontSize: 8,
   });
 
-  // 服务端常量固定声明（禁止 LLM 生成，PRD §2 ⑫）
+  // 服务端口径固定声明（禁止 LLM 生成，PRD §2 ⑫）
   para(state, NO_FABRICATION_CLAUSE, { size: 8.5, color: COLOR_GRAY, gap: 3 });
-  para(state, t.fxPrefix + FX_NOTE_ZH, { size: 8.5, color: COLOR_GRAY, gap: 6 });
+  para(state, t.fxPrefix + (state.fxNote ?? ""), { size: 8.5, color: COLOR_GRAY, gap: 6 });
 
   renderP1Area(state, t, payload);
 }
@@ -1357,7 +1391,13 @@ async function buildPdfV2(payload: StrategyExportPayload): Promise<Uint8Array> {
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(fontBytes, { subset: true });
 
-  const state: RenderState = { doc, page: doc.addPage([PAGE_W, PAGE_H]), font, y: PAGE_H - MARGIN };
+  const state: RenderState = {
+    doc,
+    page: doc.addPage([PAGE_W, PAGE_H]),
+    font,
+    y: PAGE_H - MARGIN,
+    fxNote: await buildPdfFxNote(zh),
+  };
 
   const strategy = (payload.strategy ?? {}) as StrategyLlmResult;
   const channels = Array.isArray(payload.channels) ? payload.channels : [];

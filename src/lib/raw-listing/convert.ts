@@ -20,7 +20,7 @@ import { prisma as defaultPrisma } from "@/lib/db";
 import { resolveBrand } from "@/lib/agents/seller-helper/resolve-brand";
 import { resolveCategory } from "@/lib/agents/seller-helper/resolve-category";
 import { checkDuplicateProduct } from "@/lib/content-moderation";
-import { resolveEffectivePriceCny } from "./sanity";
+import { loadExchangeRatesForSanity, resolveEffectivePriceCny } from "./sanity";
 import { cnyToUsd, getUsdPerCny } from "@/lib/exchange-rate";
 import {
   CONVERTED_PRODUCT_STATUS,
@@ -280,7 +280,9 @@ export async function convertListing(
     return { status: "skipped", reason: `year 非法或缺失（${listing.year == null ? "null" : listing.year}），不写入脏值` };
   }
 
-  const price = resolveEffectivePriceCny(listing);
+  // 汇率走统一服务（无外部出网），不再依赖 sanity 内置静态牌价
+  const exchangeRates = await loadExchangeRatesForSanity();
+  const price = resolveEffectivePriceCny(listing, exchangeRates);
   if (price == null) return { status: "skipped", reason: "无价格，不转换" };
   if (price < PRICE_MIN_CNY || price > PRICE_MAX_CNY) {
     return { status: "skipped", reason: `价格 ${Math.round(price)} 元超出硬边界，不转换` };

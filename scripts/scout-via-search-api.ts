@@ -95,7 +95,45 @@ const ARK_BASE_URL = (process.env.ARK_BASE_URL || "https://ark.cn-beijing.volces
 const MAX_QUERIES = Math.max(1, parseInt(process.env.SEARCH_MAX_QUERIES || "9", 10) || 9);
 
 const TAVILY_MAX_RESULTS = 10; // 官方约束 0–20
-const GBP_CNY_RATE = 9.2; // 与 scrape_mascus.py 一致
+
+/**
+ * 汇率统一源：读 ExchangeRate 表（与 exchangeRateService 同源）反推「1 外币 → X CNY」。
+ * 仅在把 £ 挂牌折算成展示用 CNY 时使用；库不可用/缺值时回落 config 静态快照
+ * （来源与基准日见该配置），绝不写死牌价、绝不联网取汇率。
+ */
+async function loadFxRates(): Promise<Record<string, number>> {
+  const { UPDATE_STRATEGY } = await import("../src/config/exchange-rates");
+  const staticRates = UPDATE_STRATEGY.fallbackStrategy.staticRates as Record<string, number>;
+  const out: Record<string, number> = { CNY: 1 };
+  for (const [k, v] of Object.entries(staticRates)) if (v > 0) out[k] = 1 / v;
+  try {
+    const { PrismaClient } = await import("@prisma/client");
+    const url = process.env.SITE === "cn"
+      ? process.env.DATABASE_URL_CN || process.env.DATABASE_URL
+      : process.env.DATABASE_URL;
+    if (!url) return out;
+    const prisma = new PrismaClient({ datasources: { db: { url } } });
+    try {
+      const rows = await prisma.exchangeRate.findMany({
+        where: { baseCurrency: "CNY" },
+        orderBy: { effectiveDate: "desc" },
+        take: 200,
+      });
+      const seen = new Set<string>();
+      for (const r of rows) {
+        const k = String(r.targetCurrency).toUpperCase();
+        if (!k || k === "CNY" || seen.has(k)) continue;
+        seen.add(k);
+        if (Number.isFinite(r.rate) && r.rate > 0) out[k] = 1 / r.rate;
+      }
+    } finally {
+      await prisma.$disconnect();
+    }
+  } catch {
+    // 静态快照兜底
+  }
+  return out;
+}
 
 // 9 大国际品牌 × 代表型号（沿用国内爬虫的品牌定义）
 const BRAND_MODELS: BrandModel[] = [
@@ -337,7 +375,7 @@ async function arkExtract(query: string, results: SearchResult[], brandZh: strin
 // 抽取 2：规则兜底（无 Ark 时）
 // ═══════════════════════════════════════════════
 
-function heuristicExtract(results: SearchResult[], brandZh: string, model: string): IntlListing[] {
+function heuristicExtract(results: SearchResult[], brandZh: string, model: string, gbpToCny: number): IntlListing[] {
   const sourceDate = todayCompact();
   const out: IntlListing[] = [];
   const modelKey = model.toLowerCase().replace(/\s+/g, "");
@@ -356,7 +394,7 @@ function heuristicExtract(results: SearchResult[], brandZh: string, model: strin
     let priceEur: number | null = priceEurMatch ? num(priceEurMatch[1]) : null;
     let priceCny: number | null = priceCnyMatch ? num(priceCnyMatch[1]) : null;
     const gbp = priceGbpMatch ? num(priceGbpMatch[1]) : null;
-    if (priceCny === null && priceEur === null && gbp !== null) priceCny = Math.round(gbp * GBP_CNY_RATE);
+    if (priceCny === null && priceEur === null && gbp !== null && gbpToCny > 0) priceCny = Math.round(gbp * gbpToCny);
 
     out.push({
       brand: brandZh,
@@ -384,6 +422,8 @@ async function providerBackend(provider: Provider): Promise<IntlListing[]> {
   const useArk = !!ARK_API_KEY;
   console.log(`🔧 抽取器: ${useArk ? `Ark chat/completions(${ARK_MODEL_ID})` : "规则抽取（无 ARK_API_KEY）"}`);
   const listings: IntlListing[] = [];
+  const fx = await loadFxRates();
+  const gbpToCny = fx.GBP;
   let done = 0;
   for (const bm of BRAND_MODELS) {
     for (const model of bm.models) {
@@ -396,7 +436,7 @@ async function providerBackend(provider: Provider): Promise<IntlListing[]> {
         console.log(`  搜索结果: ${results.length} 条`);
         const extracted = useArk
           ? await arkExtract(query, results, bm.zh)
-          : heuristicExtract(results, bm.zh, model);
+          : heuristicExtract(results, bm.zh, model, gbpToCny);
         console.log(`  抽取挂牌: ${extracted.length} 条`);
         listings.push(...extracted);
       } catch (e) {

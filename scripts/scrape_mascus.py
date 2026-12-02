@@ -43,6 +43,7 @@ import os
 import re
 import sys
 import time
+import subprocess
 import html as html_lib
 import hashlib
 from datetime import datetime
@@ -51,9 +52,49 @@ import requests
 
 # ── 配置 ──
 
-# 汇率按 2026-10 市场近似值（均为可调常量；精确对账请以央行中间价替换）。
+# 汇率统一源：读本地 ExchangeRate 表（exchangeRateService 同源，零境外出网）。
 #   rate_to_cny = 1 单位该币种 ≈ 多少人民币
-EUR_CNY_RATE = 7.85
+# 静态兜底取 config UPDATE_STRATEGY.fallbackStrategy.staticRates 的倒数（来源 Frankfurter.app，
+# 快照基准日 2026-10-09）；UAH/PLN 不在 config 50 币内，沿用 2026-10 市场近似值作为
+# 明确标注来源与基准日的 fallback。仅在库不可用/缺币种时使用，绝不写死实时牌价。
+_FX_STATIC = {
+    "CNY": 1.0,
+    "EUR": 1 / 0.13335,
+    "GBP": 1 / 0.11303,
+    "USD": 1 / 0.14943,
+    "UAH": 0.17,  # 来源：mascus 采集历史口径，基准日 2026-10（config 未覆盖）
+    "PLN": 1.8,   # 来源：mascus 采集历史口径，基准日 2026-10（config 未覆盖）
+}
+
+def load_fx_rates():
+    out = dict(_FX_STATIC)
+    js = (
+        'const {PrismaClient}=require("@prisma/client");'
+        'const c=new PrismaClient();'
+        'c.exchangeRate.findMany({where:{baseCurrency:"CNY"},orderBy:{effectiveDate:"desc"},take:200})'
+        '.then(rs=>{const seen=new Set();for(const r of rs){const k=String(r.targetCurrency||"").toUpperCase();'
+        'if(!k||k==="CNY"||seen.has(k))continue;seen.add(k);if(Number.isFinite(r.rate)&&r.rate>0)'
+        'console.log(k+"="+(1/r.rate));}})'
+        '.catch(()=>{}).finally(()=>c.$disconnect());'
+    )
+    try:
+        p = subprocess.run(
+            ["node", "-e", js],
+            capture_output=True, text=True, timeout=30,
+        )
+        for line in (p.stdout or "").splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                try:
+                    out[k.strip()] = float(v)
+                except ValueError:
+                    pass
+    except Exception:
+        pass
+    return out
+
+_FX_RATES = load_fx_rates()
+EUR_CNY_RATE = _FX_RATES["EUR"]
 
 PROXY = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or ""
 UA = (
@@ -69,12 +110,12 @@ HEADERS = {
 
 # Mascus 各区域子站：DOM 结构完全一致，仅域名 / 币种 / 区域不同。
 # 老板确认「换源重采」主力切到欧洲子站；原 mascus.co.uk 仅是其中之一。
-# 汇率按 2026-10 市场近似值，均为可调常量。rate_to_cny = 1 单位该币种 ≈ 多少人民币。
+# rate_to_cny = 1 单位该币种 ≈ 多少人民币，统一从 _FX_RATES 取（库内实时值优先）。
 MASCUS_SITES = [
-    {"key": "uk", "base": "https://www.mascus.co.uk",  "ccy": "GBP", "rate_to_cny": 9.2,  "cat": "https://www.mascus.co.uk/agriculture/tractors"},
-    {"key": "de", "base": "https://www.mascus.de",     "ccy": "EUR", "rate_to_cny": EUR_CNY_RATE, "cat": "https://www.mascus.de/agriculture/tractors"},
-    {"key": "ua", "base": "https://www.mascus.com.ua", "ccy": "UAH", "rate_to_cny": 0.17, "cat": "https://www.mascus.com.ua/agriculture/tractors"},
-    {"key": "pl", "base": "https://www.mascus.pl",     "ccy": "PLN", "rate_to_cny": 1.8,  "cat": "https://www.mascus.pl/agriculture/tractors"},
+    {"key": "uk", "base": "https://www.mascus.co.uk",  "ccy": "GBP", "rate_to_cny": _FX_RATES["GBP"], "cat": "https://www.mascus.co.uk/agriculture/tractors"},
+    {"key": "de", "base": "https://www.mascus.de",     "ccy": "EUR", "rate_to_cny": _FX_RATES["EUR"], "cat": "https://www.mascus.de/agriculture/tractors"},
+    {"key": "ua", "base": "https://www.mascus.com.ua", "ccy": "UAH", "rate_to_cny": _FX_RATES["UAH"], "cat": "https://www.mascus.com.ua/agriculture/tractors"},
+    {"key": "pl", "base": "https://www.mascus.pl",     "ccy": "PLN", "rate_to_cny": _FX_RATES["PLN"], "cat": "https://www.mascus.pl/agriculture/tractors"},
 ]
 # 兼容旧单站环境变量：MASCUS_CATEGORY 可覆盖类别；MASCUS_SITE 可限定只跑某子站（uk/de/ua/pl）
 DEFAULT_CATEGORY = "https://www.mascus.co.uk/agriculture/tractors"

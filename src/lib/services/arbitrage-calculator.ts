@@ -172,16 +172,23 @@ export class ArbitrageCalculator {
 
   /**
    * 计算成本分解
+   *
+   * 汇率不再默认写死为 1：未显式传入时统一走 exchangeRateService.getLatestRate()
+   * （库内实时值 + 静态快照兜底，零境外出网），与原主路径 getForeignPriceInfo 同口径。
    */
-  calculateBreakdown(params: ArbitrageCalculatorParams): CostBreakdown {
+  async calculateBreakdown(params: ArbitrageCalculatorParams): Promise<CostBreakdown> {
     // 简化的成本分解计算，不依赖产品信息
     const foreignPriceCny = params.foreignPrice || 0;
-    const exchangeRate = params.exchangeRate || 1;
-    
+
     // 如果传入了国外价格和货币，需要转换
     let actualForeignPriceCny = foreignPriceCny;
     if (params.foreignCurrency && params.foreignCurrency !== 'CNY' && params.foreignPrice) {
-      // 注意：这里简化处理，实际应该调用汇率服务
+      let exchangeRate = params.exchangeRate;
+      if (!exchangeRate || exchangeRate <= 0) {
+        // getLatestRate(foreign, 'CNY') = 1 外币 → X CNY；服务内部自带静态兜底
+        const rate = await exchangeRateService.getLatestRate(params.foreignCurrency as any, 'CNY');
+        exchangeRate = rate.rate;
+      }
       actualForeignPriceCny = params.foreignPrice * exchangeRate;
     }
 
@@ -293,7 +300,9 @@ export class ArbitrageCalculator {
         const rate = await exchangeRateService.getLatestRate(foreignCurrency as any, 'CNY');
         exchangeRateUsed = rate.rate;
       } else if (!exchangeRateUsed) {
-        exchangeRateUsed = 1;
+        // CNY→CNY 恒等：从服务取 identity rate，避免写死 1 作为兜底牌价
+        const rate = await exchangeRateService.getLatestRate('CNY', 'CNY');
+        exchangeRateUsed = rate.rate;
       }
 
       const foreignPriceCny = params.foreignPrice * exchangeRateUsed;
@@ -331,13 +340,19 @@ export class ArbitrageCalculator {
       exchangeRateUsed = rate.rate;
     }
 
+    // 最终兜底同样走服务（identity / 静态快照），不再用裸 1
+    if (!exchangeRateUsed) {
+      const rate = await exchangeRateService.getLatestRate(foreignCurrency as any, 'CNY');
+      exchangeRateUsed = rate.rate;
+    }
+
     const foreignPriceCny = latestPrice.priceForeignCny;
 
     return {
-      foreignPrice: latestPrice.priceForeignRaw || latestPrice.priceForeignCny / (exchangeRateUsed || 1),
+      foreignPrice: latestPrice.priceForeignRaw || latestPrice.priceForeignCny / exchangeRateUsed,
       foreignCurrency,
       foreignPriceCny,
-      exchangeRateUsed: exchangeRateUsed || 1,
+      exchangeRateUsed,
       foreignPriceSource: latestPrice.source,
     };
   }

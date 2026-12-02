@@ -23,6 +23,7 @@
  *  `source_url_invalid`（非 http(s)）仍保持 auto_reject 不变。
  */
 
+import { UPDATE_STRATEGY } from "@/config/exchange-rates";
 import {
   ACTION_PRIORITY,
   PRICE_MAX_CNY,
@@ -37,29 +38,51 @@ import {
   type SanityRuleHit,
 } from "./types";
 
-/** 内置汇率兜底表（币种 → 人民币）。EUR 对齐国内导入脚本 7.91；USD 对齐内部路由 7.25。 */
-export const EXCHANGE_RATES: Readonly<Record<string, number>> = {
-  CNY: 1,
-  RMB: 1,
-  EUR: 7.91,
-  USD: 7.25,
-  GBP: 9.2,
+/**
+ * 汇率兜底表（1 外币 → X 人民币）。
+ *
+ * 🔴 单一数据源：由统一汇率服务静态兜底快照 `UPDATE_STRATEGY.fallbackStrategy.staticRates`
+ *    （1 CNY → X 外币，快照基准日 `snapshotAt=2026-10-09`，来源见 config）逐项反推，
+ *    本文件不再维护任何写死牌价。实时值由调用方经 `opts.exchangeRates` 注入。
+ *
+ * config 未覆盖的少数币种沿用历史折算口径，来源：内部导入脚本 legacy 表，基准日 2026-08-12；
+ * 仅用于「无 priceCny 时估算」，不作入库实时价。
+ */
+const LEGACY_EXTRA_RATES: Readonly<Record<string, number>> = {
   PLN: 1.85,
-  CZK: 0.32,
   RON: 1.6,
-  HUF: 0.02,
-  RUB: 0.08,
   UAH: 0.19,
-  TRY: 0.22,
-  CHF: 8.2,
-  SEK: 0.69,
-  NOK: 0.68,
-  DKK: 1.06,
-  CAD: 5.3,
-  AUD: 4.75,
-  JPY: 0.048,
-  KRW: 0.0053,
 };
+
+function buildFallbackRates(): Record<string, number> {
+  const staticRates = UPDATE_STRATEGY.fallbackStrategy.staticRates as Record<string, number>;
+  const out: Record<string, number> = { CNY: 1, RMB: 1, ...LEGACY_EXTRA_RATES };
+  for (const [cur, rate] of Object.entries(staticRates)) {
+    if (cur === "CNY" || !(rate > 0)) continue;
+    out[cur] = 1 / rate; // staticRates 是 1 CNY→X 外币，取倒数得 1 外币→X CNY
+  }
+  return out;
+}
+
+export const EXCHANGE_RATES: Readonly<Record<string, number>> = buildFallbackRates();
+
+/**
+ * 从统一汇率服务加载「1 外币 → X 人民币」折算表，供调用方注入 `opts.exchangeRates`。
+ * 走 `getAllRates()`（带静态兜底、零外部出网），失败时回落同一 config 快照。
+ */
+export async function loadExchangeRatesForSanity(): Promise<Readonly<Record<string, number>>> {
+  try {
+    const { exchangeRateService } = await import("@/lib/services/exchange-rate-service");
+    const { rates } = await exchangeRateService.getAllRates();
+    const out: Record<string, number> = { ...EXCHANGE_RATES };
+    for (const [cur, rate] of Object.entries(rates)) {
+      if (typeof rate === "number" && rate > 0) out[cur] = 1 / rate;
+    }
+    return out;
+  } catch {
+    return EXCHANGE_RATES;
+  }
+}
 
 /**
  * 估算人民币价：优先用采集端已折算的 `priceCny`；

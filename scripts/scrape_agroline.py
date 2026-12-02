@@ -50,6 +50,7 @@ import os
 import re
 import sys
 import time
+import subprocess
 import html as html_lib
 import hashlib
 from datetime import datetime
@@ -81,8 +82,44 @@ DEFAULT_CATEGORIES = [
 MAX_PAGES = int(os.environ.get("AGROLINE_MAX_PAGES", "2") or "2")
 MAX_DETAIL = int(os.environ.get("AGROLINE_MAX_DETAIL", "100") or "100")
 
-# 与国内导入脚本 / scrape_agriaffaires.py 保持一致（用于从 ¥ 反推 € 的展示值）
-EUR_CNY_RATE = 7.91
+# 汇率统一源：读本地 ExchangeRate 表（exchangeRateService 同源，零境外出网）。
+# 静态兜底取 config UPDATE_STRATEGY.fallbackStrategy.staticRates 的倒数（来源 Frankfurter.app，
+# 快照基准日 2026-10-09）；仅在库不可用时使用，绝不写死实时牌价。
+_FX_STATIC = {
+    "CNY": 1.0,
+    "EUR": 1 / 0.13335,
+    "USD": 1 / 0.14943,
+    "GBP": 1 / 0.11303,
+}
+
+def load_fx_rates():
+    out = dict(_FX_STATIC)
+    js = (
+        'const {PrismaClient}=require("@prisma/client");'
+        'const c=new PrismaClient();'
+        'c.exchangeRate.findMany({where:{baseCurrency:"CNY"},orderBy:{effectiveDate:"desc"},take:200})'
+        '.then(rs=>{const seen=new Set();for(const r of rs){const k=String(r.targetCurrency||"").toUpperCase();'
+        'if(!k||k==="CNY"||seen.has(k))continue;seen.add(k);if(Number.isFinite(r.rate)&&r.rate>0)'
+        'console.log(k+"="+(1/r.rate));}})'
+        '.catch(()=>{}).finally(()=>c.$disconnect());'
+    )
+    try:
+        p = subprocess.run(
+            ["node", "-e", js],
+            capture_output=True, text=True, timeout=30,
+        )
+        for line in (p.stdout or "").splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                try:
+                    out[k.strip()] = float(v)
+                except ValueError:
+                    pass
+    except Exception:
+        pass
+    return out
+
+EUR_CNY_RATE = load_fx_rates()["EUR"]
 
 # 9 大国际品牌（沿用国内爬虫定义）→ 中文名 + 英文名 + 别名
 BRANDS = [

@@ -17,8 +17,35 @@ const { PrismaClient } = require("@prisma/client");
 const fs = require("fs");
 const path = require("path");
 
-const FX = { EUR: 7.8, GBP: 9.2, USD: 7.2, CNY: 1 };
 const JSON_FILE = path.join(process.cwd(), "scripts", "eu-benchmark-evidence.json");
+
+// 汇率统一源：库内 ExchangeRate（与 exchangeRateService 同源）反推「1 外币 → X CNY」；
+// 库不可用/缺值时回落 config 静态快照（来源/基准日见该配置），不写死牌价、不联网取汇率。
+async function loadFxRates() {
+  const out = { CNY: 1 };
+  try {
+    const { UPDATE_STRATEGY } = require("../src/config/exchange-rates");
+    const staticRates = UPDATE_STRATEGY.fallbackStrategy.staticRates || {};
+    for (const [k, v] of Object.entries(staticRates)) if (v > 0) out[k] = 1 / v;
+  } catch (_) { /* standalone 无 src 时靠下方库值 */ }
+  try {
+    const rows = await prisma.exchangeRate.findMany({
+      where: { baseCurrency: "CNY" },
+      orderBy: { effectiveDate: "desc" },
+      take: 200,
+    });
+    const seen = new Set();
+    for (const r of rows) {
+      const k = String(r.targetCurrency || "").toUpperCase();
+      if (!k || k === "CNY" || seen.has(k)) continue;
+      seen.add(k);
+      if (Number.isFinite(r.rate) && r.rate > 0) out[k] = 1 / r.rate;
+    }
+  } catch (e) {
+    console.warn("⚠️ 本地汇率库读取失败，使用静态快照:", e.message);
+  }
+  return out;
+}
 
 const isCn = process.env.SITE === "cn" || !!process.env.DATABASE_URL_CN;
 const dbUrl = isCn
@@ -53,6 +80,7 @@ async function main() {
   }
   const doc = JSON.parse(fs.readFileSync(JSON_FILE, "utf8"));
   const records = Array.isArray(doc) ? doc : doc.records || [];
+  const FX = await loadFxRates();
 
   // 按 brand+model+sourceSite 分组（同组合多条挂牌 → 一行基准价）
   const groups = new Map();

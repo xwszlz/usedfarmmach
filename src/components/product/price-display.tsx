@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { useState, useEffect } from "react";
 import { cn, formatPrice } from "@/lib/utils";
-import { CNY_PER_USD_STATIC } from "@/lib/exchange-rate-constants";
 import {
   CurrencySelect,
   loadRates,
@@ -62,8 +61,10 @@ export function PriceDisplay({
 
   // Use real international price if available
   const intlPriceCny = internationalPrice?.priceForeignCny || null;
-  // USD→CNY 折算改用动态静态兜底 CNY_PER_USD_STATIC（替代旧 7.25）
-  const effectivePriceUsd = intlPriceCny || (priceUsd ? priceUsd * CNY_PER_USD_STATIC : null);
+  // USD→CNY 折算与同文件 loadRates() 共用同一份 rates（1 CNY = X USD → 除以 rates.USD）。
+  // 静态兜底同样取自统一 config（STATIC_RATES），不再维护独立常量。
+  const usdPerCny = rates.USD || STATIC_RATES.USD;
+  const effectivePriceUsd = intlPriceCny || (priceUsd && usdPerCny > 0 ? priceUsd / usdPerCny : null);
 
   // Calculate arbitrage based on real data（CNY 视角，仅在 CNY 展示时呈现）
   const arbitrage = intlPriceCny

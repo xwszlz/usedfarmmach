@@ -6,6 +6,10 @@
  *   2. 目标国认证要求（EAC/CE/INMETRO/SASO...）
  *   3. 出口成本链参数（运费/关税/杂费）
  */
+import { UPDATE_STRATEGY } from "@/config/exchange-rates";
+
+/** 统一汇率静态兜底（1 CNY → X 外币）→ 1 外币 → X CNY；快照基准日见 config.snapshotAt */
+const FX_STATIC = UPDATE_STRATEGY.fallbackStrategy.staticRates as Record<string, number>;
 
 // ═══════════════════════════════════════════
 // 1. 品牌知识产权备案
@@ -423,10 +427,13 @@ export const DEFAULT_COST_PARAMS = {
   documentationFee: 800,
   /** 保险费率（货值×） */
   insuranceRate: 0.003,
-  /** 汇率（可被运行时覆盖） */
-  usdToCny: 7.24,
-  /** eurToCny */
-  eurToCny: 7.91,
+  /**
+   * 汇率静态兜底（1 外币 → X 人民币），源自统一 config 快照，非写死牌价。
+   * 🔴 实际成本计算必须走 agent.ts 中的 exchangeRateService 实时值；此字段仅供离线参考。
+   */
+  usdToCny: FX_STATIC.USD > 0 ? 1 / FX_STATIC.USD : 1,
+  /** eurToCny（同上，统一 config 快照反推） */
+  eurToCny: FX_STATIC.EUR > 0 ? 1 / FX_STATIC.EUR : 1,
 };
 
 // ═══════════════════════════════════════════

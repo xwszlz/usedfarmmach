@@ -59,8 +59,17 @@ function resolveBenchmarkDatabaseUrl() {
 
 const prisma = new PrismaClient({ datasources: { db: { url: resolveBenchmarkDatabaseUrl() } } });
 
-// —— FX 兜底常量（离线时使用）——
-const FX_FALLBACK = { EUR: 7.90, USD: 7.25, RUB: 0.090, GBP: 9.20, CNY: 1 };
+// —— FX 兜底常量（离线时使用，foreign→CNY 方向：1 外币 → X 人民币）——
+// 🔴 数据不出境 + 禁止写死实时牌价：本表仅为「明确标注来源与基准日」的静态 fallback，
+//    数值取统一配置 src/config/exchange-rates.ts 的 fallbackStrategy.staticRates（1 CNY→X 外币）
+//    的倒数，快照基准日 2026-10-09（Frankfurter.app）。正式取值一律走 getFxRates() 读本地库。
+const FX_FALLBACK = {
+  EUR: 1 / 0.13335,
+  USD: 1 / 0.14943,
+  RUB: 1 / 12.73,
+  GBP: 1 / 0.11303,
+  CNY: 1,
+};
 
 // —— 品类分类法（与 BrandBenchmark.category 一致）——
 const CATEGORY = {
@@ -589,22 +598,37 @@ function makeSourceLimiter(globalLimit, sources = []) {
   };
 }
 
-// —— 取 FX（foreign→CNY）。优先 open.er-api，失败用兜底 ——
+// —— 取 FX（foreign→CNY）——
+// 🔴 数据不出境：绝不再直连任何境外汇率 API。统一从本地 ExchangeRate 表读取
+//    （与 exchangeRateService.getAllRates() 同一数据源；该表由 .com cron 从统一源刷新落库，
+//     .cn 由境内后台导入）。库的 rate 方向为 1 CNY→X 外币，取倒数得 1 外币→X CNY。
+//    仅在库内无新鲜值时回落到上面注明来源与基准日的 FX_FALLBACK 快照。
+const FX_MAX_AGE_HOURS = 36; // 与 config UPDATE_STRATEGY.conditions.maxAgeHours 对齐
 async function getFxRates() {
+  const out = { ...FX_FALLBACK };
   try {
-    const json = await httpGet('https://open.er-api.com/v6/latest/EUR', { timeout: 10000 });
-    const rates = JSON.parse(json).rates; // base EUR
-    const eurToCny = rates.CNY;
-    return {
-      EUR: eurToCny,
-      USD: rates.USD ? eurToCny / rates.USD : FX_FALLBACK.USD,
-      RUB: rates.RUB ? eurToCny / rates.RUB : FX_FALLBACK.RUB,
-      GBP: rates.GBP ? eurToCny / rates.GBP : FX_FALLBACK.GBP,
-      CNY: 1,
-    };
+    const rows = await prisma.exchangeRate.findMany({
+      where: { baseCurrency: 'CNY' },
+      orderBy: { effectiveDate: 'desc' },
+      take: 200,
+    });
+    const now = Date.now();
+    const seen = new Set();
+    for (const r of rows) {
+      const code = String(r.targetCurrency || '').toUpperCase();
+      if (!code || code === 'CNY' || seen.has(code)) continue;
+      seen.add(code);
+      const lastUpdated = new Date(r.lastUpdated).getTime();
+      const ageHours = Number.isFinite(lastUpdated) ? (now - lastUpdated) / (1000 * 60 * 60) : Infinity;
+      if (ageHours > FX_MAX_AGE_HOURS) continue; // 过期值不采信，继续找更新的同币种行
+      const rate = Number(r.rate);
+      if (!Number.isFinite(rate) || rate <= 0) continue;
+      out[code] = 1 / rate; // 1 外币 → X CNY
+    }
+    return out;
   } catch (e) {
-    console.warn('  ⚠️ FX 实时获取失败，使用兜底常量：', e.message);
-    return FX_FALLBACK;
+    console.warn('  ⚠️ 本地汇率库读取失败，使用静态快照（来源/基准日见 FX_FALLBACK）：', e.message);
+    return out;
   }
 }
 
@@ -2891,11 +2915,28 @@ async function seedFromResearch(jsonPath) {
   const abs = path.isAbsolute(jsonPath) ? jsonPath : path.join(process.cwd(), jsonPath);
   if (!fs.existsSync(abs)) throw new Error(`种子文件不存在: ${abs}`);
   const rows = JSON.parse(fs.readFileSync(abs, 'utf8'));
-  console.log(`🌱 种子写入：读取 ${rows.length} 条`);
+  // 🔴 种子 JSON 里的 exchangeRate/priceCny 是 2026-08-12 的历史快照（写死牌价），
+  //    绝不再当作实时汇率入库。写入前统一用 getFxRates()（本地 ExchangeRate 表）
+  //    按币种重算 exchangeRate 与 priceCny；sourceDate/effectiveDate 仍保留种子原值。
+  const fx = await getFxRates();
+  console.log(`🌱 种子写入：读取 ${rows.length} 条（汇率按统一源重算）`);
   let n = 0, err = 0;
   for (const r of rows) {
     try {
-      await upsertBenchmark(r);
+      const cur = String(r.currency || 'CNY').toUpperCase();
+      const rate = fx[cur];
+      if (!(rate > 0)) {
+        console.error(`  ✗ ${r.brand} ${r.model} @${r.sourceSite}: 无有效汇率 ${cur}`);
+        err++;
+        continue;
+      }
+      const priceForeign = Number(r.priceForeign);
+      await upsertBenchmark({
+        ...r,
+        currency: cur,
+        exchangeRate: round4(rate),
+        priceCny: Number.isFinite(priceForeign) ? round2(priceForeign * rate) : r.priceCny,
+      });
       n++;
     } catch (e) {
       err++;
@@ -2913,7 +2954,9 @@ async function seedFromResearch(jsonPath) {
 //       字段映射后走 upsertBenchmark 幂等写入。幂等键与每日采集一致（brand+model+sourceSite）。
 // category 归一化：plough / seed_drill → soil（对齐 benchmark-config 的 CATEGORY）。
 // 合规：境外公开挂牌价（价格/机型/源站），不含境内卖家 PII，可入 Neon 也可复制进 cn-postgres。
-const EU_SEED_FX = { EUR: 7.8, GBP: 9.2, USD: 7.2, CNY: 1 };
+// 历史证据种子同样不写死牌价：复用 FX_FALLBACK（config 静态快照的倒数），
+// 且 seedEuEvidence 走 insertOnly —— 已有行不刷新，历史 effectiveDate/lastVerified 语义不变。
+const EU_SEED_FX = { ...FX_FALLBACK };
 function euCountryToRegion(country) {
   if (!country) return 'EU';
   return String(country).toUpperCase() === 'USA' ? 'US' : 'EU';
