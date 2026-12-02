@@ -12,8 +12,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getTokenFromHeaders, verifyToken } from "@/lib/auth";
-import { isCnSite, siteConfig } from "@/config/site";
+import { isCnSite } from "@/config/site";
 import { prisma } from "@/lib/db";
+import {
+  assertAuctioneerLicense,
+  checkAuctionAgencyLicense,
+} from "@/lib/auction-license-guards";
 
 type AuthPayload = ReturnType<typeof verifyToken>;
 
@@ -74,8 +78,8 @@ export function assertAuctionAdmin(req: NextRequest): Guard {
  * 「auctioneer」身份判定（Auctioneer.userId 逻辑外键 + 执业注册归属持牌机构）：
  *   - 该用户已录入 Auctioneer 档案；
  *   - 该档案已登记 licensedAgencyId（执业关系明确挂在某持牌机构名下）；
- *   - 该持牌机构状态为 ACTIVE；
- *   - 若未挂机构，则回退到 auctionLicenseNo 配置（兼容单机构早期过渡）。
+ *   - 该持牌机构状态为 ACTIVE、已人工核验（licenseVerifiedAt）、证书未过期（licenseValidTo）；
+ *     F-09 起不再接受环境变量回退，未挂机构 / 资质不全一律 403。
  *
  * 注意：payload.role 为 admin 的用户即便同时有 Auctioneer 档案，也按平台身份处理
  *      （不升级为法定落槌主体）。
@@ -107,30 +111,16 @@ export async function assertAuctionStaff(
     return { ok: true, payload, liveRole: "platform_admin", label: "平台管理员（代录）" };
   }
 
-  // 合作持牌机构操作员
+  // 合作持牌机构操作员：F-09 强校验（status / licenseVerifiedAt / licenseValidTo）
   try {
-    const auctioneer = await prisma.auctioneer.findFirst({
-      where: { userId: payload.userId },
-      orderBy: { createdAt: "asc" },
-    });
-    if (auctioneer) {
-      let agencyActive = false;
-      if (auctioneer.licensedAgencyId) {
-        const agency = await prisma.licensedAuctionAgency.findUnique({
-          where: { id: auctioneer.licensedAgencyId },
-        });
-        agencyActive = !!agency && agency.status === "ACTIVE";
-      } else {
-        agencyActive = !!siteConfig.compliance.auctionLicenseNo;
-      }
-      if (agencyActive) {
-        return {
-          ok: true,
-          payload,
-          liveRole: "licensed_agency",
-          label: `合作持牌机构操作员·${auctioneer.realName}`,
-        };
-      }
+    const licensed = await assertAuctioneerLicense(payload.userId);
+    if (licensed.ok) {
+      return {
+        ok: true,
+        payload,
+        liveRole: "licensed_agency",
+        label: `合作持牌机构操作员·${licensed.auctioneer.realName}`,
+      };
     }
   } catch (err) {
     console.error("assertAuctionStaff auctioneer lookup error:", err);
@@ -238,8 +228,10 @@ export async function assertHammerPrivilege(
   if (!agency) {
     return deny("主持拍卖师归属的持牌拍卖机构档案不存在，落槌不合规", 409);
   }
-  if (agency.status !== "ACTIVE") {
-    return deny(`合作持牌拍卖机构「${agency.name}」当前状态为 ${agency.status}，不得落槌`, 403);
+  // F-09：落槌同样受资质三项强校验（非 ACTIVE / 未核验 / 证书过期均 403）。
+  const license = checkAuctionAgencyLicense(agency);
+  if (!license.ok) {
+    return deny(`合作持牌拍卖机构「${agency.name}」${license.reason}，不得落槌`, 403);
   }
   if (!auction.licensedAgencyId) {
     return deny("该场拍卖未指定落槌主体（合作持牌拍卖机构），落槌不合规", 409);

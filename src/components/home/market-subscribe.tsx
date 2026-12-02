@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Loader2, MailPlus } from "lucide-react";
+import { isRtlLocale } from "@/config/locales";
 
 /**
  * `.com` 首页订阅入口（老板 2026-11-20 拍板）。
@@ -241,7 +242,7 @@ export function MarketSubscribe({ locale }: MarketSubscribeProps) {
             </div>
 
             {/* 右：表单 */}
-            <div dir={locale === "ar" ? "rtl" : undefined}>
+            <div dir={isRtlLocale(locale) ? "rtl" : undefined}>
               <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
                 <label htmlFor="market-subscribe-email" className="sr-only">
                   {copy.placeholder}

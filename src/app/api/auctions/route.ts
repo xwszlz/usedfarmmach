@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getTokenFromHeaders, getUserFromToken } from "@/lib/auth";
+import { assertLicensedAuctionParticipant } from "@/lib/auction-license-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -115,6 +116,10 @@ export async function POST(request: NextRequest) {
     if (product.sellerId !== user.id && user.role !== "admin" && user.role !== "super_admin") {
       return NextResponse.json({ error: "You can only create bargains for your own products" }, { status: 403 });
     }
+
+    // F-09 非 LIVE 询价创建：自主交易全开放，但以拍卖师身份操作须过资质强校验（绕过即 403）。
+    const licenseGuard = await assertLicensedAuctionParticipant(user.id, user.role);
+    if (!licenseGuard.ok) return licenseGuard.error;
 
     const auction = await prisma.auction.create({
       data: {

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { isCnSite } from "@/config/site";
+import { isRtlLocale } from "@/config/locales";
 
 interface RecruitmentBannerProps {
   locale: string;
@@ -12,7 +13,7 @@ export function RecruitmentBanner({ locale }: RecruitmentBannerProps) {
   const bannerMain = isCnSite() ? t("bannerMainCn") : t("bannerMain");
   const bannerSub = isCnSite() ? t("bannerSubCn") : t("bannerSub");
 
-  const isRTL = locale === "ar";
+  const isRTL = isRtlLocale(locale);
 
   return (
     <section className="relative w-full overflow-hidden" dir={isRTL ? "rtl" : "ltr"}>

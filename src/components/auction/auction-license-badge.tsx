@@ -46,7 +46,7 @@ export function AuctionLicenseBadge({
       <div
         className={
           "rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900 " +
-          (isChannel ? "text-left" : "text-center")
+          (isChannel ? "text-start" : "text-center")
         }
       >
         <p className="font-semibold text-amber-800">

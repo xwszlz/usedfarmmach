@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef } from "react";
 import { Printer, Download, Copy, Check, BarChart3, FileText, Loader2, AlertTriangle } from "lucide-react";
 import { getSubsidyPriceHistory, type SubsidyYearDatum } from "@/lib/valuation/brand-data";
+import { isRtlLocale } from "@/config/locales";
 
 interface AnalysisReportViewProps {
   report: string;
@@ -257,7 +258,7 @@ function resolveReportShell(locale: string | undefined): ReportShellText {
     typeof locale === "string" ? locale.trim().toLowerCase().split(/[-_]/)[0] : "";
   const shell = primary === "zh" ? REPORT_SHELL_ZH : REPORT_SHELL_EN;
   const htmlLang = HTML_LANG_BY_LOCALE[primary] ?? shell.htmlLang;
-  const dir: "ltr" | "rtl" = primary === "ar" ? "rtl" : "ltr";
+  const dir: "ltr" | "rtl" = isRtlLocale(primary) ? "rtl" : "ltr";
   return { ...shell, htmlLang, dir };
 }
 

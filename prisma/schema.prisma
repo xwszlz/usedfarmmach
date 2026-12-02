@@ -913,6 +913,38 @@ model InspectionReport {
   @@index([status, inspectionDate])
 }
 
+/// V1.0 国际检验送检单（F-03~F-07，additive）
+/// 与 InspectionReport 刻意分离：后者 inspectorName/overallGrade/overallScore 必填，
+/// 不适合"刚创建、尚未有报告"的送检流程；Certification 的 5 个冗余字段也无外键，不复用。
+/// 只用普通 String 记 productId/inspectorId，不在现有 Product/User 上加反向关系字段，
+/// 保证本次改动对存量模型零侵入（Prisma 关系字段要求双向声明）。
+model InspectionSubmission {
+  id          String    @id @default(cuid())
+  productId   String
+  inspectorId String
+  status      String    @default("PENDING_SUBMIT")
+
+  /// 允许出境到 Zoho 的唯一快照字段（PII 白名单：productId/model/year/hours/country）
+  model       String
+  year        Int
+  hours       Int?
+  country     String
+
+  /// 运营后台人工回填的 5 字段（机构线下处理后）
+  reportNo    String?
+  reportImg   String?
+  reportGrade String?
+  reportDate  DateTime?
+  reportOrg   String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([productId, createdAt])
+  @@index([inspectorId, status])
+  @@index([status, createdAt])
+}
+
 model Favorite {
   id        String   @id @default(cuid())
   userId    String

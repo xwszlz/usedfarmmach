@@ -15,7 +15,7 @@ import { SITE_ORIGIN } from "@/lib/site-url";
 // W1 PR-04：layout 的 locale 校验必须与 middleware / 真相源同源，
 // 否则只放宽 middleware 后 /de/ 仍在这里 notFound() → 404（第二硬阻塞）。
 import { SITE } from "@/config/site";
-import { getLocales } from "@/config/locales";
+import { getLocales, isRtlLocale } from "@/config/locales";
 
 const locales = getLocales(SITE);
 const BASE_URL = SITE_ORIGIN;
@@ -58,7 +58,7 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} dir={isRtlLocale(locale) ? "rtl" : "ltr"} suppressHydrationWarning>
       <body
         className={`${GeistSans.variable} ${GeistMono.variable} min-h-screen`}
         style={{ backgroundColor: "var(--color-bg-primary)" }}

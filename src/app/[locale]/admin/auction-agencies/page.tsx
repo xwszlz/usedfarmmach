@@ -55,6 +55,7 @@ export default function AuctionAgenciesAdminPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: "",
     licenseNo: "",
@@ -88,6 +89,31 @@ export default function AuctionAgenciesAdminPage() {
 
   const update = (key: keyof typeof form, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
+
+  /** F-09：线下查验原件后显式核验，写入 licenseVerifiedAt / licenseVerifiedBy。 */
+  const verify = async (id: string) => {
+    setError(null);
+    setSuccess(null);
+    setVerifyingId(id);
+    try {
+      const res = await fetch("/api/admin/auction-agencies", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action: "verify" }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setSuccess(`人工核验完成：${json.data.name}（${json.data.licenseNo}）`);
+        load();
+      } else {
+        setError(json.error || "核验失败");
+      }
+    } catch {
+      setError("网络错误");
+    } finally {
+      setVerifyingId(null);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -285,6 +311,7 @@ export default function AuctionAgenciesAdminPage() {
                   <th className="px-6 py-3 font-medium">状态</th>
                   <th className="px-6 py-3 font-medium">名下拍卖师</th>
                   <th className="px-6 py-3 font-medium">核验时间</th>
+                  <th className="px-6 py-3 font-medium">操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -313,11 +340,21 @@ export default function AuctionAgenciesAdminPage() {
                         ? new Date(a.licenseVerifiedAt).toLocaleDateString("zh-CN")
                         : "未核验"}
                     </td>
+                    <td className="px-6 py-3">
+                      <button
+                        type="button"
+                        onClick={() => verify(a.id)}
+                        disabled={verifyingId === a.id}
+                        className="rounded-md border border-blue-200 px-2 py-1 text-xs text-[#1E40AF] hover:bg-blue-50 disabled:opacity-50"
+                      >
+                        {verifyingId === a.id ? "核验中…" : "人工核验"}
+                      </button>
+                    </td>
                   </tr>
                 ))}
                 {list.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-6 py-10 text-center text-gray-400">
+                    <td colSpan={8} className="px-6 py-10 text-center text-gray-400">
                       暂无登记的合作持牌机构
                     </td>
                   </tr>

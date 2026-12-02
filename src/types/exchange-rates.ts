@@ -6,7 +6,12 @@
 /**
  * 货币代码类型
  */
-export type CurrencyCode = 'CNY' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'AUD' | 'CAD' | 'CHF' | 'RUB' | 'INR' | 'BRL' | 'MXN' | 'KRW' | 'TRY' | 'ZAR';
+export type CurrencyCode =
+  | 'CNY' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'AUD' | 'CAD' | 'CHF' | 'RUB' | 'INR'
+  | 'BRL' | 'MXN' | 'KRW' | 'TRY' | 'ZAR' | 'AED' | 'AFN' | 'ALL' | 'AMD' | 'ANG'
+  | 'ARS' | 'AZN' | 'BDT' | 'BGN' | 'BND' | 'BOB' | 'BYN' | 'CLP' | 'COP' | 'CRC'
+  | 'CZK' | 'DKK' | 'DOP' | 'EGP' | 'ETB' | 'GEL' | 'GHS' | 'HKD' | 'HUF' | 'IDR'
+  | 'ILS' | 'ISK' | 'JOD' | 'KES' | 'KWD' | 'NOK' | 'NZD' | 'SEK' | 'KZT' | 'VND';
 
 /**
  * 汇率数据

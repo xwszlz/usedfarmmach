@@ -30,6 +30,17 @@ export const ALL_LOCALES = [
 /** .cn 站锁定 2 语（zh + en），零新增；与 C1–C20 的 24 语扩展无关。 */
 export const CN_LOCALES = ["zh", "en"] as const;
 
+/**
+ * RTL 语种（V1.0 核心页镜像布局口径）。
+ * - ar 为字典完整语种；fa / he 目前走 en 兜底（骨架口径），但布局方向仍按 RTL 处理。
+ */
+export const RTL_LOCALES = ["ar", "fa", "he"] as const;
+
+/** 是否 RTL 语种；供 layout dir 与各组件统一判定，避免零散 `locale === "ar"`。 */
+export function isRtlLocale(x: string): boolean {
+  return (RTL_LOCALES as readonly string[]).includes(x);
+}
+
 /** .com 站点语种 = 全量 24 语（语义化别名）。 */
 export const COM_LOCALES = ALL_LOCALES;
 

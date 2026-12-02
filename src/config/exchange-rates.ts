@@ -32,6 +32,42 @@ export const SUPPORTED_CURRENCIES = [
   'KRW', // 韩元
   'TRY', // 土耳其里拉
   'ZAR', // 南非兰特
+  // ── V1.0 F-02：扩至 50 币（按 CNY 基准，静态表同键） ──
+  'AED', // 阿联酋迪拉姆
+  'AFN', // 阿富汗尼
+  'ALL', // 阿尔巴尼亚列克
+  'AMD', // 亚美尼亚德拉姆
+  'ANG', // 荷属安的列斯盾
+  'ARS', // 阿根廷比索
+  'AZN', // 阿塞拜疆马纳特
+  'BDT', // 孟加拉塔卡
+  'BGN', // 保加利亚列弗
+  'BND', // 文莱元
+  'BOB', // 玻利维亚诺
+  'BYN', // 白俄罗斯卢布
+  'CLP', // 智利比索
+  'COP', // 哥伦比亚比索
+  'CRC', // 哥斯达黎加科朗
+  'CZK', // 捷克克朗
+  'DKK', // 丹麦克朗
+  'DOP', // 多米尼加比索
+  'EGP', // 埃及镑
+  'ETB', // 埃塞俄比亚比尔
+  'GEL', // 格鲁吉亚拉里
+  'GHS', // 加纳塞地
+  'HKD', // 港元
+  'HUF', // 匈牙利福林
+  'IDR', // 印尼盾
+  'ILS', // 以色列新谢克尔
+  'ISK', // 冰岛克朗
+  'JOD', // 约旦第纳尔
+  'KES', // 肯尼亚先令
+  'KWD', // 科威特第纳尔
+  'NOK', // 挪威克朗
+  'NZD', // 新西兰元
+  'SEK', // 瑞典克朗
+  'KZT', // 哈萨克斯坦坚戈
+  'VND', // 越南盾
 ] as const;
 
 /**
@@ -53,6 +89,41 @@ export const CURRENCY_INFO: Record<string, { symbol: string; name: string; nameZ
   KRW: { symbol: '₩', name: 'South Korean Won', nameZh: '韩元' },
   TRY: { symbol: '₺', name: 'Turkish Lira', nameZh: '土耳其里拉' },
   ZAR: { symbol: 'R', name: 'South African Rand', nameZh: '南非兰特' },
+  AED: { symbol: 'د.إ', name: 'UAE Dirham', nameZh: '阿联酋迪拉姆' },
+  AFN: { symbol: '؋', name: 'Afghan Afghani', nameZh: '阿富汗尼' },
+  ALL: { symbol: 'L', name: 'Albanian Lek', nameZh: '阿尔巴尼亚列克' },
+  AMD: { symbol: '֏', name: 'Armenian Dram', nameZh: '亚美尼亚德拉姆' },
+  ANG: { symbol: 'ƒ', name: 'Netherlands Antillean Guilder', nameZh: '荷属安的列斯盾' },
+  ARS: { symbol: 'AR$', name: 'Argentine Peso', nameZh: '阿根廷比索' },
+  AZN: { symbol: '₼', name: 'Azerbaijani Manat', nameZh: '阿塞拜疆马纳特' },
+  BDT: { symbol: '৳', name: 'Bangladeshi Taka', nameZh: '孟加拉塔卡' },
+  BGN: { symbol: 'лв', name: 'Bulgarian Lev', nameZh: '保加利亚列弗' },
+  BND: { symbol: 'B$', name: 'Brunei Dollar', nameZh: '文莱元' },
+  BOB: { symbol: 'Bs', name: 'Bolivian Boliviano', nameZh: '玻利维亚诺' },
+  BYN: { symbol: 'Br', name: 'Belarusian Ruble', nameZh: '白俄罗斯卢布' },
+  CLP: { symbol: 'CL$', name: 'Chilean Peso', nameZh: '智利比索' },
+  COP: { symbol: 'COL$', name: 'Colombian Peso', nameZh: '哥伦比亚比索' },
+  CRC: { symbol: '₡', name: 'Costa Rican Colón', nameZh: '哥斯达黎加科朗' },
+  CZK: { symbol: 'Kč', name: 'Czech Koruna', nameZh: '捷克克朗' },
+  DKK: { symbol: 'kr', name: 'Danish Krone', nameZh: '丹麦克朗' },
+  DOP: { symbol: 'RD$', name: 'Dominican Peso', nameZh: '多米尼加比索' },
+  EGP: { symbol: 'E£', name: 'Egyptian Pound', nameZh: '埃及镑' },
+  ETB: { symbol: 'Br', name: 'Ethiopian Birr', nameZh: '埃塞俄比亚比尔' },
+  GEL: { symbol: '₾', name: 'Georgian Lari', nameZh: '格鲁吉亚拉里' },
+  GHS: { symbol: 'GH₵', name: 'Ghanaian Cedi', nameZh: '加纳塞地' },
+  HKD: { symbol: 'HK$', name: 'Hong Kong Dollar', nameZh: '港元' },
+  HUF: { symbol: 'Ft', name: 'Hungarian Forint', nameZh: '匈牙利福林' },
+  IDR: { symbol: 'Rp', name: 'Indonesian Rupiah', nameZh: '印尼盾' },
+  ILS: { symbol: '₪', name: 'Israeli New Shekel', nameZh: '以色列新谢克尔' },
+  ISK: { symbol: 'kr', name: 'Icelandic Króna', nameZh: '冰岛克朗' },
+  JOD: { symbol: 'JD', name: 'Jordanian Dinar', nameZh: '约旦第纳尔' },
+  KES: { symbol: 'KSh', name: 'Kenyan Shilling', nameZh: '肯尼亚先令' },
+  KWD: { symbol: 'KD', name: 'Kuwaiti Dinar', nameZh: '科威特第纳尔' },
+  NOK: { symbol: 'kr', name: 'Norwegian Krone', nameZh: '挪威克朗' },
+  NZD: { symbol: 'NZ$', name: 'New Zealand Dollar', nameZh: '新西兰元' },
+  SEK: { symbol: 'kr', name: 'Swedish Krona', nameZh: '瑞典克朗' },
+  KZT: { symbol: '₸', name: 'Kazakhstani Tenge', nameZh: '哈萨克斯坦坚戈' },
+  VND: { symbol: '₫', name: 'Vietnamese Dong', nameZh: '越南盾' },
 };
 
 /**
@@ -172,10 +243,42 @@ export const UPDATE_STRATEGY = {
       KRW: 200.46,
       TRY: 7.3479,
       ZAR: 2.4705,
-      // ── AI 计费国（PRD §3.10 / R-24）：CNY→本币 方向，静态兜底 ──
-      VND: 3500, // 1 CNY ≈ 3,500 VND（U=1000）
-      IDR: 2200, // 1 CNY ≈ 2,200 IDR（U=1000）
-      KZT: 70, // 1 CNY ≈ 70 KZT
+      // ── V1.0 F-02 扩展 35 币：1 CNY = X 外币，与 SUPPORTED_CURRENCIES 逐项对齐 ──
+      AED: 0.5486,
+      AFN: 10.55,
+      ALL: 13.82,
+      AMD: 57.55,
+      ANG: 0.2672,
+      ARS: 216.3,
+      AZN: 0.2540,
+      BDT: 18.23,
+      BGN: 0.2608,
+      BND: 0.2005,
+      BOB: 1.0331,
+      BYN: 0.4693,
+      CLP: 141.96,
+      COP: 597.7,
+      CRC: 74.72,
+      CZK: 3.454,
+      DKK: 0.9935,
+      DOP: 8.667,
+      EGP: 7.173,
+      ETB: 20.92,
+      GEL: 0.4035,
+      GHS: 2.2415,
+      HKD: 1.1656,
+      HUF: 53.34,
+      IDR: 2200, // 1 CNY ≈ 2,200 IDR（AI 计费 U=1000 口径另见 credits/fx.ts，勿混用）
+      ILS: 0.5454,
+      ISK: 20.47,
+      JOD: 0.1060,
+      KES: 19.28,
+      KWD: 0.04562,
+      NOK: 1.5066,
+      NZD: 0.2495,
+      SEK: 1.4272,
+      KZT: 70, // 1 CNY ≈ 70 KZT（沿用既有 AI 计费静态口径，勿改成 U=1000 单位）
+      VND: 3500, // 1 CNY ≈ 3,500 VND；低于 VALIDATION.rateLimits.max=10000，可安全进下拉
     },
   },
 };
