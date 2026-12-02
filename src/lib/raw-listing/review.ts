@@ -14,7 +14,7 @@
  */
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { evaluateSanity, resolveEffectivePriceCny } from "./sanity";
+import { evaluateSanity, loadExchangeRatesForSanity, resolveEffectivePriceCny } from "./sanity";
 import {
   convertListing,
   inferCategory,
@@ -260,13 +260,13 @@ function appendNotes(oldNotes: string | null, addition: string): string {
   return merged.length > 2000 ? merged.slice(merged.length - 2000) : merged; // 超长截断最旧片段
 }
 
-function mapItem(r: RawListingRow): RawListingListItem {
+async function mapItem(r: RawListingRow, exchangeRates: Readonly<Record<string, number>>): Promise<RawListingListItem> {
   return {
     id: r.id, source: r.source, sourceUrl: r.sourceUrl, status: r.status,
     brandName: r.brandName, brandNormalized: normalizeBrandName(r.brandName), modelName: r.modelName,
     year: r.year, workingHours: r.workingHours, condition: r.condition,
     priceRaw: r.priceRaw, currency: r.currency, priceCny: r.priceCny, location: r.location,
-    effectivePriceCny: resolveEffectivePriceCny({ priceCny: r.priceCny, priceRaw: r.priceRaw, currency: r.currency }),
+    effectivePriceCny: resolveEffectivePriceCny({ priceCny: r.priceCny, priceRaw: r.priceRaw, currency: r.currency }, exchangeRates),
     sellerName: r.sellerName, sellerPhone: r.sellerPhone, sellerWechat: r.sellerWechat, sellerWhatsapp: r.sellerWhatsapp,
     images: r.images,
     scrapedAt: r.scrapedAt.toISOString(),
@@ -327,8 +327,9 @@ export async function listRawListings(q: ListQuery): Promise<ListResult> {
   // 全库未过滤行数 = 各 status 计数之和（grouped 无 where，零额外查询）
   const allTotal = grouped.reduce((sum, g) => sum + g._count._all, 0);
 
+  const exchangeRates = await loadExchangeRatesForSanity();
   return {
-    items: (rows as RawListingRow[]).map(mapItem),
+    items: await Promise.all((rows as RawListingRow[]).map((r) => mapItem(r, exchangeRates))),
     total,
     allTotal,
     page,
@@ -431,7 +432,8 @@ export async function getRawListing(
       },
     });
   }
-  return { ...mapItem(r), product };
+  const exchangeRates = await loadExchangeRatesForSanity();
+  return { ...(await mapItem(r, exchangeRates)), product };
 }
 
 // ───────────────────────────────────────────────
@@ -444,10 +446,11 @@ export async function computeBrandMedianCny(brandName: string): Promise<number |
   const rows = await prisma.rawListing.findMany({
     select: { brandName: true, priceRaw: true, currency: true, priceCny: true },
   });
+  const exchangeRates = await loadExchangeRatesForSanity();
   const nums: number[] = [];
   for (const r of rows) {
     if (normalizeBrandName(r.brandName).toLowerCase() !== key) continue;
-    const p = resolveEffectivePriceCny({ priceCny: r.priceCny, priceRaw: r.priceRaw, currency: r.currency });
+    const p = resolveEffectivePriceCny({ priceCny: r.priceCny, priceRaw: r.priceRaw, currency: r.currency }, exchangeRates);
     if (p != null) nums.push(p);
   }
   if (nums.length === 0) return null;
@@ -493,7 +496,8 @@ export async function reevaluateOne(
   const median = await computeBrandMedianCny(r.brandName);
   const scoutSellerId = await findScoutSellerId(prisma);
   const ctx = await probeSanityContext(toListingLike(r), median, scoutSellerId);
-  const res = evaluateSanity(toSanityInput(r), ctx);
+  const exchangeRates = await loadExchangeRatesForSanity();
+  const res = evaluateSanity(toSanityInput(r), ctx, { exchangeRates });
   const status = actionToStatus(res.action);
   const now = new Date();
   await prisma.rawListing.update({

@@ -13,10 +13,37 @@
 import { PrismaClient } from "@prisma/client";
 import * as fs from "fs";
 import { resolveModelCandidates, normalizeModel } from "../src/lib/model-alias";
+import { UPDATE_STRATEGY } from "../src/config/exchange-rates";
 
 const prisma = new PrismaClient();
-const DEFAULT_EUR_CNY = 7.91;
-const DEFAULT_USD_CNY = 7.25;
+
+/**
+ * 汇率统一源：读 ExchangeRate 表（与 exchangeRateService.getAllRates 同一数据源），
+ * 反推「1 外币 → X CNY」。库不可用/过期时回落到 config 静态快照（来源/基准日见该配置），
+ * 绝不再写死牌价、绝不联网取汇率。
+ */
+async function loadFxRates(): Promise<Record<string, number>> {
+  const staticRates = UPDATE_STRATEGY.fallbackStrategy.staticRates as Record<string, number>;
+  const out: Record<string, number> = { CNY: 1 };
+  for (const [k, v] of Object.entries(staticRates)) if (v > 0) out[k] = 1 / v;
+  try {
+    const rows = await prisma.exchangeRate.findMany({
+      where: { baseCurrency: "CNY" },
+      orderBy: { effectiveDate: "desc" },
+      take: 200,
+    });
+    const seen = new Set<string>();
+    for (const r of rows) {
+      const k = String(r.targetCurrency).toUpperCase();
+      if (!k || k === "CNY" || seen.has(k)) continue;
+      seen.add(k);
+      if (Number.isFinite(r.rate) && r.rate > 0) out[k] = 1 / r.rate;
+    }
+  } catch {
+    // 保持静态快照兜底
+  }
+  return out;
+}
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -54,6 +81,7 @@ async function main() {
   console.log(`模式: ${doWrite ? "写入数据库" : "DRY-RUN（只预览，加 --write 才落库）"}\n`);
 
   let matched = 0, unmatched = 0, written = 0, updated = 0, skipped = 0;
+  const fx = await loadFxRates();
 
   for (const r of rows) {
     const [brandZh, brandEn, model, yearStr, , , priceStr, currency, site, url, note] = r;
@@ -96,7 +124,8 @@ async function main() {
 
     matched++;
     const cur = (currency || "EUR").toUpperCase();
-    const rate = cur === "USD" ? DEFAULT_USD_CNY : DEFAULT_EUR_CNY;
+    const rate = fx[cur];
+    if (!(rate > 0)) { skipped++; console.log(`  ✗ 无有效汇率: ${cur}`); continue; }
     const priceCny = Math.round(price * rate);
     const source = `manual:${(site || "unknown").toLowerCase()}`;
     const confidence = url ? 0.9 : 0.4; // 有链接才算硬配对

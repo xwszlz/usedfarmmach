@@ -11,8 +11,22 @@ import { BRAND_SLUG_TO_ZH } from "@/lib/model-alias";
 
 const ARBITRAGE_DIR = "D:/神雕农机/套利报告";
 const DAILY_DIR = "D:/神雕农机/神雕日报";
-const DEFAULT_EUR_CNY = 7.91;
-const DEFAULT_USD_CNY = 7.25;
+
+/**
+ * 汇率（1 外币 → X 人民币）统一从 exchangeRateService 读取。
+ * getAllRates() 返回的 rate 是「1 CNY → X 外币」，故此处取倒数；
+ * 服务自带静态兜底（快照基准日见 config），不触发境外出网，也不在本文件写死牌价。
+ */
+type CollectFxRates = { EUR: number; USD: number };
+async function loadCollectFxRates(): Promise<CollectFxRates> {
+  const { exchangeRateService } = await import("@/lib/services/exchange-rate-service");
+  const { rates } = await exchangeRateService.getAllRates();
+  const invert = (code: "EUR" | "USD"): number => {
+    const r = rates[code];
+    return typeof r === "number" && r > 0 ? 1 / r : NaN;
+  };
+  return { EUR: invert("EUR"), USD: invert("USD") };
+}
 
 // ==================== 工具函数 ====================
 
@@ -70,6 +84,7 @@ export async function collectFromSnapshot(
     .reverse();
   const filtered = targetDate ? files.filter(f => f.includes(targetDate)) : files;
   const out: CollectedPrice[] = [];
+  const fx = await loadCollectFxRates();
   for (const file of filtered.slice(0, maxFiles)) {
     const fp = path.join(ARBITRAGE_DIR, file);
     try {
@@ -79,7 +94,7 @@ export async function collectFromSnapshot(
         if (!it.best_foreign_price_cny || it.best_foreign_price_cny <= 0) continue;
         const source = normalizeSourceName(it.best_foreign_source);
         const currency = detectCurrency(source);
-        const rate = currency === "EUR" ? DEFAULT_EUR_CNY : DEFAULT_USD_CNY;
+        const rate = currency === "EUR" ? fx.EUR : fx.USD;
         // snapshot.best_foreign_price_cny 同样是人民币（万元），直接 wan*10000
         const priceForeignCny = Math.round(it.best_foreign_price_cny * 10000);
         const priceRaw = Math.round(priceForeignCny / rate);
@@ -135,6 +150,7 @@ export async function collectFromBrief(
     .reverse();
   const filtered = targetDate ? files.filter(f => f.includes(targetDate)) : files;
   const out: CollectedPrice[] = [];
+  const fx = await loadCollectFxRates();
   for (const file of filtered.slice(0, maxFiles)) {
     const fp = path.join(ARBITRAGE_DIR, file);
     try {
@@ -145,7 +161,7 @@ export async function collectFromBrief(
         if (!it.best_foreign_price_wan || it.best_foreign_price_wan <= 0) continue;
         const source = normalizeSourceName(it.source);
         const currency = detectCurrency(source);
-        const rate = currency === "EUR" ? DEFAULT_EUR_CNY : DEFAULT_USD_CNY;
+        const rate = currency === "EUR" ? fx.EUR : fx.USD;
         // brief.best_foreign_price_wan 是人民币（万元），不是原始币种！
         // 所以 priceForeignCny 字段直接用 wan*10000，不要再除汇率
         const priceForeignCny = Math.round(it.best_foreign_price_wan * 10000);
@@ -191,6 +207,7 @@ export async function collectFromDailyMd(
     ? files.filter(f => f.replace(/-/g, "").includes(targetDate))
     : files;
   const out: CollectedPrice[] = [];
+  const fx = await loadCollectFxRates();
   // 抓克拉斯 / CLAAS 系列
   const claasRe = /克拉斯\s+Jaguar\s+(\d{3})[^€]*€([\d,]+)/g;
   // 抓其他品牌 € 价格
@@ -213,7 +230,7 @@ export async function collectFromDailyMd(
           domesticPriceWan: null,
           priceEur,
           priceUsd: null,
-          exchangeRate: DEFAULT_EUR_CNY,
+          exchangeRate: fx.EUR,
           sourceUrl: null,
           sourceTitle: null,
           sourceDate: date,
@@ -244,10 +261,11 @@ const MANUAL_PRICES: Array<Omit<CollectedPrice, "exchangeRate" | "sourceDate" | 
   { source: "e-farm",     brandNameZh: "克拉斯",    modelName: "5300RC",  year: 2022, priceEur: 75000,  priceUsd: null,  domesticPriceWan: 95.0,  opportunityLevel: "★★",  grossMarginPct: 0.83,  country: "DE", note: "全新大方捆 ~59万RMB" },
 ];
 
-export function collectFromManual(): CollectedPrice[] {
+export async function collectFromManual(): Promise<CollectedPrice[]> {
+  const fx = await loadCollectFxRates();
   return MANUAL_PRICES.map(p => ({
     ...p,
-    exchangeRate: p.priceEur ? DEFAULT_EUR_CNY : DEFAULT_USD_CNY,
+    exchangeRate: p.priceEur ? fx.EUR : fx.USD,
     sourceDate: new Date().toISOString().slice(0, 10).replace(/-/g, ""),
     sourceUrl: null,
     sourceTitle: null,
@@ -286,13 +304,14 @@ export async function collectFromBenchmark(): Promise<CollectedPrice[]> {
   });
 
   const out: CollectedPrice[] = [];
+  const fx = await loadCollectFxRates();
   for (const r of rows) {
     const cur = (r.currency || "EUR").toUpperCase();
     const isEur = cur === "EUR";
-    // 无汇率时用当日默认（与既有源一致：EUR 7.91 / USD 7.25）
+    // 无汇率时统一走 exchangeRateService（不再写死牌价常量）
     const rate = r.exchangeRate && r.exchangeRate > 0
       ? r.exchangeRate
-      : (isEur ? DEFAULT_EUR_CNY : DEFAULT_USD_CNY);
+      : (isEur ? fx.EUR : fx.USD);
     const zh = BRAND_SLUG_TO_ZH[(r.brand || "").toLowerCase()] || r.brandNameZh || r.brand || "";
     const source = normalizeSourceName(r.sourceSite);
     out.push({

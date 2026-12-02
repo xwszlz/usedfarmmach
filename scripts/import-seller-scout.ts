@@ -10,9 +10,36 @@ import { PrismaClient } from "@prisma/client";
 import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
+import { UPDATE_STRATEGY } from "../src/config/exchange-rates";
 
 const prisma = new PrismaClient();
-const EXCHANGE_RATE_EUR_CNY = 7.91; // 与国内导入脚本、爬虫保持一致
+
+/**
+ * 汇率统一源：读 ExchangeRate 表（与 exchangeRateService 同源），反推「1 外币 → X CNY」；
+ * 库不可用时回落 config 静态快照（来源/基准日见该配置），不写死牌价、不联网取汇率。
+ */
+async function loadFxRates(): Promise<Record<string, number>> {
+  const staticRates = UPDATE_STRATEGY.fallbackStrategy.staticRates as Record<string, number>;
+  const out: Record<string, number> = { CNY: 1 };
+  for (const [k, v] of Object.entries(staticRates)) if (v > 0) out[k] = 1 / v;
+  try {
+    const rows = await prisma.exchangeRate.findMany({
+      where: { baseCurrency: "CNY" },
+      orderBy: { effectiveDate: "desc" },
+      take: 200,
+    });
+    const seen = new Set<string>();
+    for (const r of rows) {
+      const k = String(r.targetCurrency).toUpperCase();
+      if (!k || k === "CNY" || seen.has(k)) continue;
+      seen.add(k);
+      if (Number.isFinite(r.rate) && r.rate > 0) out[k] = 1 / r.rate;
+    }
+  } catch {
+    // 静态快照兜底
+  }
+  return out;
+}
 
 /** 国际数据源文件清单（按顺序导入；缺失的文件直接跳过，不算错误） */
 const SOURCE_FILES = [
@@ -112,10 +139,13 @@ async function importFromJson(jsonPath: string): Promise<ImportResult> {
   const existingSet = new Set(existingRecords.map((r) => r.contentHash));
   console.log(`🔍 已有记录: ${existingSet.size} 条`);
 
+  const fx = await loadFxRates();
+  const eurToCny = fx.EUR;
+
   const toInsert = listingsWithHash
     .filter((l) => !existingSet.has(l.hash))
     .map((l) => {
-      const priceCny = l.item.priceCny || (l.item.priceEur ? Math.round(l.item.priceEur * EXCHANGE_RATE_EUR_CNY) : null);
+      const priceCny = l.item.priceCny || (l.item.priceEur && eurToCny > 0 ? Math.round(l.item.priceEur * eurToCny) : null);
       return {
         // 🔧 修复：此前硬编码 "agriaffaires"，会把 agroline/mascus/search_api 的数据全部错标成国际源
         source: l.item.source || "agriaffaires", // 以条目自带 source 为准，便于运营按源区分

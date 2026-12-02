@@ -306,11 +306,17 @@ export type StarsLevel = 1 | 2 | 3 | 4 | 5;
  * 汇率基准：服务端常量，不由 LLM 提供（PRD §4.2 + §8#5）。
  *
  * 理由：一份文件全篇必须用同一套汇率，LLM 逐格换算必然自相矛盾。
+ *
+ * 🔴 本文件保持零服务端依赖（可被客户端组件安全 import），不能直接引入 service。
+ *    这里的值仅作「明确标注的静态 fallback」：
+ *    来源 = PRD §4.2 策略基准快照，基准日 = 2026-10-25（历史报表口径）。
+ *    真正导出时由 export-excel.ts / PDF 路径从 exchangeRateService 取实时值覆盖（见 buildFxNote）。
+ *    禁止把这些数字当作实时牌价使用。
  */
 export const FX_BASE = { EUR: 7.8, USD: 7.15, JPY: 0.047 } as const;
 
-/** 汇率基准的中文展示文案（Excel Sheet2 末行 B 列逐字使用） */
-export const FX_NOTE_ZH = "1 EUR≈7.8元、1 USD≈7.15元、1 JPY≈0.047元";
+/** 汇率基准的中文展示文案（离线兜底，逐字派生自 FX_BASE；导出时由实时值覆盖） */
+export const FX_NOTE_ZH = `1 EUR≈${FX_BASE.EUR}元、1 USD≈${FX_BASE.USD}元、1 JPY≈${FX_BASE.JPY}元`;
 
 /** 附录固定声明（服务端常量，禁止 LLM 生成，PRD §2 ⑫） */
 export const NO_FABRICATION_CLAUSE =

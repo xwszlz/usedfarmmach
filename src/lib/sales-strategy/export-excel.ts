@@ -276,14 +276,32 @@ function normalizeWebStatus(raw: string | undefined): WebEvidenceStatus {
 /**
  * 汇率基准文案：按本策略**实际出现**的币种动态裁剪（PRD §4.2）。
  *
+ * 汇率值优先用 exchangeRateService 实时值（1 外币→X CNY，由 1 CNY→X 外币取倒数）；
+ * 服务不可用/未取到时回落到 strategy-schema 的 FX_BASE 静态兜底（已注明来源与快照日）。
  * 全部币种都没识别到时回落完整文案，保证该行永远不为空。
  */
-function buildFxNote(priceTexts: readonly string[]): string {
+async function buildFxNote(priceTexts: readonly string[]): Promise<string> {
   const all = priceTexts.join(" ");
   const keys = Object.keys(FX_BASE) as Array<keyof typeof FX_BASE>;
   const present = keys.filter((k) => FX_CURRENCY_RE[k].test(all));
   const picked = present.length > 0 ? present : keys;
-  return picked.map((k) => `1 ${k}≈${FX_BASE[k]}元`).join("、");
+
+  let live: Partial<Record<keyof typeof FX_BASE, number>> = {};
+  try {
+    const { exchangeRateService } = await import("@/lib/services/exchange-rate-service");
+    const result = await exchangeRateService.getAllRates();
+    // 仅当 service 命中库内新鲜值时用实时值；自身也回落到静态快照时沿用本模块已注明来源的 FX_BASE，
+    // 避免同一份离线快照被两处各自改写口径。
+    if (result.source === "db-live") {
+      for (const k of keys) {
+        const r = result.rates[k];
+        if (typeof r === "number" && r > 0) live[k] = 1 / r; // getAllRates.rate = 1 CNY→X 外币
+      }
+    }
+  } catch {
+    // 保持空 live → 全部回落 FX_BASE
+  }
+  return picked.map((k) => `1 ${k}≈${live[k] ?? FX_BASE[k]}元`).join("、");
 }
 
 /** 表头样式：加粗 + 浅灰底 + 首行冻结 + 自动筛选盖住全部列（PRD §4.0） */
@@ -456,7 +474,7 @@ async function buildExcelSheets(
   // 汇率基准行：A = 汇率基准，B = 服务端常量（按实际币种裁剪），其余列留空（PRD §4.2）
   const fxRow = new Array<string>(sheet2Headers.length).fill("");
   fxRow[0] = zh ? FX_ROW_LABEL : FX_ROW_LABEL_EN;
-  fxRow[1] = buildFxNote(sheet2.priceTexts);
+  fxRow[1] = await buildFxNote(sheet2.priceTexts);
   ws2.addRow(fxRow);
 
   applyTableShell(ws2, sheet2Headers.length);
