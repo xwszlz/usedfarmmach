@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import {
   Globe, TrendingUp, BarChart3, Calendar, ChevronDown, ChevronUp,
-  Lightbulb, Table, ArrowRight, X, RefreshCw
+  Lightbulb, Table, ArrowRight, X
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -20,110 +20,6 @@ interface MarketIntelItem {
   dataSummary?: { label: string; value: string }[];
   actionTips?: string[];
   sortOrder: number;
-}
-
-/* ── 实时汇率条（2026-12-02 老板拍板 C 方案：快照与实时并存）─────────────
- * 背景：下方周报里的「当期汇率（真实抓取，11-29）」是 MarketIntel 表按周导入的
- * 历史快照，文字写死在 detailedContent 里，不会随汇率更新。老板指出用户会误以为
- * 那是实时牌价。C 方案＝保留快照作为历史依据（一个字不改），另起一条实时汇率条，
- * 明确标注数据时间与来源，两者并存互不覆盖。
- *
- * 数据源：/api/exchange-rates（.com/.cn 均为 db-live）。取 baseCurrency=CNY 的
- * inverseRate（1 外币折合多少 CNY），口径与快照卡的 EUR/CNY 7.91 一致。
- * 文案内联映射而不动 messages/*.json：那是 8 语禁区，重序列化会全 DIFF。
- */
-interface LiveRateRow {
-  baseCurrency: string;
-  targetCurrency: string;
-  rate: number;
-  inverseRate: number;
-  lastUpdated: string;
-}
-interface ExchangeRatesResponse {
-  success: boolean;
-  data: LiveRateRow[];
-  meta?: { source: string; dataAt: string; fetchedAt: string; isLive: boolean };
-}
-const LIVE_RATE_PAIRS = ["EUR", "USD", "GBP", "RUB"] as const;
-const LIVE_RATE_COPY = {
-  zh: { title: "实时汇率（每日更新）", source: "数据来源", live: "实时数据库", snapshotHint: "下方周报中的汇率为当期抓取快照，仅供历史对照", noData: "暂无实时汇率数据", updated: "更新于" },
-  en: { title: "Live exchange rates (daily)", source: "Source", live: "Live database", snapshotHint: "Rates in the weekly report below are snapshots for historical reference", noData: "No live rate data", updated: "Updated" },
-  ru: { title: "Актуальные курсы (ежедневно)", source: "Источник", live: "Живая база", snapshotHint: "Курсы в недельном отчёте ниже — снимок для истории", noData: "Нет актуальных курсов", updated: "Обновлено" },
-};
-
-function LiveRatesBar({ locale }: { locale: string }) {
-  const copy = LIVE_RATE_COPY[locale as keyof typeof LIVE_RATE_COPY] ?? LIVE_RATE_COPY.en;
-  const [rows, setRows] = useState<LiveRateRow[]>([]);
-  const [meta, setMeta] = useState<ExchangeRatesResponse["meta"]>(undefined);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/exchange-rates")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: ExchangeRatesResponse) => {
-        if (d.success && Array.isArray(d.data)) {
-          setRows(d.data);
-          setMeta(d.meta);
-        } else {
-          setFailed(true);
-        }
-      })
-      .catch(() => setFailed(true));
-  }, []);
-
-  const picked: { cur: string; value: number }[] = [];
-  for (const cur of LIVE_RATE_PAIRS) {
-    const row = rows.find((r) => r.baseCurrency === "CNY" && r.targetCurrency === cur);
-    if (typeof row?.inverseRate === "number" && Number.isFinite(row.inverseRate)) {
-      picked.push({ cur, value: row.inverseRate });
-    }
-  }
-
-  if (failed || (!picked.length && meta === undefined)) return null;
-
-  const stamp = meta?.dataAt ? new Date(meta.dataAt) : null;
-  const stampText = stamp && !Number.isNaN(stamp.getTime()) ? stamp.toISOString().slice(0, 10) : "";
-
-  return (
-    <section
-      aria-label={copy.title}
-      className="mb-8 rounded-xl border border-emerald-200 bg-emerald-50/70 p-5"
-    >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <RefreshCw className="h-4 w-4 text-emerald-700" />
-          <h2 className="text-sm font-semibold text-emerald-900">{copy.title}</h2>
-          {meta?.isLive && (
-            <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-medium text-white">
-              {copy.live}
-            </span>
-          )}
-        </div>
-        {stampText && (
-          <span className="text-xs text-emerald-800">
-            {copy.source}: {meta?.source} · {copy.updated} {stampText}
-          </span>
-        )}
-      </div>
-
-      {picked.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {picked.map(({ cur, value }) => (
-            <div key={cur} className="rounded-lg bg-white px-3 py-2 shadow-sm">
-              <div className="text-[11px] font-medium text-gray-500">{cur}/CNY</div>
-              <div className="mt-0.5 text-lg font-semibold tabular-nums text-gray-900">
-                {value.toFixed(2)}
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm text-emerald-900">{copy.noData}</p>
-      )}
-
-      <p className="mt-3 text-xs text-emerald-800/80">{copy.snapshotHint}</p>
-    </section>
-  );
 }
 
 interface IntelCardProps {
@@ -379,11 +275,6 @@ export default function IntelligencePageClient({
       </div>
 
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        {/* \u5b9e\u65f6\u6c47\u7387\u6761\uff1a\u4e0e\u4e0b\u65b9\u5468\u62a5\u5feb\u7167\u5e76\u5b58\uff0c\u4e92\u4e0d\u8986\u76d6\uff08\u8001\u677f 2026-12-02 \u62cd\u677f C \u65b9\u6848\uff09 */}
-        <LiveRatesBar locale={locale} />
-
-        {/* 实时汇率条：与下方周报快照并存，互不覆盖（老板 2026-12-02 拍板 C 方案） */}
-
         {loading ? (
           <div className="flex items-center justify-center py-20 text-gray-400">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent-200 border-t-accent-600" />

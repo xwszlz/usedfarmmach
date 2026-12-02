@@ -6,8 +6,47 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { exchangeRateService } from "@/lib/services/exchange-rate-service";
 
 export const dynamic = 'force-dynamic';
+
+/** 周报正文里的汇率占位符；服务端统一替换，失败时原样保留，绝不用写死牌价兜底 */
+const FX_PLACEHOLDER_RE = /\{\{(EUR\/CNY|USD\/CNY|GBP\/CNY|EUR\/RUB|RATE_DATE)\}\}/g;
+const HAS_FX_PLACEHOLDER_RE = /\{\{(?:EUR\/CNY|USD\/CNY|GBP\/CNY|EUR\/RUB|RATE_DATE)\}\}/;
+
+function resolveIntelFxPlaceholders(
+  content: unknown,
+  rates: Record<string, number>,
+  dataAt: string
+): unknown {
+  if (typeof content !== "string" || !HAS_FX_PLACEHOLDER_RE.test(content)) return content;
+
+  return content.replace(FX_PLACEHOLDER_RE, (token, key: string) => {
+    const inverse = (currency: string) => {
+      const perCny = rates[currency];
+      return typeof perCny === "number" && Number.isFinite(perCny) && perCny > 0
+        ? 1 / perCny
+        : null;
+    };
+
+    if (key === "RATE_DATE") {
+      const at = new Date(dataAt);
+      return Number.isNaN(at.getTime()) ? token : at.toISOString().slice(0, 10);
+    }
+    if (key === "EUR/RUB") {
+      const eur = rates.EUR;
+      const rub = rates.RUB;
+      if (typeof eur !== "number" || typeof rub !== "number" || !Number.isFinite(eur) || !Number.isFinite(rub) || eur <= 0 || rub <= 0) {
+        return token;
+      }
+      return (rub / eur).toFixed(2);
+    }
+
+    const foreign = key.split("/")[0];
+    const value = inverse(foreign);
+    return value === null ? token : value.toFixed(2);
+  });
+}
 
 // 安全解析 JSON 字段：单条脏文本（非合法 JSON）不再抛异常，
 // 失败时保留原始文本/返回兜底值，保证整页不 500。
@@ -65,6 +104,22 @@ export async function GET(request: NextRequest) {
       return item[fieldZh];
     };
 
+    // 仅在正文真的带占位符时才取汇率；服务异常时保持占位符，不回退到写死牌价。
+    let fx: { rates: Record<string, number>; dataAt: string } | null = null;
+    const needsFx = items.some((item) =>
+      [item.detailedContent, item.detailedContentEn, item.detailedContentRu].some(
+        (content) => typeof content === "string" && HAS_FX_PLACEHOLDER_RE.test(content)
+      )
+    );
+    if (needsFx) {
+      try {
+        const all = await exchangeRateService.getAllRates();
+        fx = { rates: all.rates, dataAt: all.dataAt };
+      } catch (error) {
+        console.error("市场情报汇率占位符替换失败，保留占位符:", error);
+      }
+    }
+
     // 解析 JSON 字段（单条脏文本不再抛异常，兜底类型与前端期望一致）
     const parsed = items.map((item) => {
       // tags：前端按 string[] 渲染（.map），失败兜底为 [原始文本] 数组
@@ -93,7 +148,13 @@ export async function GET(request: NextRequest) {
         tags,
         text: getField(item, "text", item.textEn, item.textRu),
         url: item.url,
-        detailedContent: getField(item, "detailedContent", item.detailedContentEn, item.detailedContentRu),
+        detailedContent: fx
+          ? resolveIntelFxPlaceholders(
+              getField(item, "detailedContent", item.detailedContentEn, item.detailedContentRu),
+              fx.rates,
+              fx.dataAt
+            )
+          : getField(item, "detailedContent", item.detailedContentEn, item.detailedContentRu),
         dataSummary,
         actionTips,
         sortOrder: item.sortOrder,

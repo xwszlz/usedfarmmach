@@ -4,6 +4,34 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { TrendingUp, ArrowRight, Globe, Newspaper, BarChart3 } from "lucide-react";
 import { getLocalizedData } from "@/config/daily-report-home";
+import { loadRates, STATIC_RATES } from "@/components/product/currency-switcher";
+
+/** 首页日报里的汇率占位符统一由 /api/exchange-rates 的 CNY 基准汇率反解。 */
+type FxRates = Record<string, number>;
+const FX_TOKEN_RE = /\{\{(EUR\/CNY|USD\/CNY|GBP\/CNY|EUR\/RUB)\}\}/g;
+
+function resolveFxText(text: string, rates: FxRates | null): string {
+  if (!text.includes("{{")) return text;
+  return text.replace(FX_TOKEN_RE, (_token, key: string) => {
+    // loadRates() 失败会返回 STATIC_RATES（2026-10-09 旧牌价）且不暴露失败信号；
+    // 这里按币种识别并拒绝静态兜底，宁可显示 "—" 也不能展示过期数字。
+    const freshPerCny = (currency: string): number | null => {
+      const perCny = rates?.[currency];
+      if (typeof perCny !== "number" || !Number.isFinite(perCny) || perCny <= 0) return null;
+      if (perCny === STATIC_RATES[currency]) return null;
+      return perCny;
+    };
+
+    if (key === "EUR/RUB") {
+      const eur = freshPerCny("EUR");
+      const rub = freshPerCny("RUB");
+      return eur === null || rub === null ? "—" : (rub / eur).toFixed(2);
+    }
+
+    const perCny = freshPerCny(key.split("/")[0]);
+    return perCny === null ? "—" : (1 / perCny).toFixed(2);
+  });
+}
 
 export interface DailyReportLabels {
   title: string;
@@ -247,6 +275,14 @@ export function DailyReportSection({ locale, initialArticles = [] }: DailyReport
   const l = LABELS[locale] || LABELS.en;
   const data = getLocalizedData(locale);
   const intelUrl = `/${locale}/intelligence`;
+
+  // 首页日报不再写死牌价：汇率占位符统一用 /api/exchange-rates 的缓存结果替换。
+  const [fxRates, setFxRates] = useState<FxRates | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadRates().then((rates) => { if (alive) setFxRates(rates); });
+    return () => { alive = false; };
+  }, []);
   const blogUrl = `/${locale}/blog`;
 
   const [liveIntel, setLiveIntel] = useState<{ icon: string; text: string }[] | null>(null);
@@ -380,7 +416,7 @@ export function DailyReportSection({ locale, initialArticles = [] }: DailyReport
               <span className="text-lg">{h.emoji}</span>
               <div>
                 <div className="text-xs opacity-70">{h.label}</div>
-                <div className="text-base font-bold">{h.value}</div>
+                <div className="text-base font-bold">{resolveFxText(h.value, fxRates)}</div>
               </div>
             </div>
           ))}
@@ -454,7 +490,7 @@ export function DailyReportSection({ locale, initialArticles = [] }: DailyReport
                   className="flex items-start gap-3 overflow-hidden rounded-lg border border-blue-100 bg-white p-3.5 transition-colors hover:border-blue-200 hover:bg-blue-50/50"
                 >
                   <span className="text-lg flex-shrink-0 mt-0.5">{item.icon}</span>
-                  <p className="text-sm text-gray-600 leading-relaxed line-clamp-3">{item.text}</p>
+                  <p className="text-sm text-gray-600 leading-relaxed line-clamp-3">{resolveFxText(item.text, fxRates)}</p>
                 </Link>
               ))}
             </div>

@@ -82,19 +82,19 @@ export const DAILY_REPORT_CONFIG: DailyReportConfig = {
     {
       emoji: "💱",
       labelZh: "EUR/CNY 汇率", labelEn: "EUR/CNY Rate", labelRu: "Курс EUR/CNY",
-      valueZh: "7.741 6月收官企稳", valueEn: "7.741 June close stable", valueRu: "7.741 закрытие июня стабильно",
+      valueZh: "{{EUR/CNY}} 6月收官企稳", valueEn: "{{EUR/CNY}} June close stable", valueRu: "{{EUR/CNY}} закрытие июня стабильно",
       color: "green",
     },
     {
       emoji: "💵",
       labelZh: "USD/CNY 汇率", labelEn: "USD/CNY Rate", labelRu: "Курс USD/CNY",
-      valueZh: "6.80 美元窄幅持稳", valueEn: "6.80 USD narrow stable", valueRu: "6.80 USD узкий стабильный",
+      valueZh: "{{USD/CNY}} 美元窄幅持稳", valueEn: "{{USD/CNY}} USD narrow stable", valueRu: "{{USD/CNY}} USD узкий стабильный",
       color: "blue",
     },
     {
       emoji: "🔥",
       labelZh: "EUR/RUB 汇率", labelEn: "EUR/RUB Rate", labelRu: "Курс EUR/RUB",
-      valueZh: "87.403 高位持稳+5.52%月累计", valueEn: "87.403 High +5.52% Monthly", valueRu: "87.403 высокий +5,52% за месяц",
+      valueZh: "{{EUR/RUB}} 高位持稳+5.52%月累计", valueEn: "{{EUR/RUB}} High +5.52% Monthly", valueRu: "{{EUR/RUB}} высокий +5,52% за месяц",
       color: "red",
     },
     {
@@ -133,9 +133,9 @@ export const DAILY_REPORT_CONFIG: DailyReportConfig = {
   marketIntel: [
     {
       icon: "🔥",
-      textZh: "7月开局第2天：EUR/CNY 7.741持稳 + EUR/RUB 87.403高位 = 俄线历史级黄金窗口延续！7/9-11 AGRO展倒计时7天",
-      textEn: "July Day 2: EUR/CNY 7.741 stable + EUR/RUB 87.403 high = historic Russia window continues! AGRO Expo T-7 days",
-      textRu: "Июль день 2: EUR/CNY 7,741 стабильно + EUR/RUB 87,403 высокий = историческое окно РФ продолжается! AGRO Expo T-7 дней",
+      textZh: "7月开局第2天：EUR/CNY {{EUR/CNY}}持稳 + EUR/RUB {{EUR/RUB}}高位 = 俄线历史级黄金窗口延续！7/9-11 AGRO展倒计时7天",
+      textEn: "July Day 2: EUR/CNY {{EUR/CNY}} stable + EUR/RUB {{EUR/RUB}} high = historic Russia window continues! AGRO Expo T-7 days",
+      textRu: "Июль день 2: EUR/CNY {{EUR/CNY}} стабильно + EUR/RUB {{EUR/RUB}} высокий = историческое окно РФ продолжается! AGRO Expo T-7 дней",
       url: "/zh/intelligence",
     },
     {
