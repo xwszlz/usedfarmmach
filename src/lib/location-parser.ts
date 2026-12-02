@@ -9,6 +9,7 @@ import {
   findProvinceInText,
   findCityInText,
   findCountryInText,
+  INTERNATIONAL_COUNTRIES,
   type ProvinceData,
   type CityData,
   type CountryData,
@@ -105,7 +106,7 @@ function parseChinaLocation(text: string): ParsedLocation {
  * @param country 国家代码
  * @param province 省份
  * @param city 城市
- * @returns 拼接后的显示文本，如 "河北石家庄"、"德国"
+ * @returns 拼接后的显示文本（省市），如 "河北石家庄"；无省市时为空字符串，绝不返回国名
  */
 export function buildLocationText(
   country: string | null | undefined,
@@ -120,13 +121,12 @@ export function buildLocationText(
     return parts.join("");
   }
 
-  // 国际
+  // 国际：location 只表示卖家/库存所在地，绝不回填品牌原产国名
   if (country && country !== "CN" && country !== "中国") {
-    const countryData = findCountryInText(country);
-    if (countryData) {
-      return countryData.nameZh;
-    }
-    return country;
+    const parts: string[] = [];
+    if (province) parts.push(province);
+    if (city) parts.push(city);
+    return parts.join("");
   }
 
   // 兜底：只有 province/city
@@ -134,6 +134,25 @@ export function buildLocationText(
   if (province) parts.push(province);
   if (city) parts.push(city);
   return parts.join("");
+}
+
+/**
+ * 数据集未收录、但线上确实出现过的国家中文名（用于拦截国名污染）。
+ */
+const EXTRA_COUNTRY_NAMES_ZH: readonly string[] = ["挪威", "比利时"];
+
+/**
+ * 判断文本是否恰好是一个国家中文名。
+ * 只做 trim 后的全等匹配（不使用 includes），避免把含国名的省市文本误判为国名。
+ */
+export function isCountryNameLocation(value: string): boolean {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return (
+    INTERNATIONAL_COUNTRIES.some((country) => country.nameZh === trimmed) ||
+    EXTRA_COUNTRY_NAMES_ZH.includes(trimmed)
+  );
 }
 
 /**

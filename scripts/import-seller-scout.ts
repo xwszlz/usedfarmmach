@@ -158,8 +158,8 @@ async function importFromJson(jsonPath: string): Promise<ImportResult> {
         priceRaw: l.item.priceEur || l.item.priceCny || null,
         currency: l.item.priceEur ? "EUR" : l.item.priceCny ? "CNY" : null,
         priceCny,
-        // 多源下不再默认 "France"：优先 location，其次 country，最后留空（不误标国别）
-        location: l.item.location || l.item.country || "",
+        // 多源下不再把 country 当作 location：location 只保存发布者/库存所在地，缺省留空
+        location: l.item.location || "",
         sellerName: l.item.sellerName || null,
         sellerPhone: l.item.sellerPhone || null,
         sellerWechat: null,
