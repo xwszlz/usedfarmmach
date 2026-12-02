@@ -24,6 +24,40 @@ interface Report {
   recommendations: string | null;
   photos: string[];
   validUntil: string | null;
+  /** 存量数据为 "published"；新链路状态见 Submission.status */
+  status?: string;
+}
+
+interface Submission {
+  id: string;
+  status: string;
+  reportNo: string | null;
+  reportGrade: string | null;
+  reportOrg: string | null;
+  reportDate: string | null;
+  createdAt: string;
+}
+
+/** 兼容存量 published + V1.0 的 5 态 + VOID；不新增字典键（字典禁区）。 */
+const STATUS_LABELS: Record<string, { zh: string; en: string }> = {
+  published: { zh: "已发布", en: "Published" },
+  PENDING_SUBMIT: { zh: "待提交", en: "Pending submission" },
+  SUBMITTED: { zh: "已提交", en: "Submitted" },
+  INSPECTING: { zh: "检验中", en: "Inspecting" },
+  REPORT_READY: { zh: "报告已出", en: "Report ready" },
+  PUBLISHED: { zh: "已发布", en: "Published" },
+  VOID: { zh: "已取消", en: "Cancelled" },
+};
+
+const STATUS_BADGE: Record<string, string> = {
+  VOID: "bg-gray-100 text-gray-600",
+  PUBLISHED: "bg-green-100 text-green-700",
+  REPORT_READY: "bg-blue-100 text-blue-700",
+};
+
+function statusLabel(status: string | undefined, isZh: boolean): string | null {
+  const entry = status ? STATUS_LABELS[status] : null;
+  return entry ? (isZh ? entry.zh : entry.en) : null;
 }
 
 const GRADE_CONFIG: Record<string, { color: string; bg: string; label: string; labelEn: string }> = {
@@ -35,26 +69,37 @@ const GRADE_CONFIG: Record<string, { color: string; bg: string; label: string; l
 
 export function InspectionReportCard({ productId, locale }: { productId: string; locale: string }) {
   const [reports, setReports] = useState<Report[]>([]);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
 
   const isZh = locale === "zh";
 
   useEffect(() => {
-    async function fetchReports() {
+    async function fetchData() {
       try {
-        const res = await fetch(`/api/inspection-reports?productId=${productId}`);
-        if (res.ok) {
-          const data = await res.json();
-          setReports(data.reports || []);
+        const encodedId = encodeURIComponent(productId);
+        const [reportsResult, submissionsResult] = await Promise.allSettled([
+          fetch(`/api/inspection-reports?productId=${encodedId}`),
+          // 鉴权接口：匿名访问（如买家详情页）会 403，直接忽略，不影响存量报告展示。
+          fetch(`/api/inspections?productId=${encodedId}`, { cache: "no-store" }),
+        ]);
+
+        if (reportsResult.status === "fulfilled" && reportsResult.value.ok) {
+          const data = await reportsResult.value.json();
+          setReports((data.reports || []).filter((r: Report) => r.status !== "VOID"));
+        }
+        if (submissionsResult.status === "fulfilled" && submissionsResult.value.ok) {
+          const data = await submissionsResult.value.json();
+          setSubmissions(data.data || []);
         }
       } catch (e) {
-        console.error("Failed to fetch inspection reports:", e);
+        console.error("Failed to fetch inspection data:", e);
       } finally {
         setLoading(false);
       }
     }
-    fetchReports();
+    fetchData();
   }, [productId]);
 
   if (loading) {
@@ -67,12 +112,53 @@ export function InspectionReportCard({ productId, locale }: { productId: string;
     );
   }
 
+  const latestSubmission = submissions[0];
+
+  // VOID 不展示报告：只显示已取消状态（不回显任何报告字段）。
+  if (latestSubmission?.status === "VOID") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-gray-400" />
+            {translate("设备检验报告", locale)}
+            <Badge className={`${STATUS_BADGE.VOID} ml-2`}>{statusLabel("VOID", isZh)}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-gray-500">
+          {isZh ? "该送检已取消，报告不可用。" : "This inspection request was cancelled; no report is available."}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // 尚无报告但有送检单：展示实时状态，避免详情页空白。
   if (reports.length === 0) {
-    return null; // No reports, don't show the card
+    const label = statusLabel(latestSubmission?.status, isZh);
+    if (!label) return null;
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ClipboardCheck className="h-5 w-5 text-primary-600" />
+            {translate("设备检验报告", locale)}
+            <Badge className={`${STATUS_BADGE[latestSubmission?.status || ""] || "bg-amber-100 text-amber-700"} ml-2`}>
+              {label}
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-gray-500">
+          {isZh
+            ? `送检单号：${latestSubmission.reportNo || latestSubmission.id}`
+            : `Submission: ${latestSubmission.reportNo || latestSubmission.id}`}
+        </CardContent>
+      </Card>
+    );
   }
 
   const latestReport = reports[0];
   const gradeConfig = GRADE_CONFIG[latestReport.overallGrade] || GRADE_CONFIG.C;
+  const submissionLabel = statusLabel(latestSubmission?.status, isZh);
 
   return (
     <Card>
@@ -83,6 +169,11 @@ export function InspectionReportCard({ productId, locale }: { productId: string;
           <Badge className={`${gradeConfig.bg} ${gradeConfig.color} ml-2`}>
             {latestReport.overallGrade} - {isZh ? gradeConfig.label : gradeConfig.labelEn}
           </Badge>
+          {submissionLabel && (
+            <Badge className={`${STATUS_BADGE[latestSubmission?.status || ""] || "bg-gray-100 text-gray-700"}`}>
+              {submissionLabel}
+            </Badge>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">

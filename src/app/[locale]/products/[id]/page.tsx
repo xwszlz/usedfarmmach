@@ -26,11 +26,13 @@ import { FavoriteButton } from "@/components/favorite/favorite-button";
 import { SellerTrustCard } from "@/components/seller/seller-trust-card";
 import BlockchainTrace from "@/components/blockchain/blockchain-trace";
 import Link from "next/link";
-import { Wrench } from "lucide-react";
+import { ShieldCheck, Wrench } from "lucide-react";
 import { ProductViewBadge } from "@/components/stats/ProductViewBadge";
 import { ProductVideoGallery } from "@/components/stats/ProductVideoGallery";
 import CompatiblePartsSection from "@/components/parts/CompatiblePartsSection";
 import { SellerContactCard } from "@/components/product/seller-contact-card";
+import { isComSite } from "@/config/site";
+import { buildZohoInspectionUrl } from "@/lib/inspection/zoho-url";
 
 export const dynamic = "force-dynamic";
 
@@ -522,6 +524,42 @@ export default async function ProductDetailPage({
           {locale === "zh" ? "查看附近服务网点 →" : "Find nearby service centers →"}
         </Link>
       </div>
+
+      {/* V1.0 F-06: .com 专属国际检验送检入口。.cn 一律不渲染、不发起第三方请求。
+          注意 locale==="zh" 不等于 .cn，必须按站点守卫判断。 */}
+      {isComSite()
+        ? (() => {
+            let href: string | null = null;
+            try {
+              href = buildZohoInspectionUrl({
+                productId: product.id,
+                model: `${brandName} ${product.modelName}`.trim().slice(0, 120),
+                year: product.year,
+                hours: product.workingHours,
+                country: product.country || product.seller.country || "UNKNOWN",
+              });
+            } catch (e) {
+              console.error("Failed to build Zoho inspection URL:", e);
+            }
+            if (!href) return null;
+            return (
+              <div className="mt-4 flex items-center justify-center gap-3 rounded-lg border border-primary-100 bg-primary-50 p-4">
+                <ShieldCheck className="h-5 w-5 text-primary-600" />
+                <span className="text-sm text-gray-600">
+                  {locale === "zh" ? "需要国际第三方检验报告？" : "Need an independent international inspection?"}
+                </span>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-primary-600 hover:text-primary-700"
+                >
+                  {locale === "zh" ? "提交送检申请 →" : "Submit inspection request →"}
+                </a>
+              </div>
+            );
+          })()
+        : null}
 
       {/* AI Multi-language Chat Floating Window */}
       <FloatingChat locale={locale as any} productId={id} />
