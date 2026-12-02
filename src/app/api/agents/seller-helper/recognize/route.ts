@@ -328,7 +328,8 @@ const INTERNATIONAL_PROMPT = `你是一位资深二手农业机械专家，熟�
   "tradeTerm": "贸易条款（FOB / CIF / CFR / EXW）— 默认 FOB",
   "tradePort": "发货港口（青岛/上海/天津/广州/连云港/宁波）— 默认 天津",
   "category": "农机品类名称（如 收割机/割草机/打捆机/搂草机/拖拉机/青储机/播种机）— 从整机外观判断，用中文",
-  "location": "产地位置文本（国际格式：国家名，如 \"德国\"、\"Germany\"、\"美国\"、\"USA\"、\"日本\"；如能从铭牌识别到原产国）",
+  "originCountry": "品牌原产国国家名（如 \"德国\"、\"日本\"、\"美国\"；从铭牌或品牌判断，无明确线索则留空）",
+  "location": "国家名只填 originCountry；location 只填发布者/库存所在地（省市），无省市则留空。",
   "referencePrice": "参考价格（人民币元，纯数字，如 880000）— 国际二手农机到中国市场的参考价，仅作参考用",
   "confidence": 0-1 之间的置信度分数（基于图片质量和识别确定性）
 }
@@ -471,9 +472,9 @@ function parseAIResponse(aiText: string): Record<string, any> {
     "机型类别": "category",
     "机器类型": "category",
     "位置": "location",
-    "产地": "location",
     "所在地": "location",
-    "产地位置": "location",
+    "产地": "originCountry",
+    "产地位置": "originCountry",
     "参考价格": "referencePrice",
     "估价": "referencePrice",
     "参考价": "referencePrice",

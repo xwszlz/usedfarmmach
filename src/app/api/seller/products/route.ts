@@ -11,7 +11,7 @@ import { prisma } from "@/lib/db";
 import { verifyToken, getTokenFromHeaders } from "@/lib/auth";
 import { uploadFileToOSS } from "@/lib/oss-upload";
 import { assertSafeImageUrls } from "@/lib/net/ssrf-guard";
-import { buildLocationText } from "@/lib/location-parser";
+import { buildLocationText, isCountryNameLocation } from "@/lib/location-parser";
 import { checkContent, isBlocked } from "@/lib/wechat-sec-check";
 import { checkDuplicateProduct, fireVideoModeration, MAX_VIDEOS_PER_PRODUCT, MAX_VIDEO_DURATION_SECONDS, MAX_VIDEO_FILE_SIZE_BYTES } from "@/lib/content-moderation";
 import { translateProductOnPublish } from "@/lib/services/product-translation";
@@ -123,6 +123,9 @@ export async function POST(request: NextRequest) {
     let finalLocation = location;
     if ((!finalLocation || finalLocation.trim() === "") && (country || province || city)) {
       finalLocation = buildLocationText(country, province, city);
+    }
+    if (finalLocation && isCountryNameLocation(finalLocation) && !province && !city) {
+      return NextResponse.json({ success: false, error: "所在地必须为省市，原产国请填写在产地字段" }, { status: 400 });
     }
 
     // 年份可选（新机可能没有年份）：缺省取当前年份
