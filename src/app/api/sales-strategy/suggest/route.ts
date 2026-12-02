@@ -25,6 +25,7 @@ import { matchPortByLocation } from "@/lib/port-matcher";
 import { getTokenFromHeaders, verifyToken } from "@/lib/auth";
 import { computeAiCost, deductCredits } from "@/lib/credits/spend";
 import { getBillingCountry } from "@/lib/credits/fx";
+import { exchangeRateService } from "@/lib/services/exchange-rate-service";
 
 export const dynamic = "force-dynamic";
 
@@ -162,6 +163,8 @@ interface SalesStrategyResponse {
       eurCny: number;
       eurRub: number;
       usdCny: number;
+      /** 小程序 publish.js 读取的字段名；语义同 usdCny（1 USD 折多少 CNY） */
+      usdCnyRate: number;
       trend: string;
       bestExportMarket: string;
       portSuggestion: string;
@@ -197,6 +200,41 @@ function readJsonFile<T>(filePath: string): T | null {
     return JSON.parse(content) as T;
   } catch (error) {
     console.error(`[SalesStrategy] 读取 ${filePath} 失败:`, error);
+    return null;
+  }
+}
+
+/**
+ * 销售策略展示的汇率统一取 exchangeRateService（CNY 基准，反解为 1 外币折多少 CNY）。
+ * 读取失败返回 null，由调用方显示「暂无数据」，绝不回退到写死的牌价数字。
+ */
+async function getLiveForexRates(): Promise<{
+  eurCny: number;
+  eurRub: number;
+  usdCny: number;
+} | null> {
+  try {
+    const { rates } = await exchangeRateService.getAllRates();
+    const inverse = (currency: string) => {
+      const perCny = rates[currency];
+      return typeof perCny === "number" && Number.isFinite(perCny) && perCny > 0
+        ? 1 / perCny
+        : null;
+    };
+    const eurCny = inverse("EUR");
+    const usdCny = inverse("USD");
+    const eurPerCny = rates.EUR;
+    const rubPerCny = rates.RUB;
+    const eurRub =
+      typeof eurPerCny === "number" && typeof rubPerCny === "number" &&
+      Number.isFinite(eurPerCny) && Number.isFinite(rubPerCny) && eurPerCny > 0 && rubPerCny > 0
+        ? rubPerCny / eurPerCny
+        : null;
+    if (eurCny === null || usdCny === null || eurRub === null) return null;
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+    return { eurCny: round2(eurCny), eurRub: round2(eurRub), usdCny: round2(usdCny) };
+  } catch (error) {
+    console.error("[SalesStrategy] 实时汇率读取失败:", error);
     return null;
   }
 }
@@ -278,6 +316,7 @@ export async function POST(request: NextRequest) {
     // 1. 读取当日自动化数据
     const strategyData = readJsonFile<StrategyData>("strategy_latest.json");
     const competitionData = readJsonFile<CompetitionData>("competition_latest.json");
+    const liveFx = await getLiveForexRates();
     const dailyReport = getDailyReportData(brand, modelName);
 
     // 2. 同品类市场行情
@@ -369,27 +408,22 @@ export async function POST(request: NextRequest) {
       };
     }
 
-    // 4. 汇率与出口窗口
+    // 4. 汇率与出口窗口（统一取 exchangeRateService，不再写死牌价）
+    const fxValues = liveFx ?? { eurCny: 0, eurRub: 0, usdCny: 0 };
     let forexAndExport = {
-      eurCny: 7.91,
-      eurRub: 87.4,
-      usdCny: 6.8,
-      trend: "暂无数据",
-      bestExportMarket: "俄罗斯（卢布高位，毛利率最高）",
+      eurCny: fxValues.eurCny,
+      eurRub: fxValues.eurRub,
+      usdCny: fxValues.usdCny,
+      usdCnyRate: fxValues.usdCny,
+      trend: liveFx ? `EUR/CNY ${liveFx.eurCny}，EUR/RUB ${liveFx.eurRub}` : "暂无数据",
+      bestExportMarket: liveFx && liveFx.eurRub > 85
+        ? "俄罗斯（卢布高位，毛利率最高）"
+        : "欧洲（欧元走强，套利空间扩大）",
       portSuggestion: matchPortByLocation(location || ""),
     };
 
-    if (competitionData) {
-      forexAndExport = {
-        eurCny: competitionData.eurCny || 7.91,
-        eurRub: competitionData.eurRub || 87.4,
-        usdCny: competitionData.usdCny || 6.8,
-        trend: `EUR/CNY ${competitionData.eurCny}，EUR/RUB ${competitionData.eurRub}`,
-        bestExportMarket: competitionData.eurRub > 85
-          ? "俄罗斯（卢布高位，毛利率历史最高）"
-          : "欧洲（欧元走强，套利空间扩大）",
-        portSuggestion: matchPortByLocation(location || ""),
-      };
+    if (competitionData && liveFx && liveFx.eurRub > 85) {
+      forexAndExport.bestExportMarket = "俄罗斯（卢布高位，毛利率历史最高）";
     }
 
     // 5. 推荐目标市场
@@ -555,6 +589,7 @@ export async function GET(request: NextRequest) {
     // 1. 读取当日自动化数据
     const strategyData = readJsonFile<StrategyData>("strategy_latest.json");
     const competitionData = readJsonFile<CompetitionData>("competition_latest.json");
+    const liveFx = await getLiveForexRates();
     const dailyReport = getDailyReportData(brand, modelName);
 
     // 2. 同品类市场行情
@@ -643,27 +678,22 @@ export async function GET(request: NextRequest) {
       };
     }
 
-    // 4. 汇率与出口窗口
+    // 4. 汇率与出口窗口（统一取 exchangeRateService，不再写死牌价）
+    const fxValues = liveFx ?? { eurCny: 0, eurRub: 0, usdCny: 0 };
     let forexAndExport = {
-      eurCny: 7.91,
-      eurRub: 87.4,
-      usdCny: 6.8,
-      trend: "暂无数据",
-      bestExportMarket: "俄罗斯（卢布高位，毛利率最高）",
+      eurCny: fxValues.eurCny,
+      eurRub: fxValues.eurRub,
+      usdCny: fxValues.usdCny,
+      usdCnyRate: fxValues.usdCny,
+      trend: liveFx ? `EUR/CNY ${liveFx.eurCny}，EUR/RUB ${liveFx.eurRub}` : "暂无数据",
+      bestExportMarket: liveFx && liveFx.eurRub > 85
+        ? "俄罗斯（卢布高位，毛利率最高）"
+        : "欧洲（欧元走强，套利空间扩大）",
       portSuggestion: matchPortByLocation(location || ""),
     };
 
-    if (competitionData) {
-      forexAndExport = {
-        eurCny: competitionData.eurCny || 7.91,
-        eurRub: competitionData.eurRub || 87.4,
-        usdCny: competitionData.usdCny || 6.8,
-        trend: `EUR/CNY ${competitionData.eurCny}，EUR/RUB ${competitionData.eurRub}`,
-        bestExportMarket: competitionData.eurRub > 85
-          ? "俄罗斯（卢布高位，毛利率历史最高）"
-          : "欧洲（欧元走强，套利空间扩大）",
-        portSuggestion: matchPortByLocation(location || ""),
-      };
+    if (competitionData && liveFx && liveFx.eurRub > 85) {
+      forexAndExport.bestExportMarket = "俄罗斯（卢布高位，毛利率历史最高）";
     }
 
     // 5. 推荐目标市场
