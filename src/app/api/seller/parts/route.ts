@@ -18,7 +18,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyToken, getTokenFromHeaders } from "@/lib/auth";
 import { assertSafeImageUrls } from "@/lib/net/ssrf-guard";
-import { checkContent, isBlocked } from "@/lib/wechat-sec-check";
+import { checkContent, isBlocked, isReview } from "@/lib/wechat-sec-check";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
       .join("\n");
     try {
       const { text: textResult, images: imageResult } = await checkContent(secTextParts, images);
-      if (isBlocked(textResult.suggest)) {
+      if (isBlocked(textResult.suggest) || isReview(textResult.suggest)) {
         return NextResponse.json(
           { success: false, error: "发布内容含违规信息，请修改后重试", code: "CONTENT_SECURITY_VIOLATION" },
           { status: 400 }
@@ -152,8 +152,16 @@ export async function POST(request: NextRequest) {
       }
     } catch (secErr) {
       console.error(
-        "[seller/parts] 内容安全检测异常（非阻塞）:",
+        "[seller/parts] 内容安全检测异常（阻断发布）:",
         secErr instanceof Error ? secErr.message : String(secErr)
+      );
+      return NextResponse.json(
+        {
+          success: false,
+          error: "内容校验暂不可用，请稍后重试",
+          code: "CONTENT_SECURITY_UNAVAILABLE",
+        },
+        { status: 503 }
       );
     }
 
@@ -173,6 +181,7 @@ export async function POST(request: NextRequest) {
         descriptionZh: description || null,
         isActive: true,
         dataSource: "seller_published",
+        dataQuality: "seller_published",
       },
     });
 
