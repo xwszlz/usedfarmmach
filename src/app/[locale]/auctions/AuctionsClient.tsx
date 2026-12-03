@@ -105,11 +105,10 @@ export default function BargainsClient({
 }) {
   const locale = useLocale();
   const tr = useTr();
-  const isCn = site === "cn";
   // F-09：DB 已核验机构优先，环境变量仅兜底；公示主体始终是合作持牌机构。
   const licenseNo = agencyLicense?.licenseNo ?? auctionLicenseNo;
-  // 真实拍卖入口闸门：取证前仅管理员可见（合规红线：未取证不得对外展示）
-  const canSeeLive = isCn && (isAdmin || !!licenseNo);
+  // v2 两站全开放：真实拍卖 tab 对管理员/挂靠机构可见，全站总闸由后端守。
+  const canSeeLive = isAdmin || !!licenseNo;
   const [bargains, setBargains] = useState<Bargain[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>("all");

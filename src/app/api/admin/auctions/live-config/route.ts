@@ -5,7 +5,7 @@
  * GET  /api/admin/auctions/live-config?auctionId= — 单场详情 + 可选拍卖师/机构（供 UI 渲染选择器）
  * POST /api/admin/auctions/live-config            — 配置/回填落槌主体（单场 或 批量 derive），默认 dry-run
  *
- * 站点：仅 .cn（路径C 合规硬开关）。鉴权：admin / super_admin（复用共享守卫）。
+ * 站点：两站全开放（受总闸控制）。鉴权：admin / super_admin（复用共享守卫）。
  *
  * 为什么存在：Auction.auctionMode 默认 "BLIND"，且发布路由（/api/auctions）从不写入
  *   auctionMode / auctioneerId / licensedAgencyId —— LIVE 模块此前只能靠原始 SQL 驱动。
@@ -23,7 +23,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { assertCnOnly, assertAuctionAdmin } from "@/lib/auction-live-guards";
+import { assertAuctionFeatureEnabled, assertAuctionAdmin } from "@/lib/auction-live-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -197,8 +197,8 @@ const AUCTION_INCLUDE = {
 } as const;
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
-  const cn = assertCnOnly();
-  if (!cn.ok) return cn.error;
+  const gate = await assertAuctionFeatureEnabled();
+  if (!gate.ok) return gate.error;
   const admin = assertAuctionAdmin(req);
   if (!admin.ok) return admin.error;
 
@@ -628,8 +628,8 @@ async function handleBackfill(body: Record<string, unknown>, dryRun: boolean): P
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const cn = assertCnOnly();
-  if (!cn.ok) return cn.error;
+  const gate = await assertAuctionFeatureEnabled();
+  if (!gate.ok) return gate.error;
   const admin = assertAuctionAdmin(req);
   if (!admin.ok) return admin.error;
 

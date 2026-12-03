@@ -1,20 +1,20 @@
 /**
  * P2 真实拍卖（LIVE）— 报名
  * POST /api/auctions/live/register
- * 权限：已登录用户  站点：仅 .cn
+ * 权限：已登录用户  站点：两站全开放（受总闸控制）
  *
  * 创建 AuctionRegistration（唯一约束 auctionId+bidderId），记录应缴保证金金额（取自 auction.deposit）。
  * 实际保证金支付由 deposit 路由发起（持牌代收代付，路径C）。
  */
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { assertCnOnly, assertUser } from "@/lib/auction-live-guards";
+import { assertAuctionFeatureEnabled, assertUser } from "@/lib/auction-live-guards";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const cn = assertCnOnly();
-  if (!cn.ok) return cn.error;
+  const gate = await assertAuctionFeatureEnabled();
+  if (!gate.ok) return gate.error;
   const user = assertUser(req);
   if (!user.ok) return user.error;
   const bidderId = user.payload!.userId;

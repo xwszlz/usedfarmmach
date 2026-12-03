@@ -1,7 +1,7 @@
 /**
  * P2 真实拍卖（LIVE）— 落槌
  * POST /api/auctions/live/hammer
- * 权限：合作持牌拍卖机构操作员（法定落槌主体）/ 平台身份（超管·管理员，仅代录）  站点：仅 .cn
+ * 权限：合作持牌拍卖机构操作员（法定落槌主体）/ 平台身份（超管·管理员，仅代录）  站点：两站全开放（受总闸控制）
  *
  * ⚠️ 合规红线 #1：落槌是「拍卖人」的法定行为。平台不持《拍卖经营批准证书》，
  *    因此落槌权必须落在合作持牌拍卖机构名下 —— 平台身份（含平台管理员）一律记为代录，
@@ -16,7 +16,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { assertCnOnly, assertAuctionStaff, assertHammerPrivilege, assertPassPrerequisite } from "@/lib/auction-live-guards";
+import { assertAuctionFeatureEnabled, assertAuctionStaff, assertHammerPrivilege, assertPassPrerequisite, assertVerifiedAgency } from "@/lib/auction-live-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +25,8 @@ function round2(n: number): number {
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const cn = assertCnOnly();
-  if (!cn.ok) return cn.error;
+  const gate = await assertAuctionFeatureEnabled();
+  if (!gate.ok) return gate.error;
   const staff = await assertAuctionStaff(req);
   if (!staff.ok) return staff.error;
 
@@ -78,6 +78,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // 合规红线 #1：落槌主体校验（持牌机构 + 其登记拍卖师），不通过不得落槌
   const priv = await assertHammerPrivilege(auction, staff.liveRole);
   if (!priv.ok) return priv.error;
+  // 复用落槌主体校验得到的 agencyId，再过一次逐商资质闸（核验时间 + 有效期）。
+  const verified = await assertVerifiedAgency(priv.agencyId);
+  if (!verified.ok) return verified.error;
 
   await prisma.$transaction(async (tx) => {
     await tx.auction.update({

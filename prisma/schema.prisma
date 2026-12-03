@@ -1855,6 +1855,8 @@ model Part {
   brand              String
   oemNumber          String?
   componentGroupId   String
+  /// 卖家归属：null = 平台目录件；卖家自主发布时写当前用户 ID（逻辑外键，不声明 User relation）。
+  sellerId           String?
   price              Float
   currency           String              @default("CNY")
   stockStatus        String              @default("in_stock")
@@ -1866,6 +1868,7 @@ model Part {
   isActive           Boolean             @default(true)
   isOEM              Boolean             @default(false)
   isAftermarket      Boolean             @default(false)
+  /// 数据来源：manual 为平台目录维护；seller_published 为卖家自主发布。
   dataSource         String              @default("manual")
   dataQuality        String              @default("verified")
   createdAt          DateTime            @default(now())
