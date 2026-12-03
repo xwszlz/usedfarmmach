@@ -658,7 +658,7 @@ export async function POST(request: NextRequest) {
 
     // 港口自动匹配：如果未指定港口，根据位置自动匹配
 
-    const finalTradePort = tradePort || (location ? matchPortByLocation(location) : '青岛');
+    const finalTradePort = tradePort || (location ? matchPortByLocation(location) : '天津港');
 
     const finalEnginePower = enginePower ?? descPower;
 

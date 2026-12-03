@@ -45,31 +45,38 @@ const PROVINCE_PORT_MAP: Record<string, { primary: string; fallback: string }> =
   "新疆": { primary: "连云港", fallback: "青岛" }, // 霍尔果斯 -> 连云港(铁路)
 };
 
-// 网站/小程序港口下拉选项中的标准港口
+// 网站/小程序港口下拉选项中的标准港口（映射表中不带“港”后缀的匹配键）
 const STANDARD_PORTS = new Set(["青岛", "上海", "天津", "广州", "连云港", "宁波"]);
+
+/**
+ * 把映射表中的港口名转成发布页 <option value> 使用的形式。
+ * 发布页选项：青岛港/上海港/天津港/广州港/连云港/宁波港/其他。
+ * 注意“连云港”已带“港”字，不能重复追加。
+ */
+function toPortOptionName(port: string): string {
+  if (!STANDARD_PORTS.has(port)) return "其他";
+  return port === "连云港" ? "连云港" : `${port}港`;
+}
 
 /**
  * 根据位置字符串匹配最近的港口
  *
  * @param location 位置字符串，如 "河北石家庄"、"山东潍坊"、"河北"
- * @returns 港口名称（中文）。如果映射到的港口不在标准选项中，返回"其他"。
- *          如果无法匹配任何省份，返回默认"天津"。
+ * @returns 发布页下拉选项值（如"天津港"/"青岛港"/"连云港"/"其他"）。
+ *          如果映射到的港口不在标准选项中，返回"其他"。
+ *          如果无法匹配任何省份，返回默认"天津港"。
  */
 export function matchPortByLocation(location: string): string {
-  if (!location || typeof location !== "string") return "天津";
+  if (!location || typeof location !== "string") return toPortOptionName("天津");
 
   for (const [province, ports] of Object.entries(PROVINCE_PORT_MAP)) {
     if (location.includes(province)) {
-      // 如果映射到的港口在标准选项中，直接返回
-      if (STANDARD_PORTS.has(ports.primary)) {
-        return ports.primary;
-      }
-      // 否则返回"其他"（如大连、厦门等不在标准选项中的港口）
-      return "其他";
+      // 统一转成发布页选项值（如 天津 -> 天津港）；非标准港口返回"其他"
+      return toPortOptionName(ports.primary);
     }
   }
 
-  return "天津"; // 兜底默认值
+  return toPortOptionName("天津"); // 兜底默认值
 }
 
 /**
@@ -79,13 +86,19 @@ export function matchPortByLocation(location: string): string {
  * @returns 英文港口名
  */
 export function getPortEnglish(portName: string): string {
+  // 同时兼容不带“港”后缀的旧数据与发布页选项值；"连云港"不能去掉“港”
   const portMap: Record<string, string> = {
     "青岛": "Qingdao",
+    "青岛港": "Qingdao",
     "上海": "Shanghai",
+    "上海港": "Shanghai",
     "天津": "Tianjin",
+    "天津港": "Tianjin",
     "广州": "Guangzhou",
+    "广州港": "Guangzhou",
     "连云港": "Lianyungang",
     "宁波": "Ningbo",
+    "宁波港": "Ningbo",
     "其他": "Other",
   };
   return portMap[portName] || portName;
