@@ -326,9 +326,9 @@ function DesktopDropdown({ item, locale, t, isLoggedIn }: DesktopDropdownProps) 
           {item.children.filter((child) => !child.cnOnly || isCnSite()).map((child) => {
             const childLabel = t(child.labelKey);
             // 「发布产品」未登录时跳登录页（带回跳），登录后直达发布页
-            const isPublish = child.href === "/seller/products/new";
+            const isPublish = child.href === "/seller/products/new" || child.href === "/seller/parts/new";
             const href = isPublish && !isLoggedIn
-              ? `/${locale}/auth/login?redirect=${encodeURIComponent(`/${locale}/seller/products/new`)}`
+              ? `/${locale}/auth/login?redirect=${encodeURIComponent(`/${locale}${child.href}`)}`
               : `/${locale}${child.href}`;
             return (
               <Link
@@ -379,9 +379,9 @@ function MobileDropdown({ item, locale, t, setMobileOpen, isLoggedIn }: MobileDr
       {open && (
         <div className="ml-3 space-y-0.5 border-l border-gray-200 pl-3 dark:border-gray-700">
           {item.children.filter((child) => !child.cnOnly || isCnSite()).map((child) => {
-            const isPublish = child.href === "/seller/products/new";
+            const isPublish = child.href === "/seller/products/new" || child.href === "/seller/parts/new";
             const href = isPublish && !isLoggedIn
-              ? `/${locale}/auth/login?redirect=${encodeURIComponent(`/${locale}/seller/products/new`)}`
+              ? `/${locale}/auth/login?redirect=${encodeURIComponent(`/${locale}${child.href}`)}`
               : `/${locale}${child.href}`;
             return (
               <Link
