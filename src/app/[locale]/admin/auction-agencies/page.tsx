@@ -36,6 +36,7 @@ const inputCls =
 const labelCls = "block text-xs font-medium text-gray-500 mb-1";
 
 const STATUS_STYLE: Record<string, string> = {
+  PENDING: "bg-blue-100 text-blue-700",
   ACTIVE: "bg-green-100 text-green-700",
   SUSPENDED: "bg-amber-100 text-amber-700",
   EXPIRED: "bg-gray-200 text-gray-600",
@@ -43,10 +44,11 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 const STATUS_LABEL: Record<string, string> = {
+  PENDING: "待核验",
   ACTIVE: "合作中",
   SUSPENDED: "暂停",
   EXPIRED: "已失效",
-  REVOKED: "已吊销",
+  REVOKED: "已驳回/吊销",
 };
 
 export default function AuctionAgenciesAdminPage() {
@@ -56,6 +58,8 @@ export default function AuctionAgenciesAdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState("ALL");
   const [form, setForm] = useState({
     name: "",
     licenseNo: "",
@@ -115,6 +119,31 @@ export default function AuctionAgenciesAdminPage() {
     }
   };
 
+  /** A1：驳回自助入驻申请，写 REVOKED 并清空核验留痕，逐商闸立即拒绝。 */
+  const reject = async (id: string) => {
+    setError(null);
+    setSuccess(null);
+    setRejectingId(id);
+    try {
+      const res = await fetch("/api/admin/auction-agencies", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action: "reject" }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setSuccess(`已驳回申请：${json.data.name}（${json.data.licenseNo}）`);
+        load();
+      } else {
+        setError(json.error || "驳回失败");
+      }
+    } catch {
+      setError("网络错误");
+    } finally {
+      setRejectingId(null);
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -159,6 +188,9 @@ export default function AuctionAgenciesAdminPage() {
       setSubmitting(false);
     }
   };
+
+  const filteredList = statusFilter === "ALL" ? list : list.filter((a) => a.status === statusFilter);
+  const pendingCount = list.filter((a) => a.status === "PENDING").length;
 
   return (
     <div className="space-y-6">
@@ -235,6 +267,7 @@ export default function AuctionAgenciesAdminPage() {
               onChange={(e) => update("status", e.target.value)}
             >
               <option value="ACTIVE">合作中</option>
+              <option value="PENDING">待核验</option>
               <option value="SUSPENDED">暂停</option>
               <option value="EXPIRED">已失效</option>
               <option value="REVOKED">已吊销</option>
@@ -294,8 +327,28 @@ export default function AuctionAgenciesAdminPage() {
 
       {/* 列表 */}
       <div className="rounded-xl border bg-white shadow-sm">
-        <div className="border-b px-6 py-4">
-          <h2 className="font-semibold text-gray-900">资质台账</h2>
+        <div className="flex flex-col gap-3 border-b px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-semibold text-gray-900">资质台账</h2>
+            <p className="mt-1 text-xs text-gray-500">
+              待核验申请 {pendingCount} 条；PENDING 机构不会通过真实拍卖逐商闸。
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-xs text-gray-500">
+            状态筛选
+            <select
+              className="rounded-lg border border-gray-300 px-2 py-1 text-sm"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="ALL">全部</option>
+              <option value="PENDING">待核验</option>
+              <option value="ACTIVE">合作中</option>
+              <option value="SUSPENDED">暂停</option>
+              <option value="EXPIRED">已失效</option>
+              <option value="REVOKED">已驳回/吊销</option>
+            </select>
+          </label>
         </div>
         <div className="overflow-x-auto">
           {loading ? (
@@ -315,7 +368,7 @@ export default function AuctionAgenciesAdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {list.map((a) => (
+                {filteredList.map((a) => (
                   <tr key={a.id} className="border-b last:border-0 hover:bg-gray-50">
                     <td className="px-6 py-3 font-medium text-gray-900">{a.name}</td>
                     <td className="px-6 py-3 font-mono text-gray-700">{a.licenseNo}</td>
@@ -341,21 +394,33 @@ export default function AuctionAgenciesAdminPage() {
                         : "未核验"}
                     </td>
                     <td className="px-6 py-3">
-                      <button
-                        type="button"
-                        onClick={() => verify(a.id)}
-                        disabled={verifyingId === a.id}
-                        className="rounded-md border border-blue-200 px-2 py-1 text-xs text-[#1E40AF] hover:bg-blue-50 disabled:opacity-50"
-                      >
-                        {verifyingId === a.id ? "核验中…" : "人工核验"}
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => verify(a.id)}
+                          disabled={verifyingId === a.id || rejectingId === a.id}
+                          className="rounded-md border border-blue-200 px-2 py-1 text-xs text-[#1E40AF] hover:bg-blue-50 disabled:opacity-50"
+                        >
+                          {verifyingId === a.id ? "核验中…" : a.status === "PENDING" ? "通过核验" : "人工核验"}
+                        </button>
+                        {a.status === "PENDING" && (
+                          <button
+                            type="button"
+                            onClick={() => reject(a.id)}
+                            disabled={verifyingId === a.id || rejectingId === a.id}
+                            className="rounded-md border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            {rejectingId === a.id ? "驳回中…" : "驳回申请"}
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
-                {list.length === 0 && (
+                {filteredList.length === 0 && (
                   <tr>
                     <td colSpan={8} className="px-6 py-10 text-center text-gray-400">
-                      暂无登记的合作持牌机构
+                      {statusFilter === "PENDING" ? "暂无待核验申请" : "暂无符合条件的合作持牌机构"}
                     </td>
                   </tr>
                 )}

@@ -3,9 +3,12 @@
  *
  * GET  /api/admin/auction-agencies       — 列表（含名下拍卖师数 / 场次数）
  * POST /api/admin/auction-agencies       — 录入合作机构（licenseNo 唯一）
- * PATCH /api/admin/auction-agencies      — 显式人工核验 { id, action: "verify" }（F-09）
+ * PATCH /api/admin/auction-agencies      — 显式人工审核 { id, action: "verify" | "reject" }（F-09 / A1）
  *
  * 鉴权：admin / super_admin。
+ *
+ * A1：自助入驻固定落 PENDING。verify 才会写 ACTIVE + licenseVerifiedAt；
+ *     reject 写 REVOKED 并清空 licenseVerifiedAt，确保逐商闸立即拒绝。
  *
  * 语义注意（关键）：本表登记的是「合作机构」的《拍卖经营批准证书》，
  *   不是平台自有资质 —— 对外文案不得写成「本公司已取得」。
@@ -21,7 +24,7 @@ import { getTokenFromHeaders, verifyToken } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-const AGENCY_STATUS = ["ACTIVE", "SUSPENDED", "EXPIRED", "REVOKED"];
+const AGENCY_STATUS = ["PENDING", "ACTIVE", "SUSPENDED", "EXPIRED", "REVOKED"];
 
 function assertAdmin(req: NextRequest): { payload: ReturnType<typeof verifyToken> } | { error: NextResponse } {
   const token = getTokenFromHeaders(req.headers);
@@ -127,9 +130,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 }
 
 /**
- * 显式人工核验：POST 的「上传即核验」逻辑保持不变（存量兼容），
- * 本接口供管理员线下查验原件后单独点按「人工核验」留痕，
- * 写入 licenseVerifiedAt / licenseVerifiedBy 作为 F-09 强校验依据。
+ * 显式人工审核：
+ *   - verify：线下查验原件后写 ACTIVE + licenseVerifiedAt / licenseVerifiedBy；
+ *   - reject：写 REVOKED + licenseVerifiedBy，并清空 licenseVerifiedAt，逐商闸立即拒绝。
+ *
+ * POST 的「上传即核验」逻辑保持不变（存量兼容）；自助入驻不会走 POST，只会落 PENDING。
  */
 export async function PATCH(req: NextRequest): Promise<NextResponse> {
   const guard = assertAdmin(req);
@@ -143,9 +148,10 @@ export async function PATCH(req: NextRequest): Promise<NextResponse> {
   }
 
   const id = typeof body.id === "string" ? body.id.trim() : "";
-  if (!id || body.action !== "verify") {
+  const action = body.action;
+  if (!id || (action !== "verify" && action !== "reject")) {
     return NextResponse.json(
-      { success: false, error: "需要 { id, action: 'verify' }" },
+      { success: false, error: "需要 { id, action: 'verify' | 'reject' }" },
       { status: 400 }
     );
   }
@@ -157,20 +163,49 @@ export async function PATCH(req: NextRequest): Promise<NextResponse> {
     }
     if (!agency.licenseFileUrl) {
       return NextResponse.json(
-        { success: false, error: "缺少证书扫描件，不得人工核验" },
+        { success: false, error: "缺少证书扫描件，不得完成资质审核" },
         { status: 409 }
       );
     }
-    const verified = await prisma.licensedAuctionAgency.update({
+
+    const adminId = guard.payload!.userId;
+
+    if (action === "verify") {
+      if (!agency.licenseValidTo) {
+        return NextResponse.json(
+          { success: false, error: "缺少证书有效期，不得人工核验" },
+          { status: 409 }
+        );
+      }
+      if (new Date(agency.licenseValidTo).getTime() <= Date.now()) {
+        return NextResponse.json(
+          { success: false, error: "《拍卖经营批准证书》已过期，不得人工核验" },
+          { status: 409 }
+        );
+      }
+      const verified = await prisma.licensedAuctionAgency.update({
+        where: { id },
+        data: {
+          status: "ACTIVE",
+          licenseVerifiedAt: new Date(),
+          licenseVerifiedBy: adminId,
+        },
+      });
+      return NextResponse.json({ success: true, data: verified });
+    }
+
+    const rejected = await prisma.licensedAuctionAgency.update({
       where: { id },
       data: {
-        licenseVerifiedAt: new Date(),
-        licenseVerifiedBy: guard.payload!.userId,
+        status: "REVOKED",
+        licenseVerifiedAt: null,
+        licenseVerifiedBy: adminId,
+        remark: `${agency.remark ? `${agency.remark}；` : ""}审核驳回（处理人：${adminId}）`.slice(0, 1000),
       },
     });
-    return NextResponse.json({ success: true, data: verified });
+    return NextResponse.json({ success: true, data: rejected });
   } catch (err) {
-    console.error("Auction agency verify error:", err);
-    return NextResponse.json({ success: false, error: "核验失败" }, { status: 500 });
+    console.error("Auction agency review error:", err);
+    return NextResponse.json({ success: false, error: "资质审核失败" }, { status: 500 });
   }
 }

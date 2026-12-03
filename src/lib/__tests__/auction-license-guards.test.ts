@@ -29,6 +29,7 @@ describe("F-09 持牌拍卖商资质强校验", () => {
 
   it.each([
     ["status 非 ACTIVE", { status: "SUSPENDED" }, "机构状态为 SUSPENDED"],
+    ["自助入驻 PENDING 未核验", { status: "PENDING", licenseVerifiedAt: null }, "机构状态为 PENDING"],
     ["licenseVerifiedAt 空", { licenseVerifiedAt: null }, "资质未完成人工核验"],
     ["licenseValidTo 空", { licenseValidTo: null }, "证书有效期缺失"],
     ["licenseValidTo 过期", { licenseValidTo: past }, "已过期"],
