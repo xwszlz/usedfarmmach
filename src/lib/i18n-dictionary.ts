@@ -112,14 +112,14 @@ export const I18N_DICT: Record<string, I18nEntry> = {
     "fr": "Prix demandé par le vendeur",
     "hi": "विक्रेता का मांग मूल्य",
   },
-  "平台自营": {
-    "en": "Platform",
-    "ru": "Платформа",
-    "es": "Plataforma",
-    "pt": "Plataforma",
-    "ar": "المنصة",
-    "fr": "Plateforme",
-    "hi": "प्लेटफ़ॉर्म",
+  "平台撮合服务": {
+    "en": "Platform matchmaking",
+    "ru": "Платформа подбора",
+    "es": "Intermediación de la plataforma",
+    "pt": "Intermediação da plataforma",
+    "ar": "وساطة المنصة",
+    "fr": "Service de mise en relation",
+    "hi": "प्लेटफ़ॉर्म मैचमेकिंग",
   },
   "车辆信息": {
     "en": "Vehicle Info",
