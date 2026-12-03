@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { Plus, Package, Clock, MapPin, DollarSign, Eye, BookOpen } from "lucide-react";
+import { Plus, Package, Clock, MapPin, DollarSign, Eye, BookOpen, Wrench } from "lucide-react";
 
 interface SellerProduct {
   id: string;
@@ -56,6 +56,12 @@ export default function SellerProductsPage() {
             className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
           >
             <Plus className="h-4 w-4" /> 发布新产品
+          </Link>
+          <Link
+            href={`/${locale}/seller/parts/new`}
+            className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
+          >
+            <Wrench className="h-4 w-4" /> 发布零部件
           </Link>
         </div>
       </div>
