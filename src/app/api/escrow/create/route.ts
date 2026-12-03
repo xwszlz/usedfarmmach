@@ -9,26 +9,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/auth";
 import { prisma, createEscrowOrder } from "@/lib/escrow";
+import { resolveEscrowSeller } from "@/lib/escrow-seller";
 import { isCnSite } from "@/config/site";
-
-/**
- * 解析神雕自营卖家（D6）：优先读 env ESCROW_PLATFORM_SELLER_ID；
- * 未配置时回退查询 companyName='神雕农机' 且 role 为 seller/super_admin 的账户。
- * 仅 .cn 使用（担保交易整体 .cn 专属）。
- */
-async function resolvePlatformSeller(): Promise<string | null> {
-  const envId = process.env.ESCROW_PLATFORM_SELLER_ID;
-  if (envId) return envId;
-  const seller = await prisma.user.findFirst({
-    where: {
-      companyName: "神雕农机",
-      role: { in: ["seller", "super_admin"] },
-    },
-    select: { id: true },
-    orderBy: { role: "asc" },
-  });
-  return seller?.id ?? null;
-}
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -54,18 +36,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "支付方式不支持" }, { status: 400 });
     }
 
-    // ---- 配件担保（D6=神雕自营）----
+    // ---- 配件担保交易（微信支付/支付宝）----
     if (partId) {
       const part = await prisma.part.findUnique({ where: { id: partId } });
       if (!part) {
         return NextResponse.json({ success: false, error: "配件不存在" }, { status: 404 });
       }
 
-      const sellerId = await resolvePlatformSeller();
+      const sellerId = await resolveEscrowSeller();
       if (!sellerId) {
         return NextResponse.json({
           success: false,
-          error: "平台自营卖家未配置（ESCROW_PLATFORM_SELLER_ID）",
+          error: "担保交易卖家未配置（ESCROW_PLATFORM_SELLER_ID）",
           code: "PLATFORM_SELLER_NOT_CONFIGURED",
         }, { status: 503 });
       }
