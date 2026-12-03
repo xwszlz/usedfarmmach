@@ -2227,6 +2227,158 @@
 
     "workingHoursPlaceholder": "e.g. 1200"
 
+  },
+
+  "auctionLive": {
+
+    "disclosure": "Live auctions on this platform are conducted by a licensed auction partner. The platform is an online technical service provider, not the auctioneer.",
+
+    "rules": "The auction is organized and hosted by the licensed partner listed above, and the hammer is struck by that partner's auctioneer. Deposits and purchase prices are paid offline directly to that partner. The platform only provides information display and technical services; it does not handle transaction funds or charge auction commissions.",
+
+    "confirmation": "Auctioneer (licensed partner): {agency}. Buyer: {buyer}. Hammer price: {price}. This sale is confirmed by the auctioneer; the platform only provides technical services and record-keeping (recorder=platform_proxy means data entry on behalf of the partner and does not change who the auctioneer is).",
+
+    "feeNotice": "Buyer's premium (3%) and seller's commission (2%) are collected by the licensed partner; the platform charges no auction commission.",
+
+    "offlineFunds": "Deposits and purchase prices are paid offline by the buyer directly to the licensed auction partner. The platform does not handle transaction funds.",
+
+    "staffPending": "This auction is organized by a licensed auction partner. The result is pending confirmation by the auctioneer; the platform only provides technical services.",
+
+    "gateClosed": "Live auctions are not available yet",
+
+    "emptyList": "No live auctions are in progress at the moment. Stay tuned for announcements.",
+
+    "agencyCreditLabel": "Partner's license (not held by the platform)",
+
+    "auctioneerPending": "Auctioneer to be assigned",
+
+    "startPrice": "Starting price",
+
+    "reservePrice": "Reserve price",
+
+    "priceIncrement": "Bid increment",
+
+    "deposit": "Deposit",
+
+    "startTime": "Start time",
+
+    "endTime": "End time",
+
+    "highestBid": "Current highest bid",
+
+    "status": "Status",
+
+    "register": "Register to bid",
+
+    "registered": "Registered",
+
+    "duplicateRegistration": "You are already registered. Please do not submit again.",
+
+    "needLogin": "Please sign in first",
+
+    "offlinePay": "I have paid offline",
+
+    "offlinePaidRecorded": "Offline payment recorded. Awaiting confirmation by the licensed partner.",
+
+    "stubOffline": "STUB · offline record only; no payment link is provided",
+
+    "payee": "Offline payee (licensed auction partner)",
+
+    "bid": "Place bid",
+
+    "minBid": "Minimum bid",
+
+    "bidSuccess": "Bid placed",
+
+    "bidFailed": "Bid failed",
+
+    "countdown": "Time remaining",
+
+    "biddingEnded": "Bidding has ended",
+
+    "resultPending": "Result pending confirmation",
+
+    "resultHammered": "Hammered",
+
+    "resultPassed": "Passed (no sale)",
+
+    "settlement": "Settlement statement",
+
+    "buyerPaid": "Buyer's total payment",
+
+    "hammerPrice": "Hammer price",
+
+    "commission": "Commission (paid in full to the licensed partner)",
+
+    "offlinePaymentStatus": "Offline payment status",
+
+    "pickupGuide": "Collection guide",
+
+    "pickupGuideDetail": "Please contact the licensed auction partner offline to settle payment and collect the item. The platform is not involved in delivery.",
+
+    "adminConsole": "Live auction console",
+
+    "publish": "Publish auction",
+
+    "openBidding": "Open bidding",
+
+    "confirmDeposit": "Confirm deposit received",
+
+    "hammer": "Strike the hammer",
+
+    "recordSettlement": "Record settlement",
+
+    "gateStatus": "Feature gate status",
+
+    "gateOpen": "Open",
+
+    "gateClosedShort": "Closed",
+
+    "adminConfirmTitle": "Confirm offline verification",
+
+    "adminConfirmBody": "The platform does not handle funds. Please verify offline with the licensed partner.",
+
+    "confirm": "Confirm",
+
+    "cancel": "Cancel",
+
+    "processing": "Submitting…",
+
+    "actionDone": "Action submitted. Please verify.",
+
+    "registrationIdInput": "Registration ID",
+
+    "registrationStatus": "Registration status",
+
+    "eligible": "Eligible to bid",
+
+    "notEligible": "Awaiting deposit confirmation",
+
+    "agency": "Auctioneer (licensed partner)",
+
+    "auctioneer": "Hosting auctioneer",
+
+    "certificateNo": "License number",
+
+    "certificateValidTo": "License valid until",
+
+    "viewCertificate": "View license scan",
+
+    "detailBack": "Back to live auctions",
+
+    "viewDetails": "View details",
+
+    "statusLIVE_DRAFT": "Draft",
+
+    "statusLIVE_OPEN": "Registration open",
+
+    "statusLIVE_BIDDING": "Bidding",
+
+    "statusLIVE_HAMMERED": "Hammered",
+
+    "statusLIVE_SETTLED": "Settled",
+
+    "statusLIVE_PASSED": "Passed (no sale)"
+
   }
 
 }

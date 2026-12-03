@@ -2229,6 +2229,158 @@
 
     "workingHoursPlaceholder": "如: 1200"
 
+  },
+
+  "auctionLive": {
+
+    "disclosure": "本平台真实拍卖业务由合作持牌拍卖机构依法开展。平台为网络技术服务提供者，不是拍卖人。",
+
+    "rules": "本次拍卖由上述持牌机构依法组织并主持，落槌由该机构拍卖师执行；竞买人保证金与成交价款向该机构线下支付；平台仅提供信息展示与技术服务，不接触交易资金、不收拍卖佣金。",
+
+    "confirmation": "拍卖人：{agency}（持牌机构）。买受人：{buyer}。落槌价：{price}。本成交由拍卖人依法确认，平台仅提供技术服务与代录留痕（recorder=platform_proxy 表示代录，不改变拍卖人认定）。",
+
+    "feeNotice": "买方佣金 3%、卖方佣金 2% 由持牌机构收取，平台不收拍卖佣金。",
+
+    "offlineFunds": "保证金与成交价款由买受人直接向合作持牌拍卖机构线下支付，平台不接触交易资金。",
+
+    "staffPending": "本场拍卖由合作持牌机构依法组织，当前结果待拍卖人确认，平台仅提供技术服务。",
+
+    "gateClosed": "拍卖业务尚未开放",
+
+    "emptyList": "暂无正在进行的真实拍卖，关注后续公告",
+
+    "agencyCreditLabel": "合作机构资质（非平台自有资质）",
+
+    "auctioneerPending": "拍卖师待就位",
+
+    "startPrice": "起拍价",
+
+    "reservePrice": "保留价",
+
+    "priceIncrement": "加价幅度",
+
+    "deposit": "保证金",
+
+    "startTime": "开拍时间",
+
+    "endTime": "结束时间",
+
+    "highestBid": "当前最高价",
+
+    "status": "状态",
+
+    "register": "报名参拍",
+
+    "registered": "已报名",
+
+    "duplicateRegistration": "您已报名，请勿重复提交",
+
+    "needLogin": "请先登录",
+
+    "offlinePay": "我已线下支付",
+
+    "offlinePaidRecorded": "线下支付登记已记录，待持牌机构核对确认",
+
+    "stubOffline": "STUB · 线下登记，平台不提供支付链接",
+
+    "payee": "线下收款方（合作持牌拍卖机构）",
+
+    "bid": "出价",
+
+    "minBid": "最低出价",
+
+    "bidSuccess": "出价成功",
+
+    "bidFailed": "出价失败",
+
+    "countdown": "剩余时间",
+
+    "biddingEnded": "竞价已结束",
+
+    "resultPending": "结果待确认",
+
+    "resultHammered": "已落槌",
+
+    "resultPassed": "流拍",
+
+    "settlement": "结算单",
+
+    "buyerPaid": "买受人实付",
+
+    "hammerPrice": "落槌价",
+
+    "commission": "佣金（全额归持牌机构）",
+
+    "offlinePaymentStatus": "线下付款状态",
+
+    "pickupGuide": "提货指引",
+
+    "pickupGuideDetail": "请与持牌拍卖机构线下联系办理付款与提货，平台不参与交付。",
+
+    "adminConsole": "真实拍卖管理台",
+
+    "publish": "发布场次",
+
+    "openBidding": "开竞价",
+
+    "confirmDeposit": "确认保证金已收",
+
+    "hammer": "落槌",
+
+    "recordSettlement": "结算登记",
+
+    "gateStatus": "总闸状态",
+
+    "gateOpen": "已开放",
+
+    "gateClosedShort": "未开放",
+
+    "adminConfirmTitle": "请确认线下核对",
+
+    "adminConfirmBody": "平台不接触资金，请与持牌机构线下核对",
+
+    "confirm": "确认",
+
+    "cancel": "取消",
+
+    "processing": "提交中…",
+
+    "actionDone": "操作已提交，请刷新核对",
+
+    "registrationIdInput": "报名记录 ID",
+
+    "registrationStatus": "报名状态",
+
+    "eligible": "已获竞价资格",
+
+    "notEligible": "待保证金确认",
+
+    "agency": "拍卖人（持牌机构）",
+
+    "auctioneer": "主持拍卖师",
+
+    "certificateNo": "证书编号",
+
+    "certificateValidTo": "证书有效期至",
+
+    "viewCertificate": "查看证书扫描件",
+
+    "detailBack": "返回真实拍卖列表",
+
+    "viewDetails": "查看详情",
+
+    "statusLIVE_DRAFT": "草稿",
+
+    "statusLIVE_OPEN": "报名中",
+
+    "statusLIVE_BIDDING": "竞价中",
+
+    "statusLIVE_HAMMERED": "已落槌",
+
+    "statusLIVE_SETTLED": "已结算",
+
+    "statusLIVE_PASSED": "流拍"
+
   }
 
 }
