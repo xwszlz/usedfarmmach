@@ -111,6 +111,12 @@ export default async function PublishGuidePage({
         >
           立即发布产品
         </Link>
+        <Link
+          href={`/${locale}/seller/parts/new`}
+          className="ml-3 inline-flex items-center gap-2 rounded-lg border border-primary-600 px-6 py-3 text-sm font-medium text-primary-700 hover:bg-primary-50"
+        >
+          发布零部件
+        </Link>
         <p className="mt-2 text-xs text-gray-400">发布免费</p>
       </div>
     </div>

@@ -114,6 +114,8 @@ export const mainNav: TopNavItem[] = [
 
       { href: "/seller/products/new", labelKey: "nav.publishProduct", highlight: true },
 
+      { href: "/seller/parts/new", labelKey: "nav.publishPart", highlight: false },
+
       { href: "/seller/guide", labelKey: "nav.publishGuide" },
 
       { href: "/seller/products", labelKey: "nav.sellerCenter" },
