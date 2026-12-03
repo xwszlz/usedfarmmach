@@ -395,14 +395,18 @@ export default function AuctionAgenciesAdminPage() {
                     </td>
                     <td className="px-6 py-3">
                       <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => verify(a.id)}
-                          disabled={verifyingId === a.id || rejectingId === a.id}
-                          className="rounded-md border border-blue-200 px-2 py-1 text-xs text-[#1E40AF] hover:bg-blue-50 disabled:opacity-50"
-                        >
-                          {verifyingId === a.id ? "核验中…" : a.status === "PENDING" ? "通过核验" : "人工核验"}
-                        </button>
+                        {a.status === "REVOKED" ? (
+                          <span className="text-xs text-gray-400">已吊销，不可核验</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => verify(a.id)}
+                            disabled={verifyingId === a.id || rejectingId === a.id}
+                            className="rounded-md border border-blue-200 px-2 py-1 text-xs text-[#1E40AF] hover:bg-blue-50 disabled:opacity-50"
+                          >
+                            {verifyingId === a.id ? "核验中…" : a.status === "PENDING" ? "通过核验" : "人工核验"}
+                          </button>
+                        )}
                         {a.status === "PENDING" && (
                           <button
                             type="button"

@@ -50,8 +50,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const { data } = validated;
   try {
-    const duplicate = await prisma.licensedAuctionAgency.findUnique({
-      where: { licenseNo: data.licenseNo },
+    // data.licenseNo 已是归一大写值；查重必须大小写不敏感，兼容存量库中的混合大小写旧档案。
+    const duplicate = await prisma.licensedAuctionAgency.findFirst({
+      where: { licenseNo: { equals: data.licenseNo, mode: "insensitive" } },
       select: { id: true },
     });
     if (duplicate) {

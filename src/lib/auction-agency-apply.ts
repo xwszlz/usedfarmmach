@@ -71,7 +71,8 @@ export function validateAgencyApply(
   now: Date = new Date()
 ): AgencyApplyValidation {
   const name = clean(body.name);
-  const licenseNo = clean(body.licenseNo);
+  // 证书编号与 unifiedCreditCode 同口径归一为大写，避免大小写两形绕过唯一约束。
+  const licenseNo = clean(body.licenseNo).toUpperCase();
   const unifiedCreditCode = clean(body.unifiedCreditCode).toUpperCase();
   const licenseAuthority = clean(body.licenseAuthority);
   const licenseValidToRaw = clean(body.licenseValidTo);

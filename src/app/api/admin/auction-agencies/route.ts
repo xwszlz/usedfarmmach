@@ -25,6 +25,8 @@ import { getTokenFromHeaders, verifyToken } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 const AGENCY_STATUS = ["PENDING", "ACTIVE", "SUSPENDED", "EXPIRED", "REVOKED"];
+/** verify 只能把未合作/暂停/过期状态恢复为 ACTIVE；REVOKED 必须重新走入驻流程。 */
+const VERIFIABLE_STATUS = ["PENDING", "SUSPENDED", "EXPIRED"];
 
 function assertAdmin(req: NextRequest): { payload: ReturnType<typeof verifyToken> } | { error: NextResponse } {
   const token = getTokenFromHeaders(req.headers);
@@ -131,7 +133,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
 /**
  * 显式人工审核：
- *   - verify：线下查验原件后写 ACTIVE + licenseVerifiedAt / licenseVerifiedBy；
+ *   - verify：仅 PENDING / SUSPENDED / EXPIRED 可写 ACTIVE + 核验留痕；REVOKED 禁止复活；
  *   - reject：写 REVOKED + licenseVerifiedBy，并清空 licenseVerifiedAt，逐商闸立即拒绝。
  *
  * POST 的「上传即核验」逻辑保持不变（存量兼容）；自助入驻不会走 POST，只会落 PENDING。
@@ -171,6 +173,18 @@ export async function PATCH(req: NextRequest): Promise<NextResponse> {
     const adminId = guard.payload!.userId;
 
     if (action === "verify") {
+      if (agency.status === "REVOKED") {
+        return NextResponse.json(
+          { success: false, error: "已吊销机构不得直接核验，请重新走入驻流程" },
+          { status: 409 }
+        );
+      }
+      if (!VERIFIABLE_STATUS.includes(agency.status)) {
+        return NextResponse.json(
+          { success: false, error: `当前状态 ${agency.status} 不得直接核验` },
+          { status: 409 }
+        );
+      }
       if (!agency.licenseValidTo) {
         return NextResponse.json(
           { success: false, error: "缺少证书有效期，不得人工核验" },

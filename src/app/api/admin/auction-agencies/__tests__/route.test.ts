@@ -86,6 +86,20 @@ describe("PATCH /api/admin/auction-agencies（A1 审核闭环）", () => {
     expect(checkAuctionAgencyLicense({ ...PENDING_AGENCY, ...data }, NOW)).toEqual({ ok: true });
   });
 
+  it("REVOKED → verify 返回 409，状态不变", async () => {
+    adminLogin();
+    vi.mocked(prisma.licensedAuctionAgency.findUnique).mockResolvedValueOnce({
+      ...PENDING_AGENCY,
+      status: "REVOKED",
+      licenseVerifiedBy: "admin-0",
+    } as any);
+    const res = await PATCH(req({ id: "agency-1", action: "verify" }));
+    expect(res.status).toBe(409);
+    const json = await res.json();
+    expect(json.error).toContain("已吊销机构不得直接核验");
+    expect(prisma.licensedAuctionAgency.update).not.toHaveBeenCalled();
+  });
+
   it("reject 后 REVOKED + 核验留痕，逐商闸仍拒绝", async () => {
     adminLogin();
     const res = await PATCH(req({ id: "agency-1", action: "reject" }));

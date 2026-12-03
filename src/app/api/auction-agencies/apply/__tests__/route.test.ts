@@ -5,6 +5,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     licensedAuctionAgency: {
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
       create: vi.fn(),
     },
   },
@@ -51,6 +52,7 @@ beforeEach(() => {
   vi.mocked(getTokenFromHeaders).mockReturnValue(null);
   vi.mocked(verifyToken).mockReturnValue(null);
   vi.mocked(prisma.licensedAuctionAgency.findUnique).mockResolvedValue(null);
+  vi.mocked(prisma.licensedAuctionAgency.findFirst).mockResolvedValue(null);
   vi.mocked(prisma.licensedAuctionAgency.create).mockImplementation(({ data }: any) =>
     ({
       id: "agency-1",
@@ -82,10 +84,31 @@ describe("POST /api/auction-agencies/apply", () => {
 
   it("证书编号重复 → 409，不创建", async () => {
     login();
-    vi.mocked(prisma.licensedAuctionAgency.findUnique).mockResolvedValueOnce({ id: "existing" } as any);
+    vi.mocked(prisma.licensedAuctionAgency.findFirst).mockResolvedValueOnce({ id: "existing" } as any);
     const res = await POST(req(VALID));
     expect(res.status).toBe(409);
     expect(prisma.licensedAuctionAgency.create).not.toHaveBeenCalled();
+  });
+
+  it("licenseNo 大小写两形提交第二次 → 409，且出口归一为大写", async () => {
+    login();
+    vi.mocked(prisma.licensedAuctionAgency.findFirst)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "existing-normalized" } as any);
+
+    const first = await POST(req(VALID));
+    expect(first.status).toBe(201);
+    const createArg = vi.mocked(prisma.licensedAuctionAgency.create).mock.calls[0][0] as any;
+    expect(createArg.data.licenseNo).toBe("HEB-AUC-2026-001");
+
+    const second = await POST(req({ ...VALID, licenseNo: "heb-auc-2026-001" }));
+    expect(second.status).toBe(409);
+    expect(prisma.licensedAuctionAgency.create).toHaveBeenCalledTimes(1);
+    const duplicateQuery = vi.mocked(prisma.licensedAuctionAgency.findFirst).mock.calls[1]?.[0] as any;
+    expect(duplicateQuery?.where.licenseNo).toEqual({
+      equals: "HEB-AUC-2026-001",
+      mode: "insensitive",
+    });
   });
 
   it("过期证书 → 400", async () => {
