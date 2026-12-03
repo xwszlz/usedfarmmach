@@ -9589,5 +9589,62 @@ export const I18N_DICT: Record<string, I18nEntry> = {
     "fr": "Pièce héritée",
     "hi": "पुराना पुर्जा",
   },
+  "持牌拍卖机构自助入驻": {
+    "en": "Licensed Auction Institution Self-Service Application",
+  },
+  "真实拍卖业务由合作持牌机构依法开展，佣金归机构；平台仅提供流量、技术与撮合服务。": {
+    "en": "Live auctions are conducted lawfully by partner licensed auction institutions, which collect their own commissions. The platform only provides traffic, technology and matchmaking services.",
+  },
+  "提交资料后由平台人工核验；核验通过且机构状态为合作中，并满足全站总闸条件后，方可参与真实拍卖。": {
+    "en": "After submission, the platform reviews the documents manually. Live auctions are available only after approval, ACTIVE agency status and the global feature gate.",
+  },
+  "机构法定全称": {
+    "en": "Legal Name of Institution",
+  },
+  "《拍卖经营批准证书》编号": {
+    "en": "Auction Operation Permit No.",
+  },
+  "统一社会信用代码": {
+    "en": "Unified Social Credit Code",
+  },
+  "发证机关": {
+    "en": "Issuing Authority",
+  },
+  "证书有效期至": {
+    "en": "Permit Valid Until",
+  },
+  "对接联系人": {
+    "en": "Contact Person",
+  },
+  "证书扫描件（自有 OSS 地址或站内相对路径）": {
+    "en": "Permit Scan (own OSS URL or site-relative path)",
+  },
+  "申请理由（选填）": {
+    "en": "Application Note (Optional)",
+  },
+  "提交后状态：待平台核验": {
+    "en": "Status after submission: Pending platform review",
+  },
+  "申请已提交，待平台核验": {
+    "en": "Application submitted, pending platform review",
+  },
+  "提交申请不代表已获准开拍；资质经平台人工核验且机构状态为合作中，并通过全站总闸后，方可参与真实拍卖。": {
+    "en": "Submitting an application does not grant permission to conduct auctions. Only after manual review, ACTIVE status and the global feature gate may the institution participate in live auctions.",
+  },
+  "请先登录后再提交入驻申请": {
+    "en": "Please sign in before submitting the application",
+  },
+  "入驻申请提交失败，请稍后再试": {
+    "en": "Failed to submit application, please try again later",
+  },
+  "返回拍卖频道": {
+    "en": "Back to Auction Channel",
+  },
+  "提交中…": {
+    "en": "Submitting…",
+  },
+  "以下差异化能力将在合作持牌机构资质核验通过后陆续开放（内部预览）": {
+    "en": "The following capabilities will be rolled out after partner licensed auction institutions pass review (internal preview).",
+  },
 
 };

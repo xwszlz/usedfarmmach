@@ -409,6 +409,21 @@ export default function BargainsClient({
             <p className="mt-1">{t("offlineFunds")}</p>
           </div>
 
+          {/* A1: 持牌机构自助入驻入口（两站同口径；入驻仅落 PENDING 待核验） */}
+          <div className="rounded-xl border border-blue-200 bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-gray-700">
+                {tr("真实拍卖业务由合作持牌机构依法开展，佣金归机构；平台仅提供流量、技术与撮合服务。")}
+              </p>
+              <Link
+                href={`/${locale}/auctions/agency-apply`}
+                className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-[#1E40AF] hover:bg-blue-100"
+              >
+                {tr("持牌拍卖机构自助入驻")}
+              </Link>
+            </div>
+          </div>
+
           {/* U1：真实拍卖场次列表（只读 GET /api/auctions/live） */}
           {liveLoading ? (
             <div className="flex justify-center py-16">
