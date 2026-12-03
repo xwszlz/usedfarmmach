@@ -1,7 +1,10 @@
 /**
- * P2 真实拍卖（LIVE）共享守卫
+ * 真实拍卖（LIVE）共享守卫 · 拍卖 v2
  *
- * - assertCnOnly：真实拍卖仅限 .cn 站点（路径C 合规硬开关，避免 .com 触国内拍卖资质红线）。
+ * 口径：平台不申请拍卖资质；两站全开放；引入合作持牌拍卖机构入驻，
+ * 平台只提供流量 / 技术 / 撮合，佣金归机构。站点兼容别名恒放行，
+ * 真实业务一律先过 SystemConfig 总闸，再按场次 / 机构逐项校验资质。
+ *
  * - assertUser：任意已登录用户（报名 / 竞价）。
  * - assertAuctionAdmin：平台管理员 / 超级管理员（发布 / 保证金确认 / 结算 等平台运营操作）。
  * - assertAuctionStaff：平台身份（超管 / 管理员，仅代录）**或** 合作持牌机构操作员（法定落槌主体，落槌权，合规红线 #1）。
@@ -12,10 +15,10 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getTokenFromHeaders, verifyToken } from "@/lib/auth";
-import { isCnSite } from "@/config/site";
 import { prisma } from "@/lib/db";
 import {
   assertAuctioneerLicense,
+  auctionLicenseDenyResponse,
   checkAuctionAgencyLicense,
 } from "@/lib/auction-license-guards";
 
@@ -25,13 +28,41 @@ export type Guard =
   | { ok: true; payload: AuthPayload | null }
   | { ok: false; error: NextResponse };
 
-/** 真实拍卖（LIVE）仅限 .cn 站点 */
+/** v2 站点兼容别名：两站全开放，恒放行；新代码请走总闸守卫。 */
 export function assertCnOnly(): Guard {
-  if (!isCnSite()) {
+  return { ok: true, payload: null };
+}
+
+/** 拍卖 v2 总闸：SystemConfig 缺省关闭，只有显式 "true" 才开放全站 LIVE 拍卖。 */
+export async function assertAuctionFeatureEnabled(): Promise<Guard> {
+  const config = await prisma.systemConfig.findUnique({
+    where: { key: "auction_live_qualification_granted" },
+    select: { value: true },
+  });
+  if (!config || config.value !== "true") {
     return {
       ok: false,
-      error: NextResponse.json({ success: false, error: "真实拍卖仅限 .cn 站点" }, { status: 403 }),
+      error: NextResponse.json({ success: false, error: "拍卖业务尚未开放" }, { status: 403 }),
     };
+  }
+  return { ok: true, payload: null };
+}
+
+/** 逐拍卖商资质闸：ACTIVE + 已人工核验 + 证书有效期未过期。 */
+export async function assertVerifiedAgency(agencyId?: string | null): Promise<Guard> {
+  if (!agencyId) {
+    return {
+      ok: false,
+      error: NextResponse.json(
+        { success: false, error: "该场拍卖未指定合作持牌拍卖机构，不得开拍" },
+        { status: 403 }
+      ),
+    };
+  }
+  const agency = await prisma.licensedAuctionAgency.findUnique({ where: { id: agencyId } });
+  const check = checkAuctionAgencyLicense(agency);
+  if (!check.ok) {
+    return { ok: false, error: auctionLicenseDenyResponse(check.reason) };
   }
   return { ok: true, payload: null };
 }

@@ -1,7 +1,7 @@
 /**
  * P2 真实拍卖（LIVE）— 结算
  * POST /api/auctions/live/settle
- * 权限：平台管理员（结算属平台资金运营操作；落槌权另由合作持牌拍卖机构行使）  站点：仅 .cn
+ * 权限：平台管理员（结算属平台资金运营操作；落槌权另由合作持牌拍卖机构行使）  站点：两站全开放（受总闸控制）
  *
  * 资金清算（路径C：合作持牌拍卖企业代收代付并收取佣金，平台不收取交易佣金、不碰资金）：
  *   1) 买受人价款到账（buyerPaid 已含买方佣金）；
@@ -10,13 +10,13 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { assertCnOnly, assertAuctionAdmin } from "@/lib/auction-live-guards";
+import { assertAuctionFeatureEnabled, assertAuctionAdmin } from "@/lib/auction-live-guards";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const cn = assertCnOnly();
-  if (!cn.ok) return cn.error;
+  const gate = await assertAuctionFeatureEnabled();
+  if (!gate.ok) return gate.error;
   const admin = assertAuctionAdmin(req);
   if (!admin.ok) return admin.error;
 

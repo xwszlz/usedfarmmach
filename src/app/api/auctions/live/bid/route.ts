@@ -1,7 +1,7 @@
 /**
  * P2 真实拍卖（LIVE）— 竞价（英式递增）
  * POST /api/auctions/live/bid
- * 权限：已报名且保证金已确认的竞买人  站点：仅 .cn
+ * 权限：已报名且保证金已确认的竞买人  站点：两站全开放（受总闸控制）
  *
  * 规则：状态须 LIVE_BIDDING；出价 ≥ 当前最高价 + 加价幅度（priceIncrement）；须在 endTime 前；
  *      事务内翻转 isWinning 并更新拍卖最高价 / 出价人数。
@@ -9,13 +9,13 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { assertCnOnly, assertUser } from "@/lib/auction-live-guards";
+import { assertAuctionFeatureEnabled, assertUser } from "@/lib/auction-live-guards";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const cn = assertCnOnly();
-  if (!cn.ok) return cn.error;
+  const gate = await assertAuctionFeatureEnabled();
+  if (!gate.ok) return gate.error;
   const user = assertUser(req);
   if (!user.ok) return user.error;
   const bidderId = user.payload!.userId;

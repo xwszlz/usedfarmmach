@@ -1,7 +1,7 @@
 /**
  * P2 真实拍卖（LIVE）— 保证金
  * POST /api/auctions/live/deposit
- * 站点：仅 .cn
+ * 站点：两站全开放（受总闸控制）
  *
  * action=create：已报名用户发起保证金支付单（持牌代收代付，路径C）。
  *   —— 资金不入境平台，平台仅记录意向；STUB 返回 mock payUrl，待接入持牌清算。
@@ -10,13 +10,13 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { assertCnOnly, assertUser, assertAuctionAdmin } from "@/lib/auction-live-guards";
+import { assertAuctionFeatureEnabled, assertUser, assertAuctionAdmin } from "@/lib/auction-live-guards";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const cn = assertCnOnly();
-  if (!cn.ok) return cn.error;
+  const gate = await assertAuctionFeatureEnabled();
+  if (!gate.ok) return gate.error;
 
   let body: { action?: string; auctionId?: string; registrationId?: string };
   try {
