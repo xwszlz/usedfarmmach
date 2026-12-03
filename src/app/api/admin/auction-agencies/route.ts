@@ -21,12 +21,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getTokenFromHeaders, verifyToken } from "@/lib/auth";
+import { canVerifyAgencyStatus } from "@/lib/auction-agency-status";
 
 export const dynamic = "force-dynamic";
 
 const AGENCY_STATUS = ["PENDING", "ACTIVE", "SUSPENDED", "EXPIRED", "REVOKED"];
-/** verify 只能把未合作/暂停/过期状态恢复为 ACTIVE；REVOKED 必须重新走入驻流程。 */
-const VERIFIABLE_STATUS = ["PENDING", "SUSPENDED", "EXPIRED"];
 
 function assertAdmin(req: NextRequest): { payload: ReturnType<typeof verifyToken> } | { error: NextResponse } {
   const token = getTokenFromHeaders(req.headers);
@@ -179,7 +178,7 @@ export async function PATCH(req: NextRequest): Promise<NextResponse> {
           { status: 409 }
         );
       }
-      if (!VERIFIABLE_STATUS.includes(agency.status)) {
+      if (!canVerifyAgencyStatus(agency.status)) {
         return NextResponse.json(
           { success: false, error: `当前状态 ${agency.status} 不得直接核验` },
           { status: 409 }

@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { canVerifyAgencyStatus } from "@/lib/auction-agency-status";
 
 interface Agency {
   id: string;
@@ -395,9 +396,8 @@ export default function AuctionAgenciesAdminPage() {
                     </td>
                     <td className="px-6 py-3">
                       <div className="flex flex-wrap gap-2">
-                        {a.status === "REVOKED" ? (
-                          <span className="text-xs text-gray-400">已吊销，不可核验</span>
-                        ) : (
+                        {/* 白名单与后端 PATCH verify 共用 src/lib/auction-agency-status.ts，避免状态漂移 */}
+                        {canVerifyAgencyStatus(a.status) ? (
                           <button
                             type="button"
                             onClick={() => verify(a.id)}
@@ -406,6 +406,10 @@ export default function AuctionAgenciesAdminPage() {
                           >
                             {verifyingId === a.id ? "核验中…" : a.status === "PENDING" ? "通过核验" : "人工核验"}
                           </button>
+                        ) : (
+                          <span className="text-xs text-gray-400">
+                            {a.status === "REVOKED" ? "已吊销，不可核验" : "已核验，无需重复操作"}
+                          </span>
                         )}
                         {a.status === "PENDING" && (
                           <button
