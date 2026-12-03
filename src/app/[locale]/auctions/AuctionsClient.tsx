@@ -361,7 +361,7 @@ export default function BargainsClient({
                         <div className="flex items-center justify-between text-xs text-gray-500 pt-1 border-t border-gray-50">
                           <span>{tr("报价 {n} 人").replace("{n}", String(bargain._count.bids))}</span>
                           <span className="text-[#1E40AF] font-medium">
-                            {bargain.seller.companyName || bargain.seller.username || (tr("平台自营"))}
+                            {bargain.seller.companyName || bargain.seller.username || (tr("平台撮合服务"))}
                           </span>
                         </div>
                       </div>

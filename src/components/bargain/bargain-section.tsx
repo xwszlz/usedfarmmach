@@ -375,7 +375,7 @@ export default function BargainSection({ auctionId, locale, sellerId }: BargainS
               : tr("已有 {n} 人询价").replace("{n}", String(bargain.totalBidders))}
           </span>
           <span className="text-[#1E40AF] font-semibold">
-            {bargain.seller.companyName || bargain.seller.username || (tr("平台自营"))}
+            {bargain.seller.companyName || bargain.seller.username || (tr("平台撮合服务"))}
           </span>
         </div>
       </div>
