@@ -1,4 +1,5 @@
-// 灌库端汇率卡守卫断言（无依赖，node 直接跑）
+// 灌库端「全站零写死牌价」守卫断言（无依赖，node 直接跑）
+// 老板拍板 2026-12-03：任何卡（不限主题）只要含写死牌价，灌库时一律跳过。
 const assert = require('assert');
 const { shouldSkipFxCard } = require('./import-intelligence-to-cn.js');
 
@@ -19,14 +20,14 @@ const good = {
 };
 assert.strictEqual(shouldSkipFxCard(good), false, '占位符汇率卡应放行');
 
-// 3) 非汇率主题卡，即使正文提到 7.91 → 放行
+// 3) 非汇率主题卡，但正文含写死牌价 → 也跳过（全站零写死牌价口径）
 const normal = {
   tags: JSON.stringify(['重点机型', '国际挂牌价', '真实样本']),
   region: '全球',
   text: '重点机型真实挂牌：Lexion 8600 EUR477K（11-29）',
   detailedContent: '折人民币按 EUR/CNY=7.91、USD/CNY=7.25 现算。',
 };
-assert.strictEqual(shouldSkipFxCard(normal), false, '非汇率卡不应被跳过');
+assert.strictEqual(shouldSkipFxCard(normal), true, '非汇率卡含写死牌价也应跳过');
 
 // 4) text 以 EUR/CNY 开头但无 tags 的写死卡 → 也跳过
 const badNoTags = {
@@ -57,13 +58,13 @@ const detailOnly = {
 };
 assert.strictEqual(shouldSkipFxCard(detailOnly), true, '折叠态写死也应跳过');
 
-// 8) 折叠态合规占位符（含其它字段残留旧数字）→ 放行，服务端替换折叠态
+// 8) 折叠态占位符，但详细内容残留写死牌价 → 跳过（全站零写死：服务端只替换占位符）
 const textDynamic = {
   tags: JSON.stringify(['汇率']),
   text: 'EUR/CNY {{EUR/CNY}}（{{RATE_DATE}} 实时）',
   detailedContent: '旧表 EUR/CNY 7.91 仅供参考',
 };
-assert.strictEqual(shouldSkipFxCard(textDynamic), false, '折叠态动态卡应放行');
+assert.strictEqual(shouldSkipFxCard(textDynamic), true, '详细内容残留写死牌价也应跳过');
 
 // 9) 纯说明性汇率卡（无任何写死牌价）→ 放行，不误伤
 const explainOnly = {
@@ -126,4 +127,20 @@ const gluedNoTag = {
 };
 assert.strictEqual(shouldSkipFxCard(gluedNoTag), true, '无空格紧贴中文的货币对前缀应识别');
 
-console.log('fx-guard checks passed (16 assertions)');
+// 17) 全站零写死：纯套利卡（非汇率主题）正文写死 EUR/CNY=7.91 → 跳过
+const arbitrageCard = {
+  tags: JSON.stringify(['套利榜', '克拉斯980', '俄线']),
+  text: '克拉斯980(2016)套利率155.2%，单台毛利222万，俄线优先排产',
+  detailedContent: '## 套利榜\n| 机型 | 国内成本 | 国际挂牌 |\n| 克拉斯980 | 143万 | 365万（EUR/CNY=7.91 折算） |',
+};
+assert.strictEqual(shouldSkipFxCard(arbitrageCard), true, '套利卡正文写死牌价也应跳过');
+
+// 18) 全站零写死：占位符版非汇率卡（EUR 挂牌价 + {{EUR/CNY}}）→ 放行
+const arbitrageDynamic = {
+  tags: JSON.stringify(['套利榜', '克拉斯980']),
+  text: '克拉斯980(2016)套利率155.2%（按 {{EUR/CNY}} 实时折算）',
+  detailedContent: '| EUR/CNY | {{EUR/CNY}} | 实时同步 |',
+};
+assert.strictEqual(shouldSkipFxCard(arbitrageDynamic), false, '占位符版套利卡应放行');
+
+console.log('fx-guard checks passed (18 assertions)');
