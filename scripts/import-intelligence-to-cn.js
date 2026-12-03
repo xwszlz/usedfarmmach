@@ -37,32 +37,20 @@ const INTEL_FIELDS = [
 // 注意：其余 String? 字段收 null 是合法的，不能一刀切把 null 全删。
 const REQUIRED_SCALARS = ['date', 'icon', 'region', 'tags', 'text'];
 
-// FX guard (2026-12-03): a hardcoded-FX card is re-imported into .cn on every
-// deploy via export->deploy->import; manual soft-delete is washed away.
-// Two rules, neither enumerates specific numbers:
-//   1) placeholder card ({{EUR/CNY}} etc.) -> always pass through; /api/intelligence
-//      replaces it server-side on every request.
-//   2) FX-topic card carrying a written-down quote -> skip. The quote regex
-//      tolerates Chinese verbs ("EUR/CNY 升至 7.91") and both "," / "." decimals,
-//      so any future rate is caught. Purely explanatory cards with no quote pass.
-// Topic detection must accept a bare currency-pair tag ("EUR/CNY") and a prefix
-// glued to Chinese ("EUR/CNY回升至7.90") — QA found both leaks on 2026-08-12.
-const FX_PLACEHOLDER_RE = /\{\{(?:EUR\/CNY|USD\/CNY|GBP\/CNY|EUR\/RUB|RATE_DATE)\}\}/;
+// FX guard (2026-12-03): "zero written-down rates site-wide" (owner decision).
+// ANY card — FX-topic or not — that carries a hardcoded quote in text,
+// detailedContent or any translation is skipped at import time, so the weekly
+// export->deploy->import cycle can never revive a stale rate again.
+// Placeholder cards ({{EUR/CNY}} etc.) contain no literal quote, so they pass
+// through and /api/intelligence replaces them server-side on every request.
+// The regex enumerates no specific number, tolerates Chinese glued to the pair
+// ("EUR/CNY回升至7.90"), a leading "=" ("EUR/CNY=7.91"), table cells, and both
+// "." / "," decimal separators — any future written-down rate is caught.
 const HARDCODED_FX_RE = /(?:EUR|USD|GBP)\/(?:CNY|RUB)[^\d]{0,12}\d+[.,]\d+/i;
-const FX_PAIR_RE = /^(?:EUR|USD|GBP)\/(?:CNY|RUB)$/i;
 
 function shouldSkipFxCard(it) {
   if (!it || typeof it !== 'object') return false;
-  let tags = [];
-  try { tags = JSON.parse(it.tags || '[]'); } catch (_) { tags = []; }
-  const text = String(it.text || '').trim();
-  const isFxTopic = (Array.isArray(tags) && tags.some((t) => {
-      const s = String(t).trim();
-      return s === '汇率' || FX_PAIR_RE.test(s);
-    })) || /^(?:EUR|USD|GBP)\/(?:CNY|RUB)/i.test(text);
-  if (!isFxTopic) return false;
-  if (FX_PLACEHOLDER_RE.test(text)) return false;
-  const content = [text, it.detailedContent, it.textEn, it.detailedContentEn,
+  const content = [it.text, it.detailedContent, it.textEn, it.detailedContentEn,
     it.textRu, it.detailedContentRu].filter(Boolean).join(' ');
   return HARDCODED_FX_RE.test(content);
 }
