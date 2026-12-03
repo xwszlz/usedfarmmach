@@ -60,6 +60,7 @@ function renderGeneric(locales) {
  * 当前 messages/ 仅 ${locales.length} 语；W2-3 补齐 16 语后重跑 codegen 即生成 24 路。
  * 静态 import 是必须的：动态模板 import 会让 webpack 把整个 messages/ 目录
  * 打进每个站点的 chunk 图，.cn 因此夹带多余字典（.dockerignore 挡不住）。
+ * 已由本 codegen 内建 en 打底 merge（含 auctionLive 等新命名空间），regen 会保留。
  */
 import type { AbstractIntlMessages } from "next-intl";
 ${imports}
@@ -72,11 +73,14 @@ ${entries}
 export const DICT_BUNDLE_COUNT = ${locales.length};
 
 /**
- * 按 locale 取字典。缺失语种（W2-3 字典未到位前）回退 en，
- * 保证 PR-04 放通的 24 语路由不会 500 —— 但内容是英文，不是等价翻译。
+ * 按 locale 取字典：本语字典缺键时以 en 打底回落（例如 9 语新增的 auctionLive 命名空间），
+ * 既避免 createTranslator 露出原始键，也保持 zh/en 全量键由本语字典覆盖。
+ * 整份字典缺失（W2-3 未到位的 13 语）仍回落 en，保证 24 语路由不会 500。
  */
 export function getMessagesForLocale(locale: string): AbstractIntlMessages {
-  return MESSAGES[locale] ?? MESSAGES.en;
+  const current = MESSAGES[locale];
+  if (!current) return MESSAGES.en;
+  return { ...MESSAGES.en, ...current };
 }
 `;
 }
