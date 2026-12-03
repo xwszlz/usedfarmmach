@@ -27,6 +27,8 @@ export function RegisterDialog({ auctionId, registered, onChanged }: RegisterDia
     try {
       const result = await postLiveAction("register", { auctionId });
       if (result.alreadyRegistered === true) {
+        // 幂等命中：刷新服务端报名态，避免竞态下按钮仍可重复点击；不误报新增成功。
+        await onChanged();
         setMessage(t("duplicateRegistration"));
         return;
       }
