@@ -189,7 +189,12 @@ function toSurvey(auction: AuctionWithProduct): LiveAuctionSurvey {
     nameplate: null,
     certificate: null,
     fuelType: product?.engineType ?? null,
-    equipmentSource: product?.country || product?.brand?.originCountry || null,
+    // 设备来源（单台设备的产地来源）目前没有权威字段，恒为 null：
+    // - product.country 由 location 自由文本解析，表示「设备所在地国家」，不是产地；
+    // - product.brand.originCountry 是「品牌国别」，同样不能代表这一台设备的来源。
+    // 德国品牌二手机放在中国山东，两种取法都会得出错误结论（CN 或 DE），属语义造假。
+    // 无数据源一律留 null，前端显示「—」；保留字段占位，待未来接入权威字段再填。
+    equipmentSource: null,
   };
 }
 

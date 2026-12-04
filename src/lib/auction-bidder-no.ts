@@ -5,6 +5,11 @@
  * - 只用服务端环境变量 AUCTION_BIDDER_NO_HMAC_SECRET 派生密钥，绝不硬编码、绝不下发前端；
  * - 输出固定 8 位 hex，不含 bidderId 原值、不可枚举；
  * - 同一场次内做碰撞检测；无法消解或无密钥时返回 null，由调用方 fail-closed 留空出价记录。
+ *
+ * 🔴 部署必配（见 .env.example 同名条目）：
+ *   .cn 写入 ECS /opt/cn/.env.cn；.com 写入 Vercel Environment Variables。
+ *   漏配时本函数静默返回 null ⇒ 详情页 bidHistory 永久为空（不报错，仅表现为「没有出价记录」）。
+ *   这里刻意不提供任何内置默认密钥：fail-closed 优先于功能可用性。
  */
 import { createHmac } from "node:crypto";
 
