@@ -19,7 +19,9 @@ import {
   LicensedAgencyCredit,
   type LicensedAgencyCreditData,
 } from "@/components/auction/licensed-agency-credit";
-import { fetchLiveDetailWithToken } from "./live-api";
+import { fetchLiveDetailWithToken, getClientToken } from "./live-api";
+import AuctionAiDecisionPanel from "./AuctionAiDecisionPanel";
+import AiSalesStrategyCard from "@/components/product/ai-sales-strategy-card";
 import { RegisterDialog } from "./RegisterDialog";
 import { DepositPanel } from "./DepositPanel";
 import { BidPanel } from "./BidPanel";
@@ -62,6 +64,36 @@ export function LiveAuctionDetail({ detail, locale, isAdmin }: LiveAuctionDetail
       active = false;
     };
   }, [detail.id]);
+
+  /**
+   * AI 销售策略卡权限（additive）：该卡含联系方式解锁，只能给产品卖家或管理员。
+   * 复用 /api/seller/products/[id] GET 既有归属判定（owner/admin/editor=200，
+   * 未登录=401、非归属=403、不存在=404），任何异常一律按「非卖家」处理 → 卡片不渲染。
+   * 不新增后端接口、不改判权口径；普通买家永远拿不到这张卡。
+   */
+  const [isProductOwner, setIsProductOwner] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const productId = detail.productId;
+    const token = getClientToken();
+    if (!productId || !token) {
+      setIsProductOwner(false);
+      return;
+    }
+    void fetch(`/api/seller/products/${encodeURIComponent(productId)}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      cache: "no-store",
+    })
+      .then((res) => {
+        if (active) setIsProductOwner(res.status === 200);
+      })
+      .catch(() => {
+        if (active) setIsProductOwner(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [detail.productId]);
 
   const handleChanged = useCallback(async () => {
     const fresh = await fetchLiveDetailWithToken(detail.id);
@@ -158,6 +190,11 @@ export function LiveAuctionDetail({ detail, locale, isAdmin }: LiveAuctionDetail
           </div>
         </section>
 
+        {/* AI 决策面板（additive）：位于 hero 之后、参拍闸/操作区之前。
+            买家可见估值区间 + 买家向深度分析 + 视觉识别（非卖家自动只读）；
+            含联系方式解锁的销售策略卡不在此处，只在下方卖家/admin 操作区按权限渲染。 */}
+        <AuctionAiDecisionPanel detail={current} locale={locale} />
+
         {!showActions ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center text-sm text-amber-800">
             <p className="text-base font-semibold">{t("gateClosed")}</p>
@@ -213,6 +250,41 @@ export function LiveAuctionDetail({ detail, locale, isAdmin }: LiveAuctionDetail
                 status={current.status}
                 onChanged={handleChanged}
               />
+            )}
+            {/* AI 销售策略（additive）：含买家线索联系方式解锁，只挂在卖家/admin 操作区。
+                普通买家即使带 token 重取详情也不会渲染这张卡；归属判权复用既有 seller API。 */}
+            {(current.isAdmin || isAdmin || isProductOwner) && current.productId && (
+              <section className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm md:p-8">
+                <div className="mb-4 border-b border-emerald-100 pb-3">
+                  <h2 className="text-lg font-bold text-gray-900">
+                    {locale === "zh"
+                      ? "AI 销售策略（卖家专用）"
+                      : "AI Sales Strategy (Seller Only)"}
+                  </h2>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {locale === "zh"
+                      ? "该能力含买家线索联系方式解锁，仅产品卖家或管理员可用。"
+                      : "Includes buyer-lead contact unlock — available to the product seller or admins only."}
+                  </p>
+                </div>
+                <AiSalesStrategyCard
+                  productId={current.productId}
+                  productName={
+                    `${current.productSummary?.brandName ?? ""} ${current.productSummary?.modelName ?? ""}`.trim() ||
+                    current.title
+                  }
+                  category={current.productSummary?.categoryName}
+                  imageUrls={current.productSummary?.imageUrls ?? []}
+                  videoUrls={current.productSummary?.videoUrls ?? []}
+                  locale={locale}
+                  isChineseBrand={current.productSummary?.isChineseBrand}
+                  brandName={current.productSummary?.brandName}
+                  modelName={current.productSummary?.modelName}
+                  year={current.productSummary?.year}
+                  region={current.productSummary?.location}
+                  sellerPrice={current.productSummary?.priceCny}
+                />
+              </section>
             )}
           </div>
         )}
