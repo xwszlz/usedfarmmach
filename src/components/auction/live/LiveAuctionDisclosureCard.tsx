@@ -56,7 +56,8 @@ export function LiveAuctionDisclosureCard({
     { zh: "铭牌", en: "Nameplate", value: survey?.nameplate ?? null },
     { zh: "合格证", en: "Certificate of conformity", value: survey?.certificate ?? null },
     { zh: "燃料类型", en: "Fuel type", value: survey?.fuelType ?? null },
-    { zh: "设备来源", en: "Equipment source", value: survey?.equipmentSource ?? null },
+    // 无权威产地字段：后端恒 null，这里也强制不渲染任何拼凑值，统一显示「—」。
+    { zh: "设备来源", en: "Equipment source", value: null },
   ];
 
   const attachments = [
