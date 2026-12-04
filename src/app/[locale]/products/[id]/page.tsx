@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getTranslations } from "next-intl/server";
 import { setRequestLocale } from "next-intl/server";
+import { verifyToken } from "@/lib/auth";
+import { getLiveDetail } from "@/lib/auction-live-data";
+import type { LiveDetail } from "@/lib/auction-live-types";
+import { AuctionFusionHeader } from "@/components/auction/live/AuctionFusionHeader";
+import { AuctionFusionPanel } from "@/components/auction/live/AuctionFusionPanel";
+import AuctionAiDecisionPanel from "@/components/auction/live/AuctionAiDecisionPanel";
 import { ImageGallery } from "@/components/product/image-gallery";
 import { SpecificationTable } from "@/components/product/specification-table";
 import { StandardDescription } from "@/components/product/standard-description";
@@ -37,6 +44,15 @@ import { buildZohoInspectionUrl } from "@/lib/inspection/zoho-url";
 export const dynamic = "force-dynamic";
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://usedfarmmach.com";
+
+/** 与拍卖详情 RSC 完全同构的登录态读取，供 FR500 融合态补齐 viewerId / isAdmin。 */
+function getTokenFromHeaders(headersList: Headers): string | null {
+  const auth = headersList.get("authorization");
+  if (auth?.startsWith("Bearer ")) return auth.slice(7);
+  const cookie = headersList.get("cookie");
+  const match = cookie?.match(/token=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
 
 export async function generateMetadata({
   params,
@@ -138,10 +154,13 @@ function buildMainTitle(
 
 export default async function ProductDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ auctionId?: string | string[] | undefined }>;
 }) {
   const { locale, id } = await params;
+  const sp = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("products.detail");
 
@@ -171,6 +190,52 @@ export default async function ProductDetailPage({
   const langKey2 = `name${locale.charAt(0).toUpperCase()}${locale.slice(1)}` as keyof typeof product.brand;
   const brandName = (product.brand as any)[langKey2] || product.brand.nameEn || product.brand.nameZh;
   const categoryName = (product.category as any)[langKey2] || product.category.nameEn || product.category.nameZh;
+
+  /**
+   * FR500 融合态：?auctionId=... 才触发。取数失败 / 场次与产品不匹配一律退回普通产品页，
+   * 保证 additive-only；viewerId 与 isAdmin 取法对齐 /auctions/live/[id] RSC。
+   */
+  const auctionIdParam = sp?.auctionId;
+  const auctionId =
+    typeof auctionIdParam === "string"
+      ? auctionIdParam
+      : Array.isArray(auctionIdParam)
+        ? auctionIdParam[0]
+        : undefined;
+
+  let viewerId: string | null = null;
+  let viewerIsAdmin = false;
+  try {
+    const token = getTokenFromHeaders(headers());
+    const payload = token ? verifyToken(token) : null;
+    viewerId = payload?.userId ?? null;
+    viewerIsAdmin = payload?.role === "admin" || payload?.role === "super_admin";
+  } catch {
+    viewerId = null;
+    viewerIsAdmin = false;
+  }
+
+  let auctionDetail: LiveDetail | null = null;
+  if (auctionId) {
+    try {
+      const live = await getLiveDetail(auctionId, viewerId, { isAdmin: viewerIsAdmin });
+      if (live && live.productId === product.id) {
+        // 品牌/品类按产品页的 locale 口径覆盖拍卖快照，避免融合态文案跳变；
+        // 图片/视频沿用 getImageUrl/getVideoUrl 产出的绝对 URL，不重复加工。
+        auctionDetail = {
+          ...live,
+          productSummary: live.productSummary
+            ? { ...live.productSummary, brandName, categoryName }
+            : undefined,
+        };
+      } else if (live) {
+        console.warn("[auction-fusion] auctionId/productId mismatch; auction section hidden.");
+      }
+    } catch (error) {
+      console.error("[auction-fusion] live detail lookup failed; rendering plain product page.", error);
+    }
+  }
+  const isFusion = auctionDetail !== null;
 
   // 产地（品牌原产国）：Brand.originCountry 存的是 ISO 代码（如 DE）或中文名（如 中国），
   // 统一解析为当前语言名称；与 Product.location（发布/库存地址）严格区分。
@@ -259,6 +324,11 @@ export default async function ProductDetailPage({
         </div>
       </div>
 
+      {/* FR500 融合层 ②：拍卖状态条（仅 auctionId 校验通过时渲染） */}
+      {auctionDetail && (
+        <AuctionFusionHeader detail={auctionDetail} locale={locale} />
+      )}
+
       {/* ================================================================ */}
       {/*  SECTION 2 — 8-Angle Image Gallery                               */}
       {/* ================================================================ */}
@@ -321,7 +391,11 @@ export default async function ProductDetailPage({
               <CardContent>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="rounded-lg bg-primary-50 p-4 text-center">
-                    <p className="text-xs text-gray-500">{t("chinaMarketPrice")}</p>
+                    <p className="text-xs text-gray-500">
+                      {isFusion
+                        ? locale === "zh" ? "参考挂牌价" : "Reference listing price"
+                        : t("chinaMarketPrice")}
+                    </p>
                     <p className="text-xl font-bold text-primary-700">
                       {formatPrice(product.priceCny, "cny")}
                     </p>
@@ -338,6 +412,14 @@ export default async function ProductDetailPage({
                     )}
                   </div>
                 </div>
+
+                {isFusion && (
+                  <p className="mt-2 text-center text-xs text-gray-400">
+                    {locale === "zh"
+                      ? "挂牌价仅供参考及 AI 输入，不与拍卖起拍价合并计算。"
+                      : "Listing price is reference / AI input only and is not combined with the auction start price."}
+                  </p>
+                )}
 
                 {latestIntlPrice && (
                   <div className="mt-2 flex items-center justify-center gap-1 text-xs text-gray-400">
@@ -392,27 +474,41 @@ export default async function ProductDetailPage({
           )}
 
           {/* ================================================================ */}
-          {/*  AI 设备中心（豆包大模型）— 深度分析 + 智能估值合并大卡          */}
+          {/*  AI 设备中心（豆包大模型）— 普通产品页保持原样；融合态改由下方唯一一份 AuctionAiDecisionPanel 承接 */}
           {/* ================================================================ */}
-          <AiDeviceCenter
-            productId={product.id}
-            productName={`${brandName} ${product.modelName}`}
-            category={categoryName}
-            imageUrls={product.images.map((img) => getImageUrl(img.url))}
-            videoUrls={product.videos.length > 0 ? product.videos.map((v) => getVideoUrl(v.url)) : []}
-            locale={locale}
-            isChineseBrand={(product.brand as any).isChineseBrand}
-            brandName={brandName}
-            year={product.year || undefined}
-            enginePower={product.enginePower ? String(product.enginePower) : undefined}
-            modelName={product.modelName || undefined}
-            workingHours={product.workingHours ?? undefined}
-            condition={product.condition || undefined}
-            region={product.location || undefined}
-            sellerPrice={product.priceCny ?? undefined}
-          />
+          {!auctionDetail && (
+            <AiDeviceCenter
+              productId={product.id}
+              productName={`${brandName} ${product.modelName}`}
+              category={categoryName}
+              imageUrls={product.images.map((img) => getImageUrl(img.url))}
+              videoUrls={product.videos.length > 0 ? product.videos.map((v) => getVideoUrl(v.url)) : []}
+              locale={locale}
+              isChineseBrand={(product.brand as any).isChineseBrand}
+              brandName={brandName}
+              year={product.year || undefined}
+              enginePower={product.enginePower ? String(product.enginePower) : undefined}
+              modelName={product.modelName || undefined}
+              workingHours={product.workingHours ?? undefined}
+              condition={product.condition || undefined}
+              region={product.location || undefined}
+              sellerPrice={product.priceCny ?? undefined}
+            />
+          )}
         </div>
       </div>
+
+      {/* FR500 融合层 ⑤⑥：参拍操作岛 → 唯一一份 AI 决策面板（普通产品页零渲染） */}
+      {auctionDetail && (
+        <>
+          <AuctionFusionPanel
+            detail={auctionDetail}
+            locale={locale}
+            isAdmin={viewerIsAdmin}
+          />
+          <AuctionAiDecisionPanel detail={auctionDetail} locale={locale} />
+        </>
+      )}
 
       {/* ================================================================ */}
       {/*  Machinery Identity & Traceability (一机一码) — 紧贴产品描述       */}
@@ -445,44 +541,49 @@ export default async function ProductDetailPage({
         </div>
       )}
 
-      {/* ================================================================ */}
-      {/*  联系卖家 / 快速联系卖家 — 统一询价入口                           */}
-      {/* ================================================================ */}
-      <div className="mt-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <MessageCircle className="h-5 w-5 text-primary-600" />
-              {t("contactSeller")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            {/* 单一询价入口（阶段0-A）：主按钮滚动到统一询价区；售前咨询为次要独立通道 */}
-            <div className="space-y-1">
-              <InquiryActions
-                productId={product.id}
-                productName={`${brandName} ${product.modelName}`}
-                locale={locale}
-              />
-              <FavoriteButton productId={product.id} locale={locale} />
-            </div>
+      {/* 融合态由机构公示 + 参拍入口承接，普通产品页询价区完全保持原样 */}
+      {!auctionDetail && (
+        <>
+          {/* ================================================================ */}
+          {/*  联系卖家 / 快速联系卖家 — 统一询价入口                           */}
+          {/* ================================================================ */}
+          <div className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageCircle className="h-5 w-5 text-primary-600" />
+                  {t("contactSeller")}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                {/* 单一询价入口（阶段0-A）：主按钮滚动到统一询价区；售前咨询为次要独立通道 */}
+                <div className="space-y-1">
+                  <InquiryActions
+                    productId={product.id}
+                    productName={`${brandName} ${product.modelName}`}
+                    locale={locale}
+                  />
+                  <FavoriteButton productId={product.id} locale={locale} />
+                </div>
 
-            {/* 开放直连 P0：卖家自有联系方式（登录买家可见，替代原平台统一号码） */}
-            <SellerContactCard productId={product.id} locale={locale} />
-          </CardContent>
-        </Card>
-      </div>
+                {/* 开放直连 P0：卖家自有联系方式（登录买家可见，替代原平台统一号码） */}
+                <SellerContactCard productId={product.id} locale={locale} />
+              </CardContent>
+            </Card>
+          </div>
 
-      {/* ================================================================ */}
-      {/*  统一在线询价栏目（阶段0-A：所有产品自动开通，单一入口）        */}
-      {/* ================================================================ */}
-      <InquirySection
-        productId={product.id}
-        sellerId={product.seller.id}
-        locale={locale}
-        productName={`${brandName} ${product.modelName}`}
-        askingPrice={product.priceCny}
-      />
+          {/* ================================================================ */}
+          {/*  统一在线询价栏目（阶段0-A：所有产品自动开通，单一入口）        */}
+          {/* ================================================================ */}
+          <InquirySection
+            productId={product.id}
+            sellerId={product.seller.id}
+            locale={locale}
+            productName={`${brandName} ${product.modelName}`}
+            askingPrice={product.priceCny}
+          />
+        </>
+      )}
 
       {/* Compatible Parts (适配零部件) — 按品牌运行时匹配 */}
       <div className="mt-6">
