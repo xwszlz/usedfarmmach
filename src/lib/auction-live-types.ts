@@ -69,6 +69,27 @@ export interface LiveSettlementView {
   status: string;
 }
 
+/**
+ * AI 决策面板（additive）：拍卖关联产品的最小只读快照。
+ *
+ * 图片/视频 URL 在服务端经 getImageUrl / getVideoUrl 归一化为绝对地址，
+ * 保证 RSC props 与 HTTP JSON 完全同形；仅承载展示与 AI 请求入参，
+ * 不携带任何资金/佣金/归属字段。
+ */
+export interface LiveProductSummary {
+  brandName: string;
+  modelName: string;
+  categoryName: string;
+  year: number;
+  workingHours: number | null;
+  condition: string;
+  location: string;
+  priceCny: number;
+  isChineseBrand: boolean;
+  imageUrls: string[];
+  videoUrls: string[];
+}
+
 /** C4：GET /api/auctions/live/[id] 的详情数据 */
 export interface LiveDetail extends LiveListItem {
   description: string | null;
@@ -79,6 +100,10 @@ export interface LiveDetail extends LiveListItem {
   myRegistration: LiveMyRegistration | null;
   gateOpen: boolean;
   isAdmin: boolean;
+  /** AI 决策面板：本场次关联的产品 id（Auction.productId 非 nullable） */
+  productId: string;
+  /** AI 决策面板：关联产品快照；产品关联缺失时省略，前端据此不渲染面板 */
+  productSummary?: LiveProductSummary;
 }
 
 /** C8：频道页 Server → Client 注入的展示闸 props */

@@ -10,10 +10,12 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { getImageUrl, getVideoUrl } from "@/lib/image-url";
 import type {
   LiveDetail,
   LiveListItem,
   LiveMyRegistration,
+  LiveProductSummary,
   LiveSettlementView,
 } from "@/lib/auction-live-types";
 
@@ -33,6 +35,20 @@ export const LIVE_DEFAULT_STATUSES: readonly string[] = [
 
 type AuctionWithCredits = Prisma.AuctionGetPayload<{
   include: { licensedAgency: true; auctioneer: true };
+}>;
+
+/**
+ * AI 决策面板（additive）：详情查询额外带上关联产品及其品牌/品类/图片/视频。
+ * 列表查询仍用 AuctionWithCredits，不受影响。
+ */
+type AuctionWithProduct = Prisma.AuctionGetPayload<{
+  include: {
+    licensedAgency: true;
+    auctioneer: true;
+    product: {
+      include: { brand: true; category: true; images: true; videos: true };
+    };
+  };
 }>;
 
 type RegistrationRow = {
@@ -88,9 +104,46 @@ export function toListItem(auction: AuctionWithCredits): LiveListItem {
   };
 }
 
+/**
+ * AI 决策面板（additive）：从 Auction.product 关联抽出最小只读快照。
+ *
+ * - 品牌/品类名固定取 nameEn || nameZh：RSC 与 GET API 走同一函数、结果完全同形，
+ *   不因 locale 差异导致客户端带 token 重取后文案跳变；AI 请求入参用英文名同样有效。
+ * - 图片/视频统一走服务端 getImageUrl / getVideoUrl 归一化成绝对 URL，
+ *   客户端卡片（估值 / 深度分析 / 视觉识别）直接消费，无需再拼 OSS 前缀。
+ * - 图片按 sortOrder 升序（与产品详情页一致），避免 ISR 重新生成时顺序漂移。
+ */
+function toProductSummary(auction: AuctionWithProduct): LiveProductSummary | undefined {
+  const p = auction.product;
+  if (!p) return undefined;
+  const brand = p.brand;
+  const category = p.category;
+  const images = [...p.images]
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
+    .map((img) => getImageUrl(img.url))
+    .filter(Boolean);
+  const videos = [...p.videos]
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
+    .map((video) => getVideoUrl(video.url))
+    .filter(Boolean);
+  return {
+    brandName: brand?.nameEn || brand?.nameZh || "",
+    modelName: p.modelName,
+    categoryName: category?.nameEn || category?.nameZh || "",
+    year: p.year,
+    workingHours: p.workingHours,
+    condition: p.condition,
+    location: p.location,
+    priceCny: p.priceCny,
+    isChineseBrand: brand?.isChineseBrand === true,
+    imageUrls: images,
+    videoUrls: videos,
+  };
+}
+
 /** C4：Auction + 我的报名 + 结算单 → 详情 */
 export function toDetail(
-  auction: AuctionWithCredits,
+  auction: AuctionWithProduct,
   registration: RegistrationRow | null,
   settlement: SettlementRow | null,
   options: LiveDetailOptions = {}
@@ -112,6 +165,7 @@ export function toDetail(
         status: settlement.status,
       }
     : null;
+  const productSummary = toProductSummary(auction);
 
   return {
     ...base,
@@ -133,6 +187,8 @@ export function toDetail(
     myRegistration,
     gateOpen: options.gateOpen ?? false,
     isAdmin: options.isAdmin ?? false,
+    productId: auction.productId,
+    ...(productSummary ? { productSummary } : {}),
   };
 }
 
@@ -182,7 +238,19 @@ export async function getLiveDetail(
   const [auction, registration, settlement, viewer] = await Promise.all([
     prisma.auction.findFirst({
       where: { id, auctionMode: "LIVE" },
-      include: { licensedAgency: true, auctioneer: true },
+      include: {
+        licensedAgency: true,
+        auctioneer: true,
+        // AI 决策面板（additive）：图片按 sortOrder 升序，与产品详情页口径一致。
+        product: {
+          include: {
+            brand: true,
+            category: true,
+            images: { orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }] },
+            videos: { orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }] },
+          },
+        },
+      },
     }),
     viewerId
       ? prisma.auctionRegistration.findUnique({

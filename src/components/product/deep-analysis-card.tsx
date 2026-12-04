@@ -38,6 +38,14 @@ interface DeepAnalysisCardProps {
   enginePower?: string;
   /** 深度分析完成回调（结构化结果），供父组件 AiDeviceCenter 回灌估值卡（对齐估值中心 P3 联动） */
   onComplete?: (structured: Record<string, any> | null) => void;
+  /**
+   * 买家视角（additive，默认 false ⇒ 卖家端行为/文案完全不变）。
+   *
+   * 真实拍卖详情页的竞买人复用本卡片时置 true：仅替换标题/说明/免责声明与按钮语义，
+   * 不改请求端点、不改 AI 算法、不改归属判定、不加写操作（卡片本身全程只读产品数据）。
+   * 买家向口径必须带「供竞买参考、不构成价值承诺」免责声明。
+   */
+  buyerMode?: boolean;
 }
 
 export default function DeepAnalysisCard({
@@ -52,6 +60,7 @@ export default function DeepAnalysisCard({
   year,
   enginePower,
   onComplete,
+  buyerMode = false,
 }: DeepAnalysisCardProps) {
   const [analyzing, setAnalyzing] = useState(false);
   const [report, setReport] = useState<string | null>(null);
@@ -189,7 +198,14 @@ export default function DeepAnalysisCard({
     }
   };
 
-  const title = locale === "zh" ? "AI 深度分析" : "AI Deep Analysis";
+  // 买家模式只换对外口径，卖家端（buyerMode=false）沿用原文案，零行为变更。
+  const title = buyerMode
+    ? locale === "zh"
+      ? "AI 深度分析（竞买参考）"
+      : "AI Deep Analysis (Buyer Reference)"
+    : locale === "zh"
+      ? "AI 深度分析"
+      : "AI Deep Analysis";
   /**
    * 站点口径（`.cn` 服务国内卖家 / `.com` 服务全球卖家）。
    *
@@ -203,7 +219,7 @@ export default function DeepAnalysisCard({
       ? (locale === "zh" ? "国内农机引擎" : "Domestic Engine")
       : (locale === "zh" ? "国际农机引擎" : "International Engine")
     : "Global farm machinery engine";
-  const desc = cnSite
+  const sellerDesc = cnSite
     ? isChineseBrand
       ? (locale === "zh"
         ? `接入大模型，对 ${productName} 进行详尽的国内设备分析（技术参数、操作维修、车况评估、购买建议）`
@@ -212,12 +228,33 @@ export default function DeepAnalysisCard({
         ? `接入大模型，对 ${productName} 进行详尽的设备分析（技术参数、操作维修、车况评估、验机要点、购买建议）`
         : `Powered by AI Model — comprehensive equipment analysis for ${productName}`)
     : `Multimodal AI analysis of ${productName} — technical specs, operation & maintenance, condition assessment, inspection checklist and buying advice.`;
+  // 买家模式：只说「读报告辅助判断」，不说「卖点/销售建议」，避免误导为卖家营销口吻。
+  const desc = buyerMode
+    ? locale === "zh"
+      ? `基于 ${productName} 的图片与参数生成车况与价值要点分析，供竞买前了解设备情况参考`
+      : `AI analysis of ${productName} images and specs — condition and value highlights for bidding reference`
+    : sellerDesc;
+  /**
+   * 买家模式免责声明（强制可见）：AI 内容是辅助信息，不构成价值承诺/检测结论/投资建议，
+   * 最终以现场看样与持牌拍卖机构公示为准。卖家端不渲染，保持既有行为不变。
+   */
+  const buyerDisclaimer = buyerMode
+    ? locale === "zh"
+      ? "本报告由 AI 依据照片与公开参数生成，仅供竞买参考，不构成价值承诺、检测结果或投资建议；请以现场看样及持牌拍卖机构公示为准。"
+      : "AI-generated from photos and public specs. For bidding reference only — not a valuation commitment, inspection result or investment advice. Rely on on-site inspection and the licensed auction agency's disclosure."
+    : null;
   const btnText = analyzing
     // 真实耗时实测 100~265s（见 route.ts MAX_TOKENS 注释里的 tokens/s 数据），
     // 旧文案「约15-30秒」与事实相差一个数量级，属误导用户，已按实测改为「1-4 分钟」。
     ? (locale === "zh" ? "分析中（约 1-4 分钟）..." : "Analyzing (1-4 min)...")
     : (locale === "zh" ? "开始深度分析" : "Start Deep Analysis");
-  const reportTitle = locale === "zh" ? "深度分析报告" : "Deep Analysis Report";
+  const reportTitle = buyerMode
+    ? locale === "zh"
+      ? "深度分析报告（竞买参考）"
+      : "Deep Analysis Report (Buyer Reference)"
+    : locale === "zh"
+      ? "深度分析报告"
+      : "Deep Analysis Report";
   const zh = locale === "zh";
   const noImageText = locale === "zh"
     ? "当前产品无图片，无法进行AI深度分析"
@@ -247,6 +284,13 @@ export default function DeepAnalysisCard({
 
       {/* Description */}
       <p className="mb-4 text-sm text-gray-500">{desc}</p>
+
+      {/* 买家模式免责声明：additive，卖家端 buyerDisclaimer=null 不渲染 */}
+      {buyerDisclaimer && (
+        <p className="-mt-2 mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+          {buyerDisclaimer}
+        </p>
+      )}
 
       {/* No images warning */}
       {selectedImages.length === 0 && (
