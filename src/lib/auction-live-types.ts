@@ -90,6 +90,25 @@ export interface LiveProductSummary {
   videoUrls: string[];
 }
 
+/** 逐笔出价记录：bidderNo 为服务端 HMAC 派生的场次级 8 位 hex，绝不含 bidderId 原值 */
+export interface LiveBidHistoryItem {
+  bidderNo: string;
+  amount: number;
+  createdAt: string;
+  /** leading | outbid | invalid；至少区分领先与出局 */
+  status: "leading" | "outbid" | "invalid";
+}
+
+/** 竞品对齐的结构化调查表：现有 Product 无字段来源时统一为 null，前端显示「—」 */
+export interface LiveAuctionSurvey {
+  coreComponentsModified: string | null;
+  invoice: string | null;
+  nameplate: string | null;
+  certificate: string | null;
+  fuelType: string | null;
+  equipmentSource: string | null;
+}
+
 /** C4：GET /api/auctions/live/[id] 的详情数据 */
 export interface LiveDetail extends LiveListItem {
   description: string | null;
@@ -104,6 +123,21 @@ export interface LiveDetail extends LiveListItem {
   productId: string;
   /** AI 决策面板：关联产品快照；产品关联缺失时省略，前端据此不渲染面板 */
   productSummary?: LiveProductSummary;
+
+  /** 逐笔出价（脱敏）。无密钥 / 碰撞未消解时为空数组，不暴露原始竞买人 id。 */
+  bidHistory: LiveBidHistoryItem[];
+  /** 延时次数：当前 schema 无计数器也无审计可推算，恒为 0，前端显示占位。 */
+  extensionCount: number;
+  /** 围观人数：当前无独立数据源，恒为 0，前端显示占位。 */
+  viewerCount: number;
+  /** 开拍提醒人数：当前无数据源，恒为 0，前端显示占位。 */
+  reminderCount: number;
+  /** 附件 HTML（公告 / 竞买须知）与尽调要点 */
+  announcementHtml: string | null;
+  contractHtml: string | null;
+  evaluationPrice: number | null;
+  knownFlaws: string | null;
+  survey: LiveAuctionSurvey;
 }
 
 /** C8：频道页 Server → Client 注入的展示闸 props */

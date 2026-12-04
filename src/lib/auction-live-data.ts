@@ -11,7 +11,10 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getImageUrl, getVideoUrl } from "@/lib/image-url";
+import { buildBidderNoMap } from "@/lib/auction-bidder-no";
 import type {
+  LiveAuctionSurvey,
+  LiveBidHistoryItem,
   LiveDetail,
   LiveListItem,
   LiveMyRegistration,
@@ -48,6 +51,8 @@ type AuctionWithProduct = Prisma.AuctionGetPayload<{
     product: {
       include: { brand: true; category: true; images: true; videos: true };
     };
+    // 逐笔出价记录：详情级 include，列表查询不带上，避免 N+1 / 体积膨胀。
+    bids: { orderBy: [{ createdAt: "desc" }, { id: "desc" }] };
   };
 }>;
 
@@ -141,6 +146,53 @@ function toProductSummary(auction: AuctionWithProduct): LiveProductSummary | und
   };
 }
 
+/**
+ * 逐笔出价记录（脱敏）：先 HMAC 派生场次级竞买号并做碰撞检测，
+ * 任何失败一律整场留空；返回结构里不存在 bidderId 原值。
+ */
+function toBidHistory(auction: AuctionWithProduct): LiveBidHistoryItem[] {
+  const noMap = buildBidderNoMap(auction.bids, auction.id);
+  if (!noMap) return [];
+
+  const winningBid =
+    auction.bids.find((bid) => bid.isWinning) ??
+    [...auction.bids].sort(
+      (a, b) => b.amount - a.amount || b.createdAt.getTime() - a.createdAt.getTime()
+    )[0];
+
+  return auction.bids.flatMap((bid) => {
+    const bidderNo = noMap.get(bid.id);
+    if (!bidderNo) return [];
+    const status: LiveBidHistoryItem["status"] =
+      bid.status === "rejected" || bid.status === "invalid"
+        ? "invalid"
+        : bid.id === winningBid?.id
+          ? "leading"
+          : "outbid";
+    return [
+      {
+        bidderNo,
+        amount: bid.amount,
+        createdAt: toIso(bid.createdAt) ?? bid.createdAt.toISOString(),
+        status,
+      },
+    ];
+  });
+}
+
+/** 竞品对齐调查表：只填已有 Product 字段，缺失项保留 null 由前端显示「—」。 */
+function toSurvey(auction: AuctionWithProduct): LiveAuctionSurvey {
+  const product = auction.product;
+  return {
+    coreComponentsModified: null,
+    invoice: null,
+    nameplate: null,
+    certificate: null,
+    fuelType: product?.engineType ?? null,
+    equipmentSource: product?.country || product?.brand?.originCountry || null,
+  };
+}
+
 /** C4：Auction + 我的报名 + 结算单 → 详情 */
 export function toDetail(
   auction: AuctionWithProduct,
@@ -189,6 +241,18 @@ export function toDetail(
     isAdmin: options.isAdmin ?? false,
     productId: auction.productId,
     ...(productSummary ? { productSummary } : {}),
+    bidHistory: toBidHistory(auction),
+    // schema 无延时计数器，也无 endTime 变更审计；不推算、不编造，前端显示「—」。
+    extensionCount: 0,
+    // Auction.viewCount 是页面浏览量，不等于实时围观人数；无数据源时留 0。
+    viewerCount: 0,
+    // 当前无开拍提醒表/字段，留 0。
+    reminderCount: 0,
+    announcementHtml: auction.announcementHtml ?? null,
+    contractHtml: auction.contractHtml ?? null,
+    evaluationPrice: auction.evaluationPrice ?? null,
+    knownFlaws: auction.knownFlaws ?? null,
+    survey: toSurvey(auction),
   };
 }
 
@@ -250,6 +314,8 @@ export async function getLiveDetail(
             videos: { orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }] },
           },
         },
+        // 逐笔出价：详情级只读 include，写完立即由 HMAC 脱敏，不向网络回传 bidderId。
+        bids: { orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
       },
     }),
     viewerId
