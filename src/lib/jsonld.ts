@@ -115,70 +115,103 @@ interface ProductData {
   locale: string;
 }
 
+/**
+ * 二手设备统一用 Schema.org 标准枚举 URL（Google Merchant / AI 引擎读的就是这个枚举）。
+ * 细分品相（good/excellent/fair/poor）另放 additionalProperty，不污染 itemCondition。
+ */
+const USED_CONDITION_URL = "https://schema.org/UsedCondition";
+
+const CONDITION_LABELS: Record<string, { zh: string; en: string }> = {
+  excellent: { zh: "优秀", en: "Excellent" },
+  good: { zh: "良好", en: "Good" },
+  fair: { zh: "一般", en: "Fair" },
+  poor: { zh: "较差", en: "Poor" },
+  优: { zh: "优秀", en: "Excellent" },
+  良: { zh: "良好", en: "Good" },
+  中: { zh: "一般", en: "Fair" },
+  差: { zh: "较差", en: "Poor" },
+};
+
+/** 规范化对外 SKU：品牌-型号-年份-短ID，替代内部 CUID（P1，随 P0 一起修） */
+function buildReadableSku(brand: string, name: string, year: number, id: string): string {
+  const slug = (s: string) =>
+    s
+      .normalize("NFKD")
+      .replace(/[^\w\u4e00-\u9fa5]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40)
+      .toUpperCase();
+  return [slug(brand), slug(name), String(year), id.slice(-6).toUpperCase()]
+    .filter(Boolean)
+    .join("-");
+}
+
 export function generateProductJsonLd(product: ProductData) {
   const locale = product.locale;
+  const isZh = locale === "zh";
+  const seller = {
+    "@type": "Organization",
+    name: isZh ? "神雕农机" : "AgriTrade",
+  };
+  const productUrl = `${BASE_URL}/${locale}/products/${product.id}`;
+
+  const additionalProperties: object[] = [];
+  if (product.workingHours) {
+    additionalProperties.push({
+      "@type": "PropertyValue",
+      name: isZh ? "工作时长" : "Working Hours",
+      value: product.workingHours,
+      unitText: isZh ? "小时" : "HRS",
+    });
+  }
+  const grade = CONDITION_LABELS[product.condition?.toLowerCase?.() ?? ""];
+  if (grade) {
+    additionalProperties.push({
+      "@type": "PropertyValue",
+      name: isZh ? "品相等级" : "Condition Grade",
+      value: isZh ? grade.zh : grade.en,
+    });
+  }
+
+  // 一个 Product 只能有一个 offers —— 把 availableAtOrFrom 作为可选字段并入同一个对象。
+  const offer: Record<string, unknown> = {
+    "@type": "Offer",
+    url: productUrl,
+    price: product.priceCny,
+    priceCurrency: "CNY",
+    availability: "https://schema.org/InStock",
+    itemCondition: USED_CONDITION_URL,
+    seller,
+  };
+  if (product.location) {
+    offer.availableAtOrFrom = {
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: product.location,
+        addressCountry: "CN",
+      },
+    };
+  }
+
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
     description: product.description,
     image: product.imageUrl,
-    sku: product.id,
+    url: productUrl,
+    sku: buildReadableSku(product.brand, product.name, product.year, product.id),
     brand: {
       "@type": "Brand",
       name: product.brand,
     },
     category: product.category,
     productionDate: String(product.year),
-    offers: {
-      "@type": "Offer",
-      price: product.priceCny,
-      priceCurrency: "CNY",
-      availability: "https://schema.org/InStock",
-      seller: {
-        "@type": "Organization",
-        name: locale === "zh" ? "神雕农机" : "AgriTrade",
-      },
-    },
-    ...(product.condition !== "fair" && product.condition !== "poor"
-      ? {}
-      : {
-          itemCondition: {
-            "@type": "UsedCondition",
-            name: product.condition === "fair" ? "一般" : "较差",
-          },
-        }),
-    ...(product.workingHours
-      ? {
-          additionalProperty: {
-            "@type": "PropertyValue",
-            name: locale === "zh" ? "工作时长" : "Working Hours",
-            value: product.workingHours,
-            unitText: locale === "zh" ? "小时" : "HRS",
-          },
-        }
-      : {}),
-    ...(product.location
-      ? {
-          offers: {
-            "@type": "Offer",
-            price: product.priceCny,
-            priceCurrency: "CNY",
-            availability: "https://schema.org/InStock",
-            availableAtOrFrom: {
-              "@type": "Place",
-              address: {
-                "@type": "PostalAddress",
-                addressLocality: product.location,
-              },
-            },
-            seller: {
-              "@type": "Organization",
-              name: locale === "zh" ? "神雕农机" : "AgriTrade",
-            },
-          },
-        }
-      : {}),
+    itemCondition: USED_CONDITION_URL,
+    inLanguage: locale,
+    offers: offer,
+    ...(additionalProperties.length > 0 ? { additionalProperty: additionalProperties } : {}),
   };
 }
 
