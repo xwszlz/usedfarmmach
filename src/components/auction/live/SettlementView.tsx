@@ -57,6 +57,13 @@ export function SettlementView({
       </div>
       <p className="mt-4 text-sm leading-relaxed text-gray-600">{t("feeNotice")}</p>
       <p className="mt-1 text-sm leading-relaxed text-gray-600">{t("offlineFunds")}</p>
+      {/* 尾款支付指引（additive）：只说明通知渠道与平台边界；系统无权威账号字段，
+          绝不新增账号字段、不硬编码任何账号数字/户名/开户行，联系机构沿用下方提货指引的线下渠道。 */}
+      <p className="mt-3 text-sm leading-relaxed text-gray-600">
+        {locale === "zh"
+          ? "成交后的付款方式、收款账户与付款期限，由持牌拍卖机构以书面通知或站内消息告知买受人；平台不在公开页面展示任何收款账号。付款与提货事宜按下方提货指引线下联系持牌拍卖机构办理。"
+          : "After the hammer falls, the licensed auction agency will notify the buyer in writing or via an on-site message of the payment method, payee account and payment deadline. The platform publishes no collection account on public pages. Arrange payment and pickup offline with the agency as described in the pickup guidance below."}
+      </p>
       {auctionStatus && (
         <p className="mt-3 text-xs text-gray-500">
           {t("confirmation", {
