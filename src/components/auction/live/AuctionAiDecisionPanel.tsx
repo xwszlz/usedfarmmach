@@ -4,11 +4,11 @@
  * 真实拍卖详情页 · 买家侧「AI 决策面板」（additive，U3 增补）
  *
  * 复用产品页「AI 设备中心」已经跑通的四条境内 Ark 链路中的三条只读能力：
- *   1. AI 估值区间（ProductValuationReport）：只需 productId，服务端 GET /api/valuation
- *      自行读关联产品的图片/视频，买家侧无需传图，也不碰任何资金/佣金字段。
- *   2. AI 深度分析（DeepAnalysisCard buyerMode）：买家向标题 + 免责声明，无归属写入。
- *   3. AI 视觉识别（AiVisionRecognizeCard）：组件对非卖家自动只读
+ *   1. AI 视觉识别（AiVisionRecognizeCard）：组件对非卖家自动只读
  *      （归属判定失败 / 401 / 403 一律不展示回填 UI），买家看不到任何写操作。
+ *   2. AI 深度分析（DeepAnalysisCard buyerMode）：买家向标题 + 免责声明，无归属写入。
+ *   3. AI 估值区间（ProductValuationReport）：只需 productId，服务端 GET /api/valuation
+ *      自行读关联产品的图片/视频，买家侧无需传图，也不碰任何资金/佣金字段。
  *
  * 权限红线：AI 销售策略卡含联系方式解锁，**绝不**在本面板出现；
  *          它只挂在卖家/admin 操作区，由 LiveAuctionDetail 单独按权限渲染。
@@ -63,19 +63,14 @@ export default function AuctionAiDecisionPanel({
       </div>
 
       <div className="space-y-5">
-        {/* ① 估值区间：服务端 GET /api/valuation 自行读取产品图片，买家无需传图 */}
-        <ProductValuationReport
+        {/* ① 视觉识别：非卖家自动只读，买家看不到回填/写操作 */}
+        <AiVisionRecognizeCard
           productId={detail.productId}
+          productName={productName}
+          imageUrls={summary.imageUrls}
+          videoUrls={summary.videoUrls}
           locale={locale}
           isChineseBrand={summary.isChineseBrand}
-          brand={summary.brandName}
-          category={summary.categoryName}
-          modelName={summary.modelName}
-          modelYear={summary.year}
-          hours={summary.workingHours ?? undefined}
-          region={summary.location}
-          condition={summary.condition}
-          sellerPrice={summary.priceCny}
         />
 
         {/* ② 深度分析：买家模式，仅换文案口径，卖家端行为完全不变 */}
@@ -92,14 +87,19 @@ export default function AuctionAiDecisionPanel({
           buyerMode
         />
 
-        {/* ③ 视觉识别：非卖家自动只读，买家看不到回填/写操作 */}
-        <AiVisionRecognizeCard
+        {/* ③ 估值区间：服务端 GET /api/valuation 自行读取产品图片，买家无需传图 */}
+        <ProductValuationReport
           productId={detail.productId}
-          productName={productName}
-          imageUrls={summary.imageUrls}
-          videoUrls={summary.videoUrls}
           locale={locale}
           isChineseBrand={summary.isChineseBrand}
+          brand={summary.brandName}
+          category={summary.categoryName}
+          modelName={summary.modelName}
+          modelYear={summary.year}
+          hours={summary.workingHours ?? undefined}
+          region={summary.location}
+          condition={summary.condition}
+          sellerPrice={summary.priceCny}
         />
       </div>
 
