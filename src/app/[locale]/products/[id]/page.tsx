@@ -24,6 +24,7 @@ import ArbitrageCalculatorSection from "@/components/product/arbitrage-calculato
 import { InquiryActions } from "@/components/product/inquiry-actions";
 import InquirySection from "@/components/product/inquiry-section";
 import AiDeviceCenter from "@/components/product/ai-device-center";
+import { buildProductMetaDescription } from "@/lib/product-meta";
 import { getHreflangLanguages } from "@/components/seo/hreflang-head";
 import { ProductStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { FloatingChat } from "@/components/chat/floating-chat";
@@ -72,6 +73,12 @@ export async function generateMetadata({
       images: { select: { url: true }, orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }], take: 1 },
       descriptionZh: true,
       descriptionEn: true,
+      descriptionRu: true,
+      descriptionEs: true,
+      descriptionPt: true,
+      descriptionAr: true,
+      descriptionFr: true,
+      descriptionHi: true,
     },
   });
 
@@ -95,7 +102,8 @@ export async function generateMetadata({
     hi: `${brandName} ${product.modelName} ${product.year} प्रयुक्त ${categoryName} | मूल्य | AgriTrade`,
   };
 
-  const descMap: Record<string, string> = {
+  // 原模板话术保留为兜底；DB 里有对应语种的 GEO 描述时优先用真实内容（2026-12-06）。
+  const fallbackDescMap: Record<string, string> = {
     zh: `${brandName} ${product.modelName} ${product.year}款二手${categoryName}。神雕农机全球平台，AI智能估价，真实跨境价格对比，中美汇率价差分析。`,
     en: `${brandName} ${product.modelName} ${product.year} used ${categoryName}. Browse on AgriTrade — AI valuation, cross-border price comparison, real arbitrage analysis.`,
     ru: `${brandName} ${product.modelName} ${product.year} подержанный ${categoryName}. AgriTrade — AI оценка, сравнение цен, арбитражный анализ.`,
@@ -105,6 +113,25 @@ export async function generateMetadata({
     fr: `${brandName} ${product.modelName} ${product.year} ${categoryName} d'occasion. AgriTrade — évaluation IA, comparaison de prix, analyse d'arbitrage.`,
     hi: `${brandName} ${product.modelName} ${product.year} प्रयुक्त ${categoryName}। AgriTrade — AI मूल्यांकन, मूल्य तुलना, आर्बिट्राज विश्लेषण।`,
   };
+  const descMap: Record<string, string> = Object.fromEntries(
+    Object.keys(fallbackDescMap).map((loc) => [
+      loc,
+      buildProductMetaDescription(
+        {
+          zh: product.descriptionZh,
+          en: product.descriptionEn,
+          ru: product.descriptionRu,
+          es: product.descriptionEs,
+          pt: product.descriptionPt,
+          ar: product.descriptionAr,
+          fr: product.descriptionFr,
+          hi: product.descriptionHi,
+        },
+        loc,
+        fallbackDescMap[loc]
+      ),
+    ])
+  );
 
   return {
     title: titleMap[locale] || titleMap["en"],
