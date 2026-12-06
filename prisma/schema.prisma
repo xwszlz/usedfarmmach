@@ -347,6 +347,24 @@ model Subscriber {
   @@index([isActive])
 }
 
+/// 订阅周报群发记录：按 (email, weekKey) 幂等，防止 cron 重试/重跑造成重复发送；
+/// 同时保留每期投递结果用于审计（provider/status/情报条数）。
+model SubscriberSendLog {
+  id         String   @id @default(cuid())
+  email      String
+  weekKey    String   // 当期周起始日 YYYY-MM-DD（UTC 周一）
+  status     String   @default("sent") // sent | failed
+  provider   String   // resend | console | ...
+  intelCount Int      @default(0)
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@unique([email, weekKey])
+  @@index([email])
+  @@index([weekKey])
+  @@index([createdAt])
+}
+
 model Demand {
   id             String    @id @default(cuid())
   buyerId        String
