@@ -267,6 +267,8 @@ model Product {
   enginePower           Int?
   /// Official rated max horsepower (peak); enginePower stores rated hp
   enginePowerMax        Int?
+  /// Cumulative bale count for balers (NOT working hours)
+  baleCount             Int?
   engineType            String?
   mainConfig            String?
   netWeight             Float?
