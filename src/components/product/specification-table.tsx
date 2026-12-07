@@ -15,6 +15,7 @@ interface SpecificationTableProps {
   engineType: string | null;
   enginePower: number | null;
   enginePowerMax?: number | null;
+  baleCount?: number | null;
   driveSystem: string | null;
   mainConfig: string | null;
   overallLength: number | null;
@@ -33,6 +34,7 @@ const LABELS: Record<string, Record<string, string>> = {
     model: "型号",
     year: "年份",
     workingHours: "工作小时",
+    baleCount: "累计打捆数(捆)",
     engineType: "发动机类型",
     ratedPower: "额定功率(HP)",
     maxPower: "最大功率(HP)",
@@ -51,6 +53,7 @@ const LABELS: Record<string, Record<string, string>> = {
     model: "Model",
     year: "Year",
     workingHours: "Working Hours",
+    baleCount: "Total Bales Baled",
     engineType: "Engine Type",
     ratedPower: "Rated Power(HP)",
     maxPower: "Max Power(HP)",
@@ -69,6 +72,7 @@ const LABELS: Record<string, Record<string, string>> = {
     model: "Модель",
     year: "Год",
     workingHours: "Моточасы",
+    baleCount: "Наработано тюков",
     engineType: "Тип двигателя",
     ratedPower: "Мощность(л.с.)",
     maxPower: "Макс. мощность(л.с.)",
@@ -87,6 +91,7 @@ const LABELS: Record<string, Record<string, string>> = {
     model: "Modelo",
     year: "Año",
     workingHours: "Horas de trabajo",
+    baleCount: "Número de pacas",
     engineType: "Tipo de motor",
     ratedPower: "Potencia nominal (HP)",
     maxPower: "Potencia máxima (HP)",
@@ -105,6 +110,7 @@ const LABELS: Record<string, Record<string, string>> = {
     model: "Modelo",
     year: "Ano",
     workingHours: "Horas de trabalho",
+    baleCount: "Número de fardos",
     engineType: "Tipo de motor",
     ratedPower: "Potência nominal (cv)",
     maxPower: "Potência máxima (cv)",
@@ -123,6 +129,7 @@ const LABELS: Record<string, Record<string, string>> = {
     model: "Modèle",
     year: "Année",
     workingHours: "Heures de travail",
+    baleCount: "Nombre de balles",
     engineType: "Type de moteur",
     ratedPower: "Puissance nominale (ch)",
     maxPower: "Puissance max. (ch)",
@@ -141,6 +148,7 @@ const LABELS: Record<string, Record<string, string>> = {
     model: "الطراز",
     year: "السنة",
     workingHours: "ساعات التشغيل",
+    baleCount: "عدد البالات",
     engineType: "نوع المحرك",
     ratedPower: "القدرة المقدرة (حصان)",
     maxPower: "القدرة القصوى (حصان)",
@@ -159,6 +167,7 @@ const LABELS: Record<string, Record<string, string>> = {
     model: "मॉडल",
     year: "वर्ष",
     workingHours: "कार्य घंटे",
+    baleCount: "बेल गिनती",
     engineType: "इंजन प्रकार",
     ratedPower: "रेटेड पावर (HP)",
     maxPower: "अधिकतम पावर (HP)",
@@ -183,6 +192,7 @@ export function SpecificationTable({
   engineType,
   enginePower,
   enginePowerMax,
+  baleCount,
   driveSystem,
   mainConfig,
   overallLength,
@@ -213,6 +223,14 @@ export function SpecificationTable({
       label: l.workingHours,
       value: workingHours != null ? `${workingHours.toLocaleString()} ${l.hoursUnit}` : l.notAvailable,
     },
+    // 累计打捆数仅在有值时显示（打捆机的打捆数，不是工时）
+    ...(baleCount != null
+      ? [{
+          icon: <Clock className="h-4 w-4 text-gray-400" />,
+          label: l.baleCount,
+          value: baleCount.toLocaleString(),
+        }]
+      : []),
     {
       icon: <Cpu className="h-4 w-4 text-gray-400" />,
       label: l.engineType,
