@@ -17,6 +17,9 @@
  */
 import axios from "axios";
 import { isComSite } from "@/config/site";
+import { checkAiInput, checkAiOutput, collectUserText, hashPrompt } from "./ai-guard";
+import { getRefusalText } from "./refusal";
+import { writeAiCallLog } from "./ai-call-log";
 
 const ARK_API_KEY = process.env.ARK_API_KEY || "";
 const ARK_BASE_URL = process.env.ARK_BASE_URL || "https://ark.cn-beijing.volces.com/api/v3";
@@ -80,6 +83,8 @@ export interface ChatCompletionOptions {
    * 让调用方能拿到一个正常的 JSON 错误响应。
    */
   deadlineMs?: number;
+  /** 日志归集用的调用场景标识（可选；不传记 "chat"，对现有调用方零影响） */
+  route?: string;
 }
 
 /**
@@ -168,7 +173,7 @@ export function classifyArkErrorKind(err: unknown): ArkErrorKind {
  * 用量口径：**返回的是本次调用全部尝试的累计用量**（见 `accumulateDoubaoUsage`），
  * 不是最后一次尝试的用量。
  */
-export async function chatCompletionDoubao(opts: ChatCompletionOptions): Promise<DoubaoResult> {
+async function chatCompletionDoubaoCore(opts: ChatCompletionOptions): Promise<DoubaoResult> {
   const model = opts.model || ARK_MODEL_ID;
   const base = isComSite() && ARK_PROXY_URL ? ARK_PROXY_URL : ARK_BASE_URL;
   const url = `${base.replace(/\/$/, "")}/chat/completions`;
@@ -374,6 +379,65 @@ export async function chatCompletionDoubao(opts: ChatCompletionOptions): Promise
     }
   }
   throw lastErr;
+}
+
+/**
+ * 合规包装：输入/输出内容检查 + fail-open 调用日志。
+ *
+ * 原函数体整体改名为 `chatCompletionDoubaoCore`，**内部一行未改**；
+ * 本 wrapper 只在其前后加判定与留痕，且不改变任何成功/失败返回语义。
+ * 输入命中拒答时直接返回统一拒答文案（不发网络请求），不抛错、不影响调用方。
+ */
+export async function chatCompletionDoubao(opts: ChatCompletionOptions): Promise<DoubaoResult> {
+  const startedAt = Date.now();
+  const site = isComSite() ? "com" : "cn";
+  const lang = site === "cn" ? "zh" : "en";
+  const route = opts.route ?? "chat";
+  const model = opts.model || ARK_MODEL_ID;
+  const userText = collectUserText(opts.messages);
+  const promptHash = hashPrompt(userText);
+
+  if (checkAiInput(userText).decision === "refuse") {
+    void writeAiCallLog({
+      site,
+      route,
+      model,
+      decision: "refuse",
+      tokens: 0,
+      latency: Date.now() - startedAt,
+      errorKind: "guard_input_refuse",
+      promptHash,
+    });
+    return { text: getRefusalText(lang), finishReason: "stop" };
+  }
+
+  try {
+    const result = await chatCompletionDoubaoCore(opts);
+    const decision = checkAiOutput(result.text).decision;
+    void writeAiCallLog({
+      site,
+      route,
+      model,
+      decision,
+      tokens: (result.usage?.prompt_tokens ?? 0) + (result.usage?.completion_tokens ?? 0),
+      latency: Date.now() - startedAt,
+      errorKind: "none",
+      promptHash,
+    });
+    return decision === "refuse" ? { ...result, text: getRefusalText(lang) } : result;
+  } catch (err) {
+    void writeAiCallLog({
+      site,
+      route,
+      model,
+      decision: "allow",
+      tokens: 0,
+      latency: Date.now() - startedAt,
+      errorKind: classifyArkErrorKind(err),
+      promptHash,
+    });
+    throw err;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -611,6 +675,8 @@ export interface ArkWebSearchOptions {
   site?: "cn" | "com";
   /** 中断信号（检索层按总预算裁剪） */
   signal?: AbortSignal;
+  /** 日志归集用的调用场景标识（可选；不传记 "webSearch"，对现有调用方零影响） */
+  route?: string;
 }
 
 /** `/responses` 调用结果 */
@@ -673,7 +739,7 @@ function extractResponsesText(raw: string): { text: string; urls: string[] } {
  *
  * 合规闸③：`site === "cn"` 时端点 host 必须是 `ark.cn-beijing.volces.com`，否则**拒绝发请求**。
  */
-export async function arkWebSearch(opts: ArkWebSearchOptions): Promise<ArkWebSearchResult> {
+async function arkWebSearchCore(opts: ArkWebSearchOptions): Promise<ArkWebSearchResult> {
   const prompt = String(opts?.prompt ?? "").trim();
   if (!prompt) throw new Error("[ARK] arkWebSearch 需要非空 prompt");
 
@@ -723,6 +789,58 @@ export async function arkWebSearch(opts: ArkWebSearchOptions): Promise<ArkWebSea
   );
   const { text, urls } = extractResponsesText(raw);
   return { text, urls, raw, contentType, endpoint };
+}
+
+/**
+ * 合规包装：输入/输出内容检查 + fail-open 调用日志。
+ *
+ * 原函数体整体改名为 `arkWebSearchCore`，内部一行未改（含闸③、重试、熔断）。
+ * 检索 prompt 已在调用方做过出境清洗，命中时**不硬拦截请求**，只记录判定并
+ * 把返回 text 换成统一拒答文案；endpoint / raw / urls 原样保留，保证下游
+ * `web-evidence.parseArkOutput` 的契约零回归。
+ */
+export async function arkWebSearch(opts: ArkWebSearchOptions): Promise<ArkWebSearchResult> {
+  const startedAt = Date.now();
+  const site = opts.site ?? (isComSite() ? "com" : "cn");
+  const lang = site === "cn" ? "zh" : "en";
+  const route = opts.route ?? "webSearch";
+  const model = opts.model || ARK_MODEL_ID;
+  const prompt = typeof opts?.prompt === "string" ? opts.prompt : "";
+  const promptHash = hashPrompt(prompt);
+  const inputDecision = checkAiInput(prompt).decision;
+
+  try {
+    const result = await arkWebSearchCore(opts);
+    const outputDecision = checkAiOutput(result.text).decision;
+    const refused = inputDecision === "refuse" || outputDecision === "refuse";
+    void writeAiCallLog({
+      site,
+      route,
+      model,
+      decision: refused ? "refuse" : "allow",
+      tokens: 0,
+      latency: Date.now() - startedAt,
+      errorKind: refused
+        ? inputDecision === "refuse"
+          ? "guard_input_refuse"
+          : "guard_output_refuse"
+        : "none",
+      promptHash,
+    });
+    return refused ? { ...result, text: getRefusalText(lang) } : result;
+  } catch (err) {
+    void writeAiCallLog({
+      site,
+      route,
+      model,
+      decision: "allow",
+      tokens: 0,
+      latency: Date.now() - startedAt,
+      errorKind: classifyArkErrorKind(err),
+      promptHash,
+    });
+    throw err;
+  }
 }
 
 /**
