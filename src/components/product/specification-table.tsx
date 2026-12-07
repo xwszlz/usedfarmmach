@@ -14,6 +14,7 @@ interface SpecificationTableProps {
   workingHours: number | null;
   engineType: string | null;
   enginePower: number | null;
+  enginePowerMax?: number | null;
   driveSystem: string | null;
   mainConfig: string | null;
   overallLength: number | null;
@@ -34,6 +35,7 @@ const LABELS: Record<string, Record<string, string>> = {
     workingHours: "工作小时",
     engineType: "发动机类型",
     ratedPower: "额定功率(HP)",
+    maxPower: "最大功率(HP)",
     driveSystem: "传动方式",
     mainConfig: "主要配置",
     overallDimension: "外形尺寸(长×宽×高 mm)",
@@ -51,6 +53,7 @@ const LABELS: Record<string, Record<string, string>> = {
     workingHours: "Working Hours",
     engineType: "Engine Type",
     ratedPower: "Rated Power(HP)",
+    maxPower: "Max Power(HP)",
     driveSystem: "Drive System",
     mainConfig: "Main Configuration",
     overallDimension: "Overall Dimension(L×W×H mm)",
@@ -68,6 +71,7 @@ const LABELS: Record<string, Record<string, string>> = {
     workingHours: "Моточасы",
     engineType: "Тип двигателя",
     ratedPower: "Мощность(л.с.)",
+    maxPower: "Макс. мощность(л.с.)",
     driveSystem: "Привод",
     mainConfig: "Конфигурация",
     overallDimension: "Габариты(Д×Ш×В мм)",
@@ -85,6 +89,7 @@ const LABELS: Record<string, Record<string, string>> = {
     workingHours: "Horas de trabajo",
     engineType: "Tipo de motor",
     ratedPower: "Potencia nominal (HP)",
+    maxPower: "Potencia máxima (HP)",
     driveSystem: "Sistema de transmisión",
     mainConfig: "Configuración principal",
     overallDimension: "Dimensiones totales (L×An×Al mm)",
@@ -102,6 +107,7 @@ const LABELS: Record<string, Record<string, string>> = {
     workingHours: "Horas de trabalho",
     engineType: "Tipo de motor",
     ratedPower: "Potência nominal (cv)",
+    maxPower: "Potência máxima (cv)",
     driveSystem: "Sistema de transmissão",
     mainConfig: "Configuração principal",
     overallDimension: "Dimensões gerais (C×L×A mm)",
@@ -119,6 +125,7 @@ const LABELS: Record<string, Record<string, string>> = {
     workingHours: "Heures de travail",
     engineType: "Type de moteur",
     ratedPower: "Puissance nominale (ch)",
+    maxPower: "Puissance max. (ch)",
     driveSystem: "Transmission",
     mainConfig: "Configuration principale",
     overallDimension: "Dimensions (L×l×H mm)",
@@ -136,6 +143,7 @@ const LABELS: Record<string, Record<string, string>> = {
     workingHours: "ساعات التشغيل",
     engineType: "نوع المحرك",
     ratedPower: "القدرة المقدرة (حصان)",
+    maxPower: "القدرة القصوى (حصان)",
     driveSystem: "نظام الدفع",
     mainConfig: "التجهيزات الرئيسية",
     overallDimension: "الأبعاد (الطول×العرض×الارتفاع مم)",
@@ -153,6 +161,7 @@ const LABELS: Record<string, Record<string, string>> = {
     workingHours: "कार्य घंटे",
     engineType: "इंजन प्रकार",
     ratedPower: "रेटेड पावर (HP)",
+    maxPower: "अधिकतम पावर (HP)",
     driveSystem: "ड्राइव सिस्टम",
     mainConfig: "मुख्य कॉन्फ़िगरेशन",
     overallDimension: "समग्र आयाम (लंबाई×चौड़ाई×ऊंचाई मिमी)",
@@ -173,6 +182,7 @@ export function SpecificationTable({
   workingHours,
   engineType,
   enginePower,
+  enginePowerMax,
   driveSystem,
   mainConfig,
   overallLength,
@@ -213,6 +223,14 @@ export function SpecificationTable({
       label: l.ratedPower,
       value: enginePower != null ? String(enginePower) : l.notAvailable,
     },
+    // 最大马力仅在有值时显示，避免给无峰值数据的机型加一行"暂无"
+    ...(enginePowerMax != null
+      ? [{
+          icon: <Gauge className="h-4 w-4 text-gray-400" />,
+          label: l.maxPower,
+          value: String(enginePowerMax),
+        }]
+      : []),
     {
       icon: <Cog className="h-4 w-4 text-gray-400" />,
       label: l.driveSystem,
