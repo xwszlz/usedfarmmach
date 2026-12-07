@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Sparkles, type LucideIcon } from "lucide-react";
+import { isCnSite } from "@/config/site";
 
 /**
  * AI 能力手风琴公共外壳。
@@ -97,6 +98,9 @@ export default function AiCapabilityAccordion({
 }: AiCapabilityAccordionProps) {
   const [activeKey, setActiveKey] = useState<string | null>(defaultActiveKey);
   const contentRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  // .cn 站为 zh 单语；.com 站多语但本项目全部内联二态硬编码，en 兜底即可。
+  // 公示位只在 .cn 渲染；AI 生成标识本身在两站都展示。
+  const zh = isCnSite();
 
   // 手风琴互斥 + 展开自动滚动：面板上下堆叠，长面板在视口外展开时自动滚回顶部。
   const toggle = (key: string) => {
@@ -174,12 +178,26 @@ export default function AiCapabilityAccordion({
             }}
             className="px-5 pb-5 scroll-mt-20"
           >
+            {/* AI 生成显著标识：随结果区一起展开，紧贴内容上方（《人工智能生成合成内容标识办法》）。 */}
+            <div className="mb-2 inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+              {zh ? "AI生成内容，仅供参考" : "AI-generated content, for reference only"}
+            </div>
             {capability.content}
           </div>
         ) : null,
       )}
 
       {footer}
+
+      {/* AI 服务信息公示位：仅 .cn 站展示。备案编号/备案号/查询入口均为占位，
+          待火山引擎提供真实材料后替换；不得编造编号或 URL。 */}
+      {zh ? (
+        <div className="border-t border-slate-100 px-5 py-3 text-[10px] leading-relaxed text-slate-400">
+          {zh
+            ? "AI 服务信息｜模型：豆包（火山方舟，默认 doubao-seed-2-1-pro-260915）｜算法备案编号：备案编号待公示｜生成式AI服务备案号：备案号待公示｜官方查询入口：以官方公示为准"
+            : "AI service info | Model: Doubao (Volcano Ark, default doubao-seed-2-1-pro-260915) | Algorithm filing no.: pending publication | Generative AI service filing no.: pending publication | Official lookup: subject to official publication"}
+        </div>
+      ) : null}
     </div>
   );
 }
