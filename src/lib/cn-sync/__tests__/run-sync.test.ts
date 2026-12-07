@@ -343,6 +343,46 @@ async function main(): Promise<void> {
     assert.equal(calls.categoryCreate, 0, "认领时不应建分类");
   });
 
+  // ── 4b-2. 历史同源产品：非系统卖家 + 血缘一致（机型/年份都对）→ 认领，不应再报冲突 ──
+  await it("upsertProduct()：同 id 但非系统卖家、血缘一致 → 认领（adopted），不冲突不告警", async () => {
+    const item = sampleItem();
+    const calls = { productUpsert: 0, transaction: 0, mapUpsert: 0, conflictRead: 0 };
+    const fake = {
+      productSyncMap: {
+        findUnique: async () => null,
+        update: async () => ({}),
+        upsert: async () => { calls.mapUpsert++; return {}; },
+      },
+      product: {
+        // .com 已有同 id，归属非系统卖家（历史同源产品 seller@agritrade.com），但机型/年份一致
+        findUnique: async () => ({
+          id: item.id,
+          sellerId: "hist-seller-1",
+          modelName: "Jaguar 970",
+          year: 2020,
+        }),
+        upsert: async () => { calls.productUpsert++; return {}; },
+      },
+      $transaction: async () => { calls.transaction++; return {}; },
+      user: { findUnique: async () => ({ id: "sys-seller" }) }, // 系统卖家 id 与上面不同
+      productSyncConflict: {
+        findUnique: async () => { calls.conflictRead++; return null; },
+        upsert: async () => { calls.conflictRead++; return {}; },
+      },
+      brand: { findFirst: async () => ({ id: "b1" }) },
+      category: { findFirst: async () => ({ id: "c1" }) },
+      cnSyncRunLog: { create: async () => ({}) },
+    } as unknown as PrismaClient;
+
+    const result = await upsertProduct(fake, item);
+    assert.equal(result.result, "adopted", "非系统卖家但血缘一致 → 应认领而非冲突");
+    assert.equal(result.conflictAlert, null, "不应再产生冲突告警");
+    assert.equal(calls.productUpsert, 0, "认领时绝不写 Product");
+    assert.equal(calls.transaction, 0, "认领时绝不开写事务");
+    assert.equal(calls.mapUpsert, 1, "应补写账本 1 次");
+    assert.equal(calls.conflictRead, 0, "不应触碰冲突账本");
+  });
+
   // ── 4c. 血缘校验：同 id 同卖家但机型不符 → 仍认领，但给出 lineageWarning（不静默） ──
   await it("upsertProduct()：同 id 同卖家但 modelName 不符 → 仍认领，并给出 lineageWarning", async () => {
     const item = sampleItem();
@@ -589,11 +629,12 @@ async function main(): Promise<void> {
     const fake = {
       productSyncMap: { findUnique: async () => null, update: async () => ({}), upsert: async () => ({}) },
       product: {
+        // 真冲突：非系统卖家 **且** 机型/年份不符（同 id 被另一台机器占用）
         findUnique: async () => ({
           id: item.id,
           sellerId: "other-seller",
-          modelName: item.modelName,
-          year: item.year,
+          modelName: "完全不同的机型",
+          year: 1999,
         }),
       },
       user: { findUnique: async () => ({ id: "sys-seller" }) },

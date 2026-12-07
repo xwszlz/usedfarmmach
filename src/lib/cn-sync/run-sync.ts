@@ -7,10 +7,11 @@
  * 关键约束（详见实施清单 §3.3）：
  * - 幂等：neonProductId = item.id（cuid 直通）；sourceHash 相同且 isActive → 仅刷 lastSeenAt（skipped）；
  * - 冲突守卫（认领优先）：无 map 记录但 .com 已有同 id 产品时——
- *     · 若该产品同属「系统卖家」（.cn 库系从 .com 复制、cuid 直通的历史产品）→ **认领（adopted）**：
- *       仅补写 ProductSyncMap 账本，**不写 Product、不改任何字段**；
- *       并做**血缘校验**：若同 id 但模型/年份不符 → 仍认领但告警（捕获「cuid 被复用」的静默冻结）；
- *     · 否则（id 被非同步产品占用）→ 跳过 + 告警（绝不覆盖，算 conflict）；
+ *     · 若「同属系统卖家」**或「血缘一致（同 id + 机型 + 年份都对得上）」**
+ *       （.cn 库系从 .com 复制、cuid 直通的历史产品，可能挂在 admin@/seller@agritrade.com 等非系统卖家下）
+ *       → **认领（adopted）**：仅补写 ProductSyncMap 账本，**不写 Product、不改任何字段**；
+ *       并做**血缘校验**：若系统卖家路径下同 id 但模型/年份不符 → 仍认领但告警（捕获「cuid 被复用」的静默冻结）；
+ *     · 否则（卖家不同 **且** 机型/年份不符 = id 真被别的机器占用）→ 跳过 + 告警（绝不覆盖，算 conflict）；
  * - 字段映射：只写白名单字段；显式断言不含 latitude/longitude/sellerId/contact*；
  *   createdAt 仅 create 传，updatedAt 交给 Prisma @updatedAt（不手写）；
  * - 卖家归属：resolveSystemSeller 挂 email=miniprogram@shendiao.com（.com 可见性规则的判定键）；
@@ -437,19 +438,23 @@ export async function upsertProduct(
     });
     if (existing) {
       const sysSellerId = await resolveSystemSeller(client);
-      if (existing.sellerId === sysSellerId) {
-        // .cn 库系从 .com 复制（cuid 直通）→ 属「同系统卖家的历史产品」→ 认领
+      const inModel = String(item.modelName ?? "");
+      const inYear = Number(item.year ?? NaN);
+      // 血缘一致：同 id 且机型+年份都对得上。历史同源产品（.cn 库从 .com 复制、cuid 直通）
+      // 可能挂在非系统卖家（admin@/seller@agritrade.com 等）名下——这些不是"id 被占用"，
+      // 而是同一台机器在两站各存一份，应认领（补账本、不覆盖），而非反复告警。
+      const sameLineage = existing.modelName === inModel && existing.year === inYear;
+      if (existing.sellerId === sysSellerId || sameLineage) {
+        // 认领：仅补账本、不写 Product、不改任何字段。
+        // 血缘不符（仅系统卖家路径可能出现）→ 仍认领但给 lineageWarning，不静默。
         adoptExisting = true;
-        // 同 id 但机型/年份不符 → 血缘可疑：仍认领（不阻断），但必须告警，不能静默
-        const inModel = String(item.modelName ?? "");
-        const inYear = Number(item.year ?? NaN);
-        if (existing.modelName !== inModel || existing.year !== inYear) {
+        if (!sameLineage) {
           lineageWarning =
             `id \`${neonId}\`：.com 侧为「${existing.modelName} / ${existing.year}」，` +
             `.cn 侧为「${inModel} / ${inYear}」`;
         }
       } else {
-        // 真正的 id 冲突：被非同步产品占用 → 跳过（绝不覆盖）。
+        // 真正的 id 冲突：被非同步产品占用（卖家不同 **且** 机型/年份不符）→ 跳过，绝不覆盖。
         // 用抑制账本做「快跳 + 告警限流」，由上层每轮汇总一条告警（不再逐台推）。
         const conflictHash = contentHash(item);
         const shouldAlert = await handleConflict(client, {
