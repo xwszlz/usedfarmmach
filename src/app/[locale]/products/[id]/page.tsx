@@ -384,6 +384,7 @@ export default async function ProductDetailPage({
             workingHours={product.workingHours ?? null}
             engineType={product.engineType ?? null}
             enginePower={product.enginePower ?? null}
+            enginePowerMax={product.enginePowerMax ?? null}
             driveSystem={product.driveSystem ?? null}
             mainConfig={product.mainConfig ?? null}
             overallLength={product.overallLength ?? null}
