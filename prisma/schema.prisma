@@ -159,6 +159,25 @@ model UsageLog {
   @@index([action, periodStart])
 }
 
+/// AI 调用合规日志（additive，不影响任何现有表）。
+/// 只存判定与元数据，【绝不存正文与 PII】：promptHash 为 SHA-256(prompt) 截断摘要。
+/// 写入 fail-open：表未 push / DB 不可达仅降级 console，绝不影响 AI 主链路。
+model AiCallLog {
+  id         String   @id @default(cuid())
+  site       String // cn | com
+  route      String // chat | webSearch
+  model      String
+  decision   String   @default("allow") // allow | refuse
+  tokens     Int      @default(0)
+  latency    Int // 耗时 ms
+  errorKind  String? // none | guard_input_refuse | guard_output_refuse | network | ...
+  promptHash String // SHA-256(prompt) 前 32 位，不含正文
+  createdAt  DateTime @default(now())
+
+  @@index([site, createdAt])
+  @@index([decision, createdAt])
+}
+
 model Brand {
   id              String         @id @default(cuid())
   nameZh          String

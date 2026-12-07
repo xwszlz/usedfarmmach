@@ -841,7 +841,7 @@ export default function ValuationReportSection({
       `${zh ? "公式" : "Formula"}: ${result.formula}`,
       ...(result.warnings.length ? ["", zh ? "风险提示:" : "Warnings:", ...result.warnings.map((w) => `- ${w}`)] : []),
       "",
-      zh ? "神雕农机 usedfarmmach.com | 本报告由AI生成，仅供参考" : "usedfarmmach.com | AI-generated, for reference only",
+      zh ? "神雕农机 usedfarmmach.com | 本报告由AI生成，仅供参考，以线下实地评估为准" : "usedfarmmach.com | AI-generated, for reference only, subject to on-site appraisal",
     ];
     navigator.clipboard.writeText(lines.join("\n")).then(() => {
       setCopied(true);
@@ -1139,7 +1139,7 @@ ${missingCard}
 ${deepTechCard}
 ${deepCondHtml}
 ${warnings}
-<div class="footer">${zh ? "神雕农机 usedfarmmach.com" : "ShenDiao Agri Machinery"} | ${zh ? "本报告由AI生成，仅供参考，不构成交易建议" : "AI-generated, for reference only"} | ${reportId}</div>
+<div class="footer">${zh ? "神雕农机 usedfarmmach.com" : "ShenDiao Agri Machinery"} | ${zh ? "本报告由AI生成，仅供参考，不构成交易建议，以线下实地评估为准" : "AI-generated, for reference only, not trading advice, subject to on-site appraisal"} | ${reportId}</div>
 </body>
 </html>`;
 
@@ -1473,7 +1473,7 @@ ${warnings}
         {/* Footer */}
         <div className="bg-gray-50 px-5 py-3 text-center text-[10px] text-gray-400">
           {zh ? "神雕农机 usedfarmmach.com" : "ShenDiao Agri Machinery"} |{" "}
-          {zh ? "本报告由AI生成，仅供参考，不构成交易建议" : "AI-generated, for reference only"} | {reportId}
+          {zh ? "本报告由AI生成，仅供参考，不构成交易建议，以线下实地评估为准" : "AI-generated, for reference only, not trading advice, subject to on-site appraisal"} | {reportId}
         </div>
       </div>
 
