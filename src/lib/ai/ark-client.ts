@@ -796,8 +796,15 @@ async function arkWebSearchCore(opts: ArkWebSearchOptions): Promise<ArkWebSearch
  *
  * 原函数体整体改名为 `arkWebSearchCore`，内部一行未改（含闸③、重试、熔断）。
  * 检索 prompt 已在调用方做过出境清洗，命中时**不硬拦截请求**，只记录判定并
- * 把返回 text 换成统一拒答文案；endpoint / raw / urls 原样保留，保证下游
- * `web-evidence.parseArkOutput` 的契约零回归。
+ * 把返回 text 换成统一拒答文案；endpoint / urls 原样保留。
+ *
+ * 🔴 `raw` 必须同步置换为 `{}`：唯一生产调用点 `web-evidence.ts` 是
+ * `const text = parseArkOutput(res.raw).text || res.text`，若保留原始 raw，
+ * 拒答文案永远轮不到被消费，违规原文仍会被解析入库（假拒答）。
+ * `{}` 经 parseArkOutput 恒得空 text（JSON 分支 textFromResponseObject({}) 为空，
+ * SSE 分支无 data: 行亦为空），从而稳定回退到 res.text 的拒答文案；
+ * extractJsonObject(拒答文案) 返回 null，normalizeFindingItems 走 URL 兜底，
+ * 不会抛错、不中断采集流水线。
  */
 export async function arkWebSearch(opts: ArkWebSearchOptions): Promise<ArkWebSearchResult> {
   const startedAt = Date.now();
@@ -827,7 +834,10 @@ export async function arkWebSearch(opts: ArkWebSearchOptions): Promise<ArkWebSea
         : "none",
       promptHash,
     });
-    return refused ? { ...result, text: getRefusalText(lang) } : result;
+    if (!refused) return result;
+    const refusalText = getRefusalText(lang);
+    // 同步置换 raw，确保下游 parseArkOutput 取不到违规原文，只能拿到拒答文案。
+    return { ...result, text: refusalText, raw: "{}" };
   } catch (err) {
     void writeAiCallLog({
       site,
