@@ -32,6 +32,8 @@ const {
   signUnsubscribeToken,
   verifyUnsubscribeToken,
   buildDigestEmail,
+  toPlainText,
+  safeTruncate,
 } = m.exports;
 
 let pass = 0;
@@ -79,6 +81,42 @@ t("篡改 token 校验失败", () => {
 t("换邮箱校验失败（token 与邮箱绑定）", () => {
   const token = signUnsubscribeToken("buyer@example.com");
   assert.ok(!verifyUnsubscribeToken("other@example.com", token));
+});
+
+console.log("== 正文 Markdown 清洗与安全截断（周报 ## Cu 缺陷）==");
+t("剥离 ## 标题、表格管道、加粗、引用标记", () => {
+  const md = "## Current FX (real-time sync)\n\n| Pair | Rate |\n|---|---|\n| EUR/CNY | **{{EUR/CNY}}** |\n\n> live rates, no hardcoded quotes";
+  const plain = toPlainText(md);
+  assert.ok(plain.includes("Current FX"), "标题文字应保留");
+  assert.ok(!plain.includes("##"), "不应残留 ##");
+  assert.ok(!plain.includes("|"), "不应残留表格管道");
+  assert.ok(!plain.includes("**"), "不应残留加粗星号");
+  assert.ok(!plain.includes(">"), "不应残留引用符");
+  assert.ok(plain.includes("{{EUR/CNY}}"), "汇率占位符必须原样保留");
+});
+t("占位符清洗后仍可被汇率替换", () => {
+  const plain = toPlainText("EUR/CNY {{EUR/CNY}} and USD/CNY {{USD/CNY}}");
+  assert.strictEqual(resolveFxPlaceholders(plain, { EUR: 0.13808, USD: 0.15 }, "2026-12-08"),
+    "EUR/CNY 7.24 and USD/CNY 6.67");
+});
+t("安全截断不切断单词，超长加省略号", () => {
+  const src = "Krone BiG Pack 1290 XC arbitrage margin analysis";
+  const out = safeTruncate(src, 30);
+  assert.ok(out.endsWith("…"), "超长应加省略号");
+  const body = out.slice(0, -1);
+  assert.ok(src.startsWith(body), "截断结果必须是原文前缀");
+  assert.strictEqual(src[body.length], " ", "截断后原文下一字符应是空格（停在完整词边界，非半词）");
+  assert.ok(out.length <= 31);
+});
+t("未超长文本原样返回，无省略号", () => {
+  assert.strictEqual(safeTruncate("short text", 280), "short text");
+});
+t("真实汇率卡正文清洗后无 Markdown 残留", () => {
+  const textEn = "EUR/CNY {{EUR/CNY}}, USD/CNY {{USD/CNY}}, GBP/CNY {{GBP/CNY}}";
+  const resolved = resolveFxPlaceholders(textEn, { EUR: 0.13808, USD: 0.15, GBP: 0.11553 }, "2026-12-08");
+  const out = safeTruncate(toPlainText(resolved), 280);
+  assert.ok(!out.includes("##"), out);
+  assert.strictEqual(out, "EUR/CNY 7.24, USD/CNY 6.67, GBP/CNY 8.66");
 });
 
 console.log("== 邮件正文生成 ==");

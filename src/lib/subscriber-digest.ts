@@ -49,6 +49,44 @@ export function resolveFxPlaceholders(
   });
 }
 
+/**
+ * 把 Markdown 文本清洗成单行纯文本摘要。
+ * 情报卡的 detailedContent 含 ## 标题、| 表格 |、**加粗**、> 引用等标记，
+ * 直接拼进邮件正文会出现 "## Cu" 这类被截断一半的标题。
+ * 本函数只剥离标记，不改数字/占位符——零写死牌价与占位符替换逻辑保持原样。
+ */
+export function toPlainText(md: string): string {
+  return String(md || "")
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .replace(/^\s*#{1,6}\s*/, "")            // ## 标题
+        .replace(/^\s*>\s?/, "")                  // > 引用
+        .replace(/^\s*[-*+]\s+/, "")              // - 列表
+        .replace(/^\s*\|/, "")                    // | 表格行首
+        .replace(/\|/g, " ")                      // 表格内分隔
+        .replace(/\*\*([^*]+)\*\*/g, "$1")        // **加粗**
+        .replace(/_([^_]+)_/g, "$1")              // _斜体_
+        .replace(/`([^`]+)`/g, "$1")              // `代码`
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")  // [文字](链接)
+        .trim()
+    )
+    .filter(Boolean)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** 在词边界安全截断，避免把单词或 Markdown 标记切一半 */
+export function safeTruncate(text: string, max: number): string {
+  const value = String(text || "");
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  const body = lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut;
+  return body.trimEnd() + "…";
+}
+
 export interface DigestItem {
   icon: string;
   regionEn: string;
@@ -105,22 +143,22 @@ export async function buildWeeklyDigest(now: Date = new Date()): Promise<WeeklyD
   const items: DigestItem[] = [];
   for (const item of raw as any[]) {
     let textEn: string = item.textEn || item.text || "";
-    // 逗号合并英文正文与详情首段（详情是 markdown，这里只取纯文本首行做摘要）
-    let detailEn: string = item.detailedContentEn || item.detailedContent || "";
+    const detailEn: string = item.detailedContentEn || item.detailedContent || "";
     const combined = `${textEn} ${detailEn}`.trim();
-    // 零写死牌价：带数字牌价的卡一律跳过
+    // 零写死牌价：带数字牌价的卡一律跳过（检测范围含详情，保持原有守卫不变）
     if (HARDCODED_FX_RE.test(combined)) continue;
     // 占位符替换；若替换后仍残留占位符（汇率服务不可用）→ 整卡跳过，绝不发半成品
     if (rates && HAS_FX_PLACEHOLDER_RE.test(combined)) {
       const resolved = resolveFxPlaceholders(combined, rates, dataAt);
       if (HAS_FX_PLACEHOLDER_RE.test(resolved)) continue;
-      textEn = resolved.slice(0, 280);
     } else if (HAS_FX_PLACEHOLDER_RE.test(combined)) {
       // 有占位符但没取到汇率 → 跳过
       continue;
-    } else {
-      textEn = textEn.slice(0, 280);
     }
+    // 正文只取 textEn 摘要；详情是 Markdown 表格，拼进正文会出现 "## Cu" 这类半截标题。
+    // 汇率占位符仍需在正文里替换（正文可能自带 {{EUR/CNY}}），替换后再清洗 + 安全截断。
+    if (rates) textEn = resolveFxPlaceholders(textEn, rates, dataAt);
+    textEn = safeTruncate(toPlainText(textEn), 280);
     if (!textEn) continue;
     items.push({
       icon: item.icon || "📰",
