@@ -18,6 +18,11 @@
 #   - node_modules/next/dist/compiled/@vercel/og（app/icon.tsx 的 ImageResponse）
 #   本方源码 src/ 下已无 https://github.com（仅 external-endpoints.ts 的常量，.cn 构建期替换）。
 #   真正的 API 通道 api.github.com 仍由 FORBIDDEN 单独拦截。
+#
+# beian.cac.gov.cn / www.cac.gov.cn：网信办官方备案查询入口（2026-12-08 PR #494 引入）。
+#   来自 AI 服务信息公示位的「官方查询入口」纯文本 URL（ai-capability-accordion.tsx），
+#   编译进 .next chunk 只是字符串、不发起请求；本方源码可见，非数据通道。
+#   基线原仅有 beian.miit.gov.cn（ICP）/ www.beian.gov.cn（公安），缺网信办这一对。
 github.com
 aliyuncs.com
 alipay.com
@@ -45,6 +50,7 @@ api.search.brave.com
 api.tavily.com
 babel.dev
 babeljs.io
+beian.cac.gov.cn
 beian.miit.gov.cn
 blog.rodneyrehm.de
 bugs.chromium.org
@@ -138,6 +144,7 @@ www.avito.ru
 www.beian.gov.cn
 www.bennadel.com
 www.bing.com
+www.cac.gov.cn
 www.camda.org.cn
 www.cse.yorku.ca
 www.e-farm.com
