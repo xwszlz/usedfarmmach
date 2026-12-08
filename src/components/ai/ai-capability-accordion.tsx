@@ -189,13 +189,13 @@ export default function AiCapabilityAccordion({
 
       {footer}
 
-      {/* AI 服务信息公示位：仅 .cn 站展示。备案编号/备案号/查询入口均为占位，
-          待火山引擎提供真实材料后替换；不得编造编号或 URL。 */}
+      {/* AI 服务信息公示位：仅 .cn 站展示。备案编号/备案号为火山引擎官方公示的真实编号，
+          查询入口为网信办官方公示地址；变更时须以官方最新公示为准。 */}
       {zh ? (
         <div className="border-t border-slate-100 px-5 py-3 text-[10px] leading-relaxed text-slate-400">
           {zh
-            ? "AI 服务信息｜模型：豆包（火山方舟，默认 doubao-seed-2-1-pro-260915）｜算法备案编号：备案编号待公示｜生成式AI服务备案号：备案号待公示｜官方查询入口：以官方公示为准"
-            : "AI service info | Model: Doubao (Volcano Ark, default doubao-seed-2-1-pro-260915) | Algorithm filing no.: pending publication | Generative AI service filing no.: pending publication | Official lookup: subject to official publication"}
+            ? "AI 服务信息｜模型：豆包（火山方舟，默认 doubao-seed-2-1-pro-260915）｜算法备案编号：网信算备110108823483901230065号｜生成式AI服务备案号：Beijing-YunQue-20230821｜官方查询入口：互联网信息服务算法备案系统 https://beian.cac.gov.cn/ ；生成式AI服务备案公告 https://www.cac.gov.cn/2024-04/02/c_1713729983803145.htm"
+            : "AI service info | Model: Doubao (Volcano Ark, default doubao-seed-2-1-pro-260915) | Algorithm filing no.: 网信算备110108823483901230065号 | Generative AI service filing no.: Beijing-YunQue-20230821 | Official lookup: Internet Information Service Algorithm Filing System https://beian.cac.gov.cn/ ; Generative AI service filing announcement https://www.cac.gov.cn/2024-04/02/c_1713729983803145.htm"}
         </div>
       ) : null}
     </div>
