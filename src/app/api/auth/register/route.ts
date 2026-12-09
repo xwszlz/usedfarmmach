@@ -48,23 +48,13 @@ export async function POST(request: NextRequest) {
      */
     const normalizedPhone = normalizePhone(phone);
 
-    // 注册层境内排除（仅 .com 国际站生效）：境内用户不允许注册 .com
-    // 判据加了「号码能被归一化成中国大陆手机」这一条——
-    // 原来只认 `+86` 前缀，用户填裸 `13800138000` 就能绕过，属于漏判。
-    if (
-      isComSite() &&
-      (phone?.startsWith("+86") || country === "CN" || normalizedPhone !== null)
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "境内用户暂不支持 .com 国际站，请前往 usedfarmmach.cn",
-          code: "DOMESTIC_USER_NOT_ALLOWED",
-        },
-        { status: 403 }
-      );
-    }
-
+    // B1（2026-12-09 老板拍板）：境外站对境内用户「软引导、不硬拦」。
+    // 原逻辑在 isComSite && (+86 / country=CN / 可归一化为大陆号) 时直接 403，
+    // 国内用户点 .com 注册永远失败、且前端只有一句红字无跳转 ⇒ 体验上等同「登不进去」。
+    // 现在改为：后端一律允许注册（数据出境同意勾选的合规兜底照旧保留），
+    // 引导前置到注册表单的非阻断提示条（去 usedfarmmach.cn 注册更合适）。
+    // normalizedPhone 继续用于后面的查重/落库，语义不变。
+    // ── 红线：不得删除数据出境同意 dataCrossBorderConsent 的校验 ──
     // 检查用户名是否已存在
     const existingUsername = await prisma.user.findUnique({ where: { username } });
     if (existingUsername) {

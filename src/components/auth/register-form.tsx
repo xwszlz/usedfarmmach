@@ -737,6 +737,27 @@ export function RegisterForm({ locale }: RegisterFormProps) {
         </div>
       )}
 
+      {/* B1（2026-12-09）：境内用户软引导——不阻断 .com 注册，只给出更合适的选择。
+          后端已去掉 403 硬拦；这里用非阻断提示，避免「填了半天最后一句红字打发走」。 */}
+      {isCom && (
+        <p className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-800">
+          {locale === "zh"
+            ? "中国境内用户推荐前往 "
+            : "Users based in mainland China may prefer "}
+          <a
+            href="https://www.usedfarmmach.cn/zh/register"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium underline"
+          >
+            usedfarmmach.cn
+          </a>
+          {locale === "zh"
+            ? " 注册（本地手机号、人民币、境内客服）；也可继续在此注册国际站。"
+            : " (local phone, CNY, domestic support). You can also continue here for the global site."}
+        </p>
+      )}
+
       {/* 数据出境单独同意（合规红线，必勾选）——仅 .com 站适用；.cn 数据境内存储，不涉及出境 */}
       {isCom && (
         <label className="flex items-start gap-2 text-sm text-gray-600">

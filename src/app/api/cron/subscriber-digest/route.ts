@@ -10,6 +10,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
+import {
+  isDomesticEmail,
+  hasDomesticSmtpCredentials,
+  createDomesticProvider,
+} from "@/lib/email/domestic-routing";
 import { matchInternalApiKey } from "@/lib/internal-api-key-auth";
 import {
   buildWeeklyDigest,
@@ -119,10 +124,27 @@ export async function GET(request: NextRequest) {
       let provider = "unknown";
       let error: string | null = null;
       try {
-        // legacy 签名（无 template 字段）返回 boolean：true=真发出，false=降级/失败
-        const ok = await sendEmail({ to: sub.email, subject: mail.subject, html: mail.html, text: mail.text });
-        provider = ok ? "resend" : "console";
-        if (!ok) { status = "failed"; error = "sendEmail returned false (console fallback / provider failure)"; }
+        // A2 域名分流：国内邮箱走境内 SMTP（企业邮），其余走 Resend。
+        // 判定只依赖收件域名（客观事实），不依赖用户 country（可伪造）。
+        // 凭证缺失时 createDomesticProvider() 返回 console provider → fail-closed，
+        // 绝不悄悄回退 Resend（与 SITE=cn 红线一致）。
+        const domestic = isDomesticEmail(sub.email);
+        if (domestic && hasDomesticSmtpCredentials()) {
+          const p = createDomesticProvider();
+          const result = await p.send({
+            to: sub.email,
+            subject: mail.subject,
+            html: mail.html,
+            text: mail.text,
+          });
+          provider = result.provider; // tencent_ses
+          if (!result.id) { status = "failed"; error = "domestic provider returned no messageId"; }
+        } else {
+          // legacy 签名（无 template 字段）返回 boolean：true=真发出，false=降级/失败
+          const ok = await sendEmail({ to: sub.email, subject: mail.subject, html: mail.html, text: mail.text });
+          provider = ok ? "resend" : "console";
+          if (!ok) { status = "failed"; error = "sendEmail returned false (console fallback / provider failure)"; }
+        }
       } catch (err: any) {
         status = "failed";
         error = err?.message || String(err);
