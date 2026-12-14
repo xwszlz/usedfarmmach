@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-07",
-  "eurCny": 7.2051,
+  "date": "2026-12-14",
+  "eurCny": 7.2286,
   "eurRub": "今日无数据",
-  "usdCny": 6.6707,
-  "agrolineCount": 275,
+  "usdCny": 6.6805,
+  "agrolineCount": 267,
   "machineryPeteCount": 13,
-  "productCount": 1,
-  "totalCount": 101,
+  "productCount": 2,
+  "totalCount": 154,
   "topArbitrage": [
     {
       "model": "科罗尼 BiG Pack 1290 XC(2012)",
@@ -16,24 +16,33 @@
       "spread": "45.3万",
       "source": "Agroline",
       "sourceUrl": "https://www.agroline.com/search_text.php?query=Krone%20BiG%20Pack%201290"
+    },
+    {
+      "model": "克拉斯 970(2021)",
+      "rate": "58.6%",
+      "intlPrice": "258.6万",
+      "domPrice": "163.0万",
+      "spread": "95.6万",
+      "source": "Agroline",
+      "sourceUrl": "https://www.agroline.com/search_text.php?query=CLAAS%20Jaguar%20970"
     }
   ],
   "negative": [],
   "suspectPairs": [
     {
-      "model": "科罗尼 1290(2014)",
+      "model": "库恩 1290(2014)",
       "rate": "1048.6%",
       "spread": "36.7万",
       "source": "Agroline",
-      "reason": "品类错配：本机品类为「捡拾台」（配件/属具），却与整机挂牌价配对",
-      "sourceUrl": "https://www.agroline.com/search_text.php?query=Krone%20BiG%20Pack%201290"
+      "reason": "链接与机型不符：URL 指向 krone，与本机品牌 kuhn 不一致",
+      "sourceUrl": ""
     },
     {
       "model": "科罗尼 F125xc(2017)",
       "rate": "361.5%",
       "spread": "21.7万",
       "source": "Agroline",
-      "reason": "链接与机型不符：URL 指向 john deere，与本机品牌 krone 不一致；数据陈旧：抓取于 2026-08-17，已 112 天未更新",
+      "reason": "链接与机型不符：URL 指向 john deere，与本机品牌 krone 不一致；数据陈旧：抓取于 2026-08-17，已 119 天未更新",
       "sourceUrl": ""
     },
     {
@@ -41,20 +50,20 @@
       "rate": "205.8%",
       "spread": "30.9万",
       "source": "Mascus",
-      "reason": "数据陈旧：抓取于 2026-08-17，已 112 天未更新",
+      "reason": "数据陈旧：抓取于 2026-08-17，已 119 天未更新",
       "sourceUrl": "https://www.mascus.co.uk/agriculture/round-balers/krone"
     },
     {
       "model": "克拉斯 850(2018)",
-      "rate": "125.2%",
-      "spread": "100.1万",
+      "rate": "125.9%",
+      "spread": "100.7万",
       "source": "Agroline",
       "reason": "无 sourceUrl：AI 按型号估算，非真实挂牌",
       "sourceUrl": ""
     },
     {
       "model": "纽荷兰 FR450(2013)",
-      "rate": "81.9%",
+      "rate": "82.2%",
       "spread": "9.0万",
       "source": "TractorHouse",
       "reason": "无 sourceUrl：AI 按型号估算，非真实挂牌",
@@ -62,40 +71,40 @@
     },
     {
       "model": "克拉斯 970(2017)",
-      "rate": "41.5%",
-      "spread": "67.6万",
+      "rate": "41.9%",
+      "spread": "68.3万",
       "source": "Agroline",
       "reason": "无 sourceUrl：AI 按型号估算，非真实挂牌",
       "sourceUrl": ""
     },
     {
       "model": "纽荷兰 9080(2009)",
-      "rate": "-8.2%",
-      "spread": "-5.6万",
+      "rate": "-8%",
+      "spread": "-5.5万",
       "source": "TractorHouse",
       "reason": "无 sourceUrl：AI 按型号估算，非真实挂牌",
       "sourceUrl": ""
     },
     {
       "model": "约翰迪尔 8400(2016)",
-      "rate": "-11.7%",
-      "spread": "-8.0万",
+      "rate": "-11.6%",
+      "spread": "-7.9万",
       "source": "TractorHouse",
       "reason": "无 sourceUrl：AI 按型号估算，非真实挂牌",
       "sourceUrl": ""
     },
     {
       "model": "克拉斯 5300RC(2022)",
-      "rate": "-16.9%",
-      "spread": "-11.0万",
+      "rate": "-16.6%",
+      "spread": "-10.8万",
       "source": "e-farm",
       "reason": "无 sourceUrl：AI 按型号估算，非真实挂牌",
       "sourceUrl": ""
     },
     {
       "model": "纽荷兰 FR500(2014)",
-      "rate": "-21%",
-      "spread": "-8.0万",
+      "rate": "-20.9%",
+      "spread": "-7.9万",
       "source": "TractorHouse",
       "reason": "无 sourceUrl：AI 按型号估算，非真实挂牌",
       "sourceUrl": ""
@@ -111,11 +120,11 @@
     "白俄罗斯"
   ],
   "keyEvents": [
-    "EUR/CNY 7.2051（真实抓取 2026-12-06），USD/CNY 6.6707",
-    "Agroline CLAAS 在售 275 条（真实聚合，供给充足）",
+    "EUR/CNY 7.2286（真实抓取 2026-12-13），USD/CNY 6.6805",
+    "Agroline CLAAS 在售 267 条（真实聚合，供给充足）",
     "MachineryPete 13 条（样本偏旧，不做趋势判断）",
-    "本期 1 台套利率>30%，理论总毛利 45.3 万元",
-    "国际价配对覆盖率仅 12/101 台（11.9%），缺比价基准",
+    "本期 2 台套利率>30%，理论总毛利 140.8 万元",
+    "国际价配对覆盖率仅 12/154 台（7.8%），缺比价基准",
     "配对校验：2 台可信 / 10 台待核实（品类错配、无来源、超 60 天），后者已排除出套利榜"
   ]
 }
