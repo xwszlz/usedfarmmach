@@ -9,6 +9,7 @@ import SellerAiAssistant from "@/components/seller/ai-assistant";
 import { matchPortByLocation } from "@/lib/port-matcher";
 import { CHINA_PROVINCES, INTERNATIONAL_COUNTRIES, findCountryInText } from "@/lib/location-data";
 import { buildLocationText } from "@/lib/location-parser";
+import { getMetricMode } from "@/lib/metric-mode";
 
 const CONDITIONS = [
   { value: "excellent", label: "优秀/全新" },
@@ -44,7 +45,7 @@ export default function NewProductPage() {
 
   const [form, setForm] = useState({
     brandId: "", brandName: "", categoryId: "", categoryName: "",
-    modelName: "", year: 2020, workingHours: "", condition: "good",
+    modelName: "", year: 2020, workingHours: "", baleCount: "", condition: "good",
     priceCny: "", location: "",
     country: "CN" as string, province: "" as string, city: "" as string,
     enginePower: "", engineType: "柴油发动机", driveSystem: "二驱",
@@ -56,6 +57,8 @@ export default function NewProductPage() {
     // 2026-11-22：邮箱是否在商品页公开展示。默认 false；且必须验证通过才真的展示。
     contactEmailPublic: false,
   });
+  // 数量参数三分法：有动力→工时，打捆/打包→打包数，其他无动力机具→都不显示
+  const metricMode = getMetricMode(form.categoryName);
 
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<{ url: string; name: string }[]>([]);
@@ -614,7 +617,9 @@ export default function NewProductPage() {
     if (catMode === "select" ? !form.categoryId : !form.categoryName) missing.push("品类");
     if (!form.modelName) missing.push("型号");
     if (!form.year) missing.push("出厂年份");
-    if (!form.workingHours) missing.push("工况/小时数");
+    // 数量参数按品类三分法：有动力必填工时，打捆机必填打包数，其他无动力机具不校验
+    if (metricMode === "workingHours" && !form.workingHours) missing.push("工况/小时数");
+    if (metricMode === "baleCount" && !form.baleCount) missing.push("打包数");
     if (!form.priceCny) missing.push("价格");
     if (locationMode === "domestic" && !form.province) missing.push("产地省份");
     if (locationMode === "international" && !form.country) missing.push("产地国家");
@@ -723,7 +728,9 @@ export default function NewProductPage() {
       fd.append("categoryName", form.categoryName || "其他");
       fd.append("modelName", form.modelName);
       fd.append("year", String(form.year));
-      fd.append("workingHours", form.workingHours);
+      // 数量参数互斥：只提交当前品类对应的字段，另一个传空（后端写 null）
+      fd.append("workingHours", metricMode === "workingHours" ? form.workingHours : "");
+      fd.append("baleCount", metricMode === "baleCount" ? form.baleCount : "");
       fd.append("condition", form.condition);
       fd.append("priceCny", form.priceCny);
       fd.append("location", form.location);
@@ -1034,10 +1041,29 @@ export default function NewProductPage() {
               min={1980} max={2026} className={fieldClass("year")} />
           </div>
           <div>
-            {/* P0 增长方案 2026-09-06：工况/小时数提升为必填（原表单无此输入框） */}
-            <label className="mb-1 block text-sm font-medium text-gray-700">{t("workingHours")} *</label>
-            <input type="number" value={form.workingHours} onChange={e => update("workingHours", e.target.value)}
-              placeholder={t("workingHoursPlaceholder")} min={0} className={fieldClass("workingHours")} />
+            {/* 数量参数按品类三分法：有动力→工时，打捆/打包→打包数，其他无动力机具→隐藏 */}
+            {metricMode === "workingHours" && (
+              <>
+                <label className="mb-1 block text-sm font-medium text-gray-700">{t("workingHours")} *</label>
+                <input type="number" value={form.workingHours} onChange={e => update("workingHours", e.target.value)}
+                  placeholder={t("workingHoursPlaceholder")} min={0} className={fieldClass("workingHours")} />
+              </>
+            )}
+            {metricMode === "baleCount" && (
+              <>
+                <label className="mb-1 block text-sm font-medium text-gray-700">累计打包数 (捆) *</label>
+                <input type="number" value={form.baleCount} onChange={e => update("baleCount", e.target.value)}
+                  placeholder="如：45000" min={0} className={fieldClass("baleCount")} />
+              </>
+            )}
+            {metricMode === "none" && (
+              <>
+                <label className="mb-1 block text-sm font-medium text-gray-700">作业量参数</label>
+                <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500">
+                  该品类（配套机具）不适用工时或打包数，可留空
+                </div>
+              </>
+            )}
           </div>
         </div>
 

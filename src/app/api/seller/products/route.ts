@@ -74,6 +74,7 @@ export async function POST(request: NextRequest) {
     const modelName = formData.get("modelName")?.toString();
     const yearStr = formData.get("year")?.toString();
     const workingHoursStr = formData.get("workingHours")?.toString();
+    const baleCountStr = formData.get("baleCount")?.toString();
     const conditionRaw = formData.get("condition")?.toString();
     const condition = normalizePublishCondition(conditionRaw);
     if (condition === null) {
@@ -300,6 +301,8 @@ export async function POST(request: NextRequest) {
         modelName,
         year: finalYear,
         workingHours: workingHoursStr ? Number(workingHoursStr) : null,
+        // 打捆/打包类按累计打捆数计量；发布表单与工时互斥，只会传其中一个
+        baleCount: baleCountStr && Number.isFinite(Number(baleCountStr)) ? Math.max(0, Math.round(Number(baleCountStr))) : null,
         condition,
         priceCny: Number(priceCnyStr),
         priceUsd: cnyToUsd(Number(priceCnyStr), await getUsdPerCny()),

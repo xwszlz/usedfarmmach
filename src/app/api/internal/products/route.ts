@@ -594,6 +594,9 @@ export async function POST(request: NextRequest) {
       // P0-4：工作小时（发布者填写，0 合法）
       workingHours,
 
+      // 打捆/打包类：累计打捆数（与 workingHours 互斥）
+      baleCount,
+
       // P0-4：卖家自留联系方式（替代平台统一号码，登录买家可见）
       contactName,
       contactPhone,
@@ -676,6 +679,14 @@ export async function POST(request: NextRequest) {
         ? null
         : Number.isFinite(Number(workingHours))
           ? Math.max(0, Math.round(Number(workingHours)))
+          : null;
+
+    // 打捆/打包类：累计打捆数（口径与工时一致，0 合法，与工时互斥）
+    const finalBaleCount =
+      baleCount === undefined || baleCount === null || baleCount === ""
+        ? null
+        : Number.isFinite(Number(baleCount))
+          ? Math.max(0, Math.round(Number(baleCount)))
           : null;
 
     // P0-4：结构化产地与联系方式统一清洗（空串落 null，避免 DB 里出现 ""）
@@ -1035,6 +1046,9 @@ export async function POST(request: NextRequest) {
 
         // P0-4：工时按发布者填写值落库（旧实现恒为 null，导致详情页显示「--」）
         workingHours: finalWorkingHours,
+
+        // 打捆/打包类按累计打捆数计量（与工时互斥）
+        baleCount: finalBaleCount,
 
         condition,
 
