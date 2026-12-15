@@ -39,6 +39,7 @@ import { ProductViewBadge } from "@/components/stats/ProductViewBadge";
 import { ProductVideoGallery } from "@/components/stats/ProductVideoGallery";
 import CompatiblePartsSection from "@/components/parts/CompatiblePartsSection";
 import { SellerContactCard } from "@/components/product/seller-contact-card";
+import { PlatformContactCard } from "@/components/product/platform-contact-card";
 import { isComSite } from "@/config/site";
 import { buildZohoInspectionUrl } from "@/lib/inspection/zoho-url";
 
@@ -597,6 +598,9 @@ export default async function ProductDetailPage({
 
                 {/* 开放直连 P0：卖家自有联系方式（登录买家可见，替代原平台统一号码） */}
                 <SellerContactCard productId={product.id} locale={locale} />
+
+                {/* 平台公共销售邮箱：游客可见，存量神雕产品（卖家未留联系方式）的兜底联系通道 */}
+                <PlatformContactCard locale={locale} />
               </CardContent>
             </Card>
           </div>
