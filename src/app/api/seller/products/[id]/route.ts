@@ -130,7 +130,7 @@ export async function PUT(
 
     const body = await request.json();
     const {
-      brandName, modelName, year, workingHours, engineType, enginePower,
+      brandName, modelName, year, workingHours, baleCount, engineType, enginePower,
       driveSystem, mainConfig, overallLength, overallWidth, overallHeight,
       netWeight, condition, priceCny,
       category, country, province, city, location,
@@ -225,6 +225,15 @@ export async function PUT(
               ? null
               : Number.isFinite(Number(workingHours))
                 ? Math.round(Number(workingHours))
+                : null,
+        }),
+        // 打包数（累计打捆捆数）：口径与 workingHours 一致，空→null、可转数字→整数(含0)、无效→null
+        ...(baleCount !== undefined && {
+          baleCount:
+            baleCount === null || baleCount === ""
+              ? null
+              : Number.isFinite(Number(baleCount))
+                ? Math.round(Number(baleCount))
                 : null,
         }),
         ...(engineType !== undefined && { engineType }),

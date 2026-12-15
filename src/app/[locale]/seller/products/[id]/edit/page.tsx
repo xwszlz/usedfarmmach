@@ -23,6 +23,7 @@ interface ProductDetail {
   modelName: string;
   year: number;
   workingHours: number | null;
+  baleCount: number | null;
   condition: string;
   priceCny: number;
   location: string;
@@ -53,6 +54,13 @@ interface ProductDetail {
   videos: ProductVideoItem[];
 }
 
+// 打捆机/打包机类：这类设备只显示「打包数」，用不到工作小时数（二者互斥）
+const BALER_CATEGORIES = ["打捆机", "打捆机械大类", "打包机", "小方捆", "方捆打捆机", "青贮圆捆打捆包膜一体机"];
+function isBaler(nameZh?: string, nameEn?: string): boolean {
+  if (nameZh && BALER_CATEGORIES.includes(nameZh)) return true;
+  return /baler|bale|packer|wrapper/i.test(nameEn || "");
+}
+
 const STATUS_OPTIONS = [
   { value: "active", label: "在售" },
   { value: "sold", label: "已售" },
@@ -70,6 +78,11 @@ export default function EditProductPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
+  // 打捆机类：只显示「打包数」，工作小时数框隐藏（二者互斥，不会同时存在）
+  const isBalerCategory = isBaler(
+    form.category,
+    product?.category?.nameEn
+  );
   const [showAi, setShowAi] = useState(false);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
 
@@ -132,6 +145,7 @@ export default function EditProductPage() {
             modelName: found.modelName || "",
             year: found.year || 2020,
             workingHours: found.workingHours ?? "",
+            baleCount: found.baleCount ?? "",
             engineType: found.engineType || "",
             enginePower: found.enginePower ?? "",
             driveSystem: found.driveSystem || "",
@@ -194,12 +208,22 @@ export default function EditProductPage() {
           //    会把数字 0（全新机 / 刚试机）当 falsy 丢掉写成 null —— 而 0 正是这个字段
           //    唯一"有意义的极小值"。判定现在统一交给后端 PUT（它已区分空与零，
           //    并对 "abc"/NaN/Infinity 兜底成 null），避免同一规则在两处各写一遍、各错一遍。
-          workingHours:
-            form.workingHours === null ||
-            form.workingHours === undefined ||
-            form.workingHours === ""
+          // 工作小时数 / 打包数互斥：打捆机类只存打包数（工时清空），
+          // 其余设备只存工时（打包数清空），避免两个框的值同时落库。
+          workingHours: isBalerCategory
+            ? null
+            : form.workingHours === null ||
+              form.workingHours === undefined ||
+              form.workingHours === ""
               ? null
               : form.workingHours,
+          baleCount: isBalerCategory
+            ? form.baleCount === null ||
+              form.baleCount === undefined ||
+              form.baleCount === ""
+              ? null
+              : form.baleCount
+            : null,
           enginePower: form.enginePower ? Number(form.enginePower) : null,
           overallLength: form.overallLength ? Number(form.overallLength) : null,
           overallWidth: form.overallWidth ? Number(form.overallWidth) : null,
@@ -631,19 +655,36 @@ export default function EditProductPage() {
               className="w-full rounded-lg border px-3 py-2 text-sm"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
-              工作小时
-            </label>
-            <input
-              type="number"
-              value={form.workingHours || ""}
-              onChange={(e) =>
-                updateField("workingHours", e.target.value)
-              }
-              className="w-full rounded-lg border px-3 py-2 text-sm"
-            />
-          </div>
+          {isBalerCategory ? (
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                打包数 (捆)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={form.baleCount ?? ""}
+                onChange={(e) =>
+                  updateField("baleCount", e.target.value)
+                }
+                className="w-full rounded-lg border px-3 py-2 text-sm"
+              />
+            </div>
+          ) : (
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                工作小时
+              </label>
+              <input
+                type="number"
+                value={form.workingHours || ""}
+                onChange={(e) =>
+                  updateField("workingHours", e.target.value)
+                }
+                className="w-full rounded-lg border px-3 py-2 text-sm"
+              />
+            </div>
+          )}
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
               发动机类型

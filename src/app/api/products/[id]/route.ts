@@ -256,7 +256,7 @@ export async function DELETE(
 
 /**
  * PATCH: 编辑产品（admin / super_admin / editor 可操作）
- * 支持修改：modelName, year, workingHours, condition, priceCny, location, descriptionZh, brandId, categoryId, status
+ * 支持修改：modelName, year, workingHours, baleCount, condition, priceCny, location, descriptionZh, brandId, categoryId, status
  */
 export async function PATCH(
   request: NextRequest,
@@ -290,6 +290,7 @@ export async function PATCH(
     if (body.modelName !== undefined) updateData.modelName = String(body.modelName);
     if (body.year !== undefined) updateData.year = Number(body.year);
     if (body.workingHours !== undefined) updateData.workingHours = body.workingHours === null ? null : Number(body.workingHours);
+    if (body.baleCount !== undefined) updateData.baleCount = body.baleCount === null ? null : Number(body.baleCount);
     if (body.condition !== undefined) updateData.condition = String(body.condition);
     if (body.priceCny !== undefined) {
       const priceCny = Number(body.priceCny);
