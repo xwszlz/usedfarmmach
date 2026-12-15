@@ -47,6 +47,7 @@ export default async function ProductEditPage({
           modelName: product.modelName,
           year: product.year,
           workingHours: product.workingHours,
+          baleCount: product.baleCount,
           condition: product.condition,
           priceCny: product.priceCny,
           priceUsd: product.priceUsd,

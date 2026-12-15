@@ -34,6 +34,7 @@ interface ProductData {
   modelName: string;
   year: number;
   workingHours: number | null;
+  baleCount: number | null;
   condition: string;
   priceCny: number;
   priceUsd: number | null;
@@ -103,10 +104,17 @@ const TRADE_TERMS = [
 export function ProductEditForm({ product, brands, categories }: Props) {
   const router = useRouter();
 
+  // 打捆机/打包机类才显示「累计打捆数」输入框（与前台规格表展示口径一致）
+  const balerNames = ["打捆机", "打捆机械大类", "打包机", "小方捆", "方捆打捆机", "青贮圆捆打捆包膜一体机"];
+  const isBalerCategory =
+    balerNames.includes(product.category?.nameZh || "") ||
+    /baler|bale|packer|wrapper/i.test(product.category?.nameEn || "");
+
   const [form, setForm] = useState({
     modelName: product.modelName,
     year: product.year,
     workingHours: product.workingHours ?? null as number | null,
+    baleCount: product.baleCount ?? null as number | null,
     condition: product.condition,
     priceCny: product.priceCny,
     location: product.location,
@@ -161,7 +169,9 @@ export function ProductEditForm({ product, brands, categories }: Props) {
         body: JSON.stringify({
           modelName: form.modelName,
           year: Number(form.year),
-          workingHours: form.workingHours,
+          ...(isBalerCategory
+            ? { baleCount: form.baleCount, workingHours: null }
+            : { workingHours: form.workingHours, baleCount: null }),
           condition: form.condition,
           priceCny: Number(form.priceCny),
           location: form.location,
@@ -479,19 +489,35 @@ export function ProductEditForm({ product, brands, categories }: Props) {
             />
           </label>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-gray-500">工作时长 (小时)</span>
-            <input
-              type="number"
-              value={form.workingHours ?? ""}
-              onChange={(e) => {
-                const val = e.target.value;
-                handleChange("workingHours", val === "" ? null : Number(val));
-              }}
-              min={0}
-              className="rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
-          </label>
+          {isBalerCategory ? (
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-gray-500">累计打捆数 (捆)</span>
+              <input
+                type="number"
+                value={form.baleCount ?? ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  handleChange("baleCount", val === "" ? null : Number(val));
+                }}
+                min={0}
+                className="rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              />
+            </label>
+          ) : (
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-gray-500">工作时长 (小时)</span>
+              <input
+                type="number"
+                value={form.workingHours ?? ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  handleChange("workingHours", val === "" ? null : Number(val));
+                }}
+                min={0}
+                className="rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              />
+            </label>
+          )}
 
           <label className="flex flex-col gap-1">
             <span className="text-xs font-medium text-gray-500">成色 *</span>
