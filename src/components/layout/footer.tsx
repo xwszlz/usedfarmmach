@@ -4,6 +4,7 @@ import { CnFooter } from "@/components/cn/CnFooter";
 import { isCnSite } from "@/config/site";
 import { getSalesEmail, getSupportEmail } from "@/config/support-email";
 import { EmailLink } from "@/components/ui/email-link";
+import { AntiFraudNotice } from "@/components/layout/anti-fraud-notice";
 
 interface FooterProps {
   locale: string;
@@ -118,6 +119,9 @@ export function Footer({ locale }: FooterProps) {
         <div className="mt-8">
           <DisclaimerBanner locale={locale} variant="full" />
         </div>
+
+        {/* 反诈提示 — 买家付款前电话核实（两站全站可见，防 BEC 冒名改收款账户诈骗） */}
+        <AntiFraudNotice locale={locale} />
 
         {/* Legal Links */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
