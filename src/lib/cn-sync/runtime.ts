@@ -75,8 +75,8 @@ export async function recentRunsHealthy(client: PrismaClient, n: number): Promis
 /**
  * 统计指定 job 最近运行中「末尾连续 status==="error"」的次数。
  *
- * 用途：增量同步每 15 分钟一轮，偶发网络抖动（如 Vercel→.cn 单次超时）不应每轮都刷企微告警；
- * 只有连续 N 轮均为 error 才视为真实故障。任一非 error（success / partial / skipped）即打断
+ * 用途：增量同步每 24 小时一轮，偶发网络抖动（如 Vercel→.cn 单次超时）不应每轮都刷企微告警；
+ * 只有连续 N 轮（默认 3 轮 ≈ 连续 3 天）均为 error 才视为真实故障。任一非 error（success / partial / skipped）即打断
  * 连续计数——其中 partial 说明导出接口可达、只是时间预算耗尽，不应算作链路中断。
  *
  * 返回 null 表示「无法判定」（日志表查询异常）→ 调用方应保守放行告警，避免故障被完全静默。

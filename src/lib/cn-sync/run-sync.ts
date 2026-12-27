@@ -45,7 +45,7 @@ export const INCREMENTAL_PAGE_LIMIT = 200;
 
 /**
  * 连续失败多少轮才推「❌ 失败」告警。
- * 默认 3 轮（每 15 分钟一轮 ≈ 连续 45 分钟失败）；偶发单次抖动由下一轮自然重试自愈，不刷屏。
+ * 默认 3 轮（每 24 小时一轮 ≈ 连续 3 天拉不通）；偶发单次抖动由次日自然重试自愈，不刷屏。
  * 可用 CN_SYNC_ERROR_ALERT_THRESHOLD 覆盖，钳制 1~20；日志不可读（返回 null）时保守放行告警。
  */
 export const DEFAULT_ERROR_ALERT_THRESHOLD = 3;
@@ -771,7 +771,7 @@ export async function runCnProductSync(
         lines: [
           `原因：${errorMessage ?? "unknown"}`,
           `processed=${stats.processed} created=${stats.created} updated=${stats.updated} skipped=${stats.skipped} adopted=${stats.adopted} conflict=${stats.conflict} errors=${stats.errors}`,
-          `已连续失败 ${streak ?? "未知（日志不可读）"} 次（告警阈值 ${threshold} 次，每 15 分钟一轮）；成功一轮即清零。`,
+          `已连续失败 ${streak ?? "未知（日志不可读）"} 次（告警阈值 ${threshold} 次，每 24 小时一轮 ≈ 连续 ${threshold} 天）；成功一轮即清零。`,
         ],
         level: "warn",
       });

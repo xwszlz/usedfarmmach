@@ -13,6 +13,8 @@
  *   故此文件加载时不会构造真实 PrismaClient（避免连生产库）。
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { PrismaClient } from "@prisma/client";
 import {
   normalize,
@@ -864,6 +866,17 @@ async function main(): Promise<void> {
     assert.equal(res.ok, false);
     assert.equal(pushed.length, 1, "无法判定连续次数时应保守告警，避免故障静默");
     assert.ok(pushed[0].lines.some((l) => l.includes("日志不可读")));
+  });
+
+  await it("vercel.json：增量同步每日 1 轮（24h），排在全量对账之前；告警阈值 3 轮 ≈ 连续 3 天", () => {
+    const cfg = JSON.parse(readFileSync(resolve(process.cwd(), "vercel.json"), "utf8")) as {
+      crons: Array<{ path: string; schedule: string }>;
+    };
+    const inc = cfg.crons.find((c) => c.path === "/api/cron/cn-product-sync");
+    const rec = cfg.crons.find((c) => c.path === "/api/cron/cn-product-sync-reconcile");
+    assert.equal(inc?.schedule, "0 18 * * *", "增量同步应为每日 UTC 18:00（24 小时一轮）");
+    assert.equal(rec?.schedule, "0 19 * * *", "全量对账仍为每日 UTC 19:00");
+    assert.equal(DEFAULT_ERROR_ALERT_THRESHOLD, 3, "缺省 3 轮 × 24 小时 ≈ 连续 3 天");
   });
 
   console.log(`\n结果：${passed} passed, ${failures.length} failed`);

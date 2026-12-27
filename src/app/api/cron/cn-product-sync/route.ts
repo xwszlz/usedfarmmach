@@ -1,7 +1,7 @@
 /**
  * GET /api/cron/cn-product-sync —— .cn → .com 产品「增量同步」入口
  *
- * 触发：Vercel Cron（`*\/15 * * * *`，每 15 分钟）或手动 curl。
+ * 触发：Vercel Cron（`0 18 * * *`，每日 UTC 18:00 = 北京次日 02:00，排在全量对账前）或手动 curl。
  * 站点：仅在 .com 生效（SITE=cn → 404，防止 .cn 反向写入）。
  *
  * 鉴权（先读既有约定 src/app/api/cron/update-prices/route.ts L20-34）：
