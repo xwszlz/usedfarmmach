@@ -71,3 +71,40 @@ export async function recentRunsHealthy(client: PrismaClient, n: number): Promis
     return false;
   }
 }
+
+/**
+ * 统计指定 job 最近运行中「末尾连续 status==="error"」的次数。
+ *
+ * 用途：增量同步每 15 分钟一轮，偶发网络抖动（如 Vercel→.cn 单次超时）不应每轮都刷企微告警；
+ * 只有连续 N 轮均为 error 才视为真实故障。任一非 error（success / partial / skipped）即打断
+ * 连续计数——其中 partial 说明导出接口可达、只是时间预算耗尽，不应算作链路中断。
+ *
+ * 返回 null 表示「无法判定」（日志表查询异常）→ 调用方应保守放行告警，避免故障被完全静默。
+ */
+export async function consecutiveFailureCount(
+  client: PrismaClient,
+  job: CnSyncJob,
+  maxScan = 20
+): Promise<number | null> {
+  const take = Number.isFinite(maxScan) && maxScan > 0 ? Math.min(Math.floor(maxScan), 100) : 20;
+  try {
+    const rows = await client.cnSyncRunLog.findMany({
+      where: { job },
+      orderBy: { startedAt: "desc" },
+      take,
+      select: { status: true },
+    });
+    let streak = 0;
+    for (const r of rows) {
+      if (r.status !== "error") break;
+      streak++;
+    }
+    return streak;
+  } catch (e) {
+    console.error(
+      "[cn-sync] consecutiveFailureCount failed:",
+      e instanceof Error ? e.message : String(e)
+    );
+    return null;
+  }
+}

@@ -20,7 +20,10 @@ import {
   mapProductScalars,
   upsertProduct,
   runCnProductSync,
+  errorAlertThreshold,
+  DEFAULT_ERROR_ALERT_THRESHOLD,
 } from "../run-sync";
+import { consecutiveFailureCount } from "../runtime";
 import { iterateIncremental, type FetchPageFn, type CnExportItem } from "../cn-export-client";
 import { reconcile } from "../reconcile";
 import type { GroupPushPayload } from "@/lib/wecom/group-webhook";
@@ -723,6 +726,144 @@ async function main(): Promise<void> {
     const res = await upsertProduct(fake, sampleItem());
     assert.equal(res.result, "conflict", "表缺失也应正常判定为 conflict（不抛异常）");
     assert.equal(res.conflictAlert, null, "退化路径不进入汇总告警集合");
+  });
+
+  // ── 连续失败告警阈值（偶发抖动不刷屏） ──
+  await it("errorAlertThreshold()：默认 3，合法值覆盖，非法值回退，上限钳制 20", () => {
+    const backup = process.env.CN_SYNC_ERROR_ALERT_THRESHOLD;
+    try {
+      delete process.env.CN_SYNC_ERROR_ALERT_THRESHOLD;
+      assert.equal(errorAlertThreshold(), DEFAULT_ERROR_ALERT_THRESHOLD);
+      assert.equal(DEFAULT_ERROR_ALERT_THRESHOLD, 3);
+      process.env.CN_SYNC_ERROR_ALERT_THRESHOLD = "5";
+      assert.equal(errorAlertThreshold(), 5);
+      process.env.CN_SYNC_ERROR_ALERT_THRESHOLD = "0";
+      assert.equal(errorAlertThreshold(), 3);
+      process.env.CN_SYNC_ERROR_ALERT_THRESHOLD = "abc";
+      assert.equal(errorAlertThreshold(), 3);
+      process.env.CN_SYNC_ERROR_ALERT_THRESHOLD = "99";
+      assert.equal(errorAlertThreshold(), 20);
+    } finally {
+      if (backup === undefined) delete process.env.CN_SYNC_ERROR_ALERT_THRESHOLD;
+      else process.env.CN_SYNC_ERROR_ALERT_THRESHOLD = backup;
+    }
+  });
+
+  await it("consecutiveFailureCount()：只数末尾连续 error，success/partial 打断；查询异常返回 null", async () => {
+    const mk = (statuses: string[]) =>
+      ({
+        cnSyncRunLog: { findMany: async () => statuses.map((s) => ({ status: s })) },
+      }) as unknown as PrismaClient;
+    assert.equal(await consecutiveFailureCount(mk(["error", "error", "error"]), "incremental", 5), 3);
+    assert.equal(
+      await consecutiveFailureCount(mk(["error", "error", "success", "error"]), "incremental", 5),
+      2,
+      "从最近往回数 2 次 error 后遇 success 即打断"
+    );
+    assert.equal(
+      await consecutiveFailureCount(mk(["error", "partial", "error"]), "incremental", 5),
+      1,
+      "partial 说明导出接口可达，应打断连续失败计数"
+    );
+    assert.equal(
+      await consecutiveFailureCount(
+        { cnSyncRunLog: { findMany: async () => { throw new Error("DB down"); } } } as unknown as PrismaClient,
+        "incremental",
+        5
+      ),
+      null,
+      "日志不可读应返回 null（未知），由调用方保守放行告警"
+    );
+  });
+
+  await it("runCnProductSync()：偶发失败（未达阈值）→ 记录 error 日志但抑制 ❌ 企微告警", async () => {
+    const backup = process.env.CN_SYNC_ERROR_ALERT_THRESHOLD;
+    process.env.CN_SYNC_ERROR_ALERT_THRESHOLD = "3";
+    const pushed: GroupPushPayload[] = [];
+    const written: string[] = [];
+    const fake = {
+      cnSyncRunLog: {
+        create: async (args: { data: { status: string } }) => {
+          written.push(args.data.status);
+          return {};
+        },
+        // 模拟最近三轮：本轮 error、上轮 success、再上轮 error（上轮成功已清零）
+        findMany: async () => [{ status: "error" }, { status: "success" }, { status: "error" }],
+      },
+    } as unknown as PrismaClient;
+    try {
+      const res = await runCnProductSync({
+        client: fake,
+        fetchPage: async () => null,
+        pushAlert: async (p) => {
+          pushed.push(p);
+        },
+      });
+      assert.equal(res.ok, false);
+      assert.equal(res.error, "export-unreachable");
+      assert.deepEqual(written, ["error"], "失败仍须写入 CnSyncRunLog（不丢可观测性）");
+      assert.equal(
+        pushed.some((p) => p.title.includes("产品增量同步失败")),
+        false,
+        "偶发失败不应推 ❌ 告警"
+      );
+    } finally {
+      if (backup === undefined) delete process.env.CN_SYNC_ERROR_ALERT_THRESHOLD;
+      else process.env.CN_SYNC_ERROR_ALERT_THRESHOLD = backup;
+    }
+  });
+
+  await it("runCnProductSync()：连续失败达到阈值 → 推 1 条 ❌ 告警并写明连续次数", async () => {
+    const backup = process.env.CN_SYNC_ERROR_ALERT_THRESHOLD;
+    process.env.CN_SYNC_ERROR_ALERT_THRESHOLD = "3";
+    const pushed: GroupPushPayload[] = [];
+    const fake = {
+      cnSyncRunLog: {
+        create: async () => ({}),
+        findMany: async () => [{ status: "error" }, { status: "error" }, { status: "error" }],
+      },
+    } as unknown as PrismaClient;
+    try {
+      const res = await runCnProductSync({
+        client: fake,
+        fetchPage: async () => null,
+        pushAlert: async (p) => {
+          pushed.push(p);
+        },
+      });
+      assert.equal(res.ok, false);
+      assert.equal(pushed.length, 1);
+      assert.ok(pushed[0].title.includes("产品增量同步失败"));
+      assert.ok(
+        pushed[0].lines.some((l) => l.includes("连续失败 3 次") && l.includes("阈值 3 次")),
+        "告警应写明连续失败次数与阈值"
+      );
+    } finally {
+      if (backup === undefined) delete process.env.CN_SYNC_ERROR_ALERT_THRESHOLD;
+      else process.env.CN_SYNC_ERROR_ALERT_THRESHOLD = backup;
+    }
+  });
+
+  await it("runCnProductSync()：日志查询异常（未知）→ 保守放行 ❌ 告警，不静默", async () => {
+    const pushed: GroupPushPayload[] = [];
+    const fake = {
+      cnSyncRunLog: {
+        create: async () => ({}),
+        findMany: async () => {
+          throw new Error("DB unavailable");
+        },
+      },
+    } as unknown as PrismaClient;
+    const res = await runCnProductSync({
+      client: fake,
+      fetchPage: async () => null,
+      pushAlert: async (p) => {
+        pushed.push(p);
+      },
+    });
+    assert.equal(res.ok, false);
+    assert.equal(pushed.length, 1, "无法判定连续次数时应保守告警，避免故障静默");
+    assert.ok(pushed[0].lines.some((l) => l.includes("日志不可读")));
   });
 
   console.log(`\n结果：${passed} passed, ${failures.length} failed`);
