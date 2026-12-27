@@ -6,6 +6,10 @@
 > 配套文档：`docs/cn-content-sync-solution-2026-08-12.md`、`docs/cn-deploy-architecture.md`、`site-split-architecture.md`
 > 状态：**设计已定稿；§8.2 七项已拍板（见下方横幅）**。实施蓝图见 `docs/cn-to-com-product-sync-implementation-plan.md`。
 
+> ## 🔄 现行调度变更（2026-12-27）
+> 产品发布量尚少，增量同步由 **每 15 分钟** 调整为 **每日 1 轮**（`0 18 * * *` UTC = 北京次日 02:00，排在全量对账 `0 19 * * *` 前）；
+> 「❌ 失败」企微告警改为**连续 3 轮 error**（≈ 连续 3 天拉不通）才推送，成功/partial 即清零。下文 15 分钟相关描述为历史设计记录，以本节为准。
+>
 > ## ✅ 拍板定稿（2026-10-04 更新）
 > | 议题 | 结果 |
 > | --- | --- |

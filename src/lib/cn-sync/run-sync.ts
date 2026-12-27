@@ -29,7 +29,12 @@ import {
   type CnExportItem,
   type FetchPageFn,
 } from "@/lib/cn-sync/cn-export-client";
-import { resolveCnSyncClient, writeCnSyncRunLog, type CnSyncStatus } from "@/lib/cn-sync/runtime";
+import {
+  resolveCnSyncClient,
+  writeCnSyncRunLog,
+  consecutiveFailureCount,
+  type CnSyncStatus,
+} from "@/lib/cn-sync/runtime";
 import { pushToGroup, type GroupPushPayload } from "@/lib/wecom/group-webhook";
 
 /** 系统卖家邮箱：.com /api/products 可见性规则以该 email 为判定键 */
@@ -37,6 +42,19 @@ export const MINIAPP_SELLER_EMAIL = "miniprogram@shendiao.com";
 
 /** 增量分页尺寸（<= 导出接口上限 500） */
 export const INCREMENTAL_PAGE_LIMIT = 200;
+
+/**
+ * 连续失败多少轮才推「❌ 失败」告警。
+ * 默认 3 轮（每 24 小时一轮 ≈ 连续 3 天拉不通）；偶发单次抖动由次日自然重试自愈，不刷屏。
+ * 可用 CN_SYNC_ERROR_ALERT_THRESHOLD 覆盖，钳制 1~20；日志不可读（返回 null）时保守放行告警。
+ */
+export const DEFAULT_ERROR_ALERT_THRESHOLD = 3;
+export function errorAlertThreshold(): number {
+  const raw = Number(process.env.CN_SYNC_ERROR_ALERT_THRESHOLD ?? DEFAULT_ERROR_ALERT_THRESHOLD);
+  return Number.isFinite(raw) && raw >= 1
+    ? Math.min(Math.floor(raw), 20)
+    : DEFAULT_ERROR_ALERT_THRESHOLD;
+}
 
 export interface SyncStats {
   ok: boolean;
@@ -744,14 +762,24 @@ export async function runCnProductSync(
   }
 
   if (status === "error") {
-    await pushAlert({
-      title: "❌ .cn→.com 产品增量同步失败",
-      lines: [
-        `原因：${errorMessage ?? "unknown"}`,
-        `processed=${stats.processed} created=${stats.created} updated=${stats.updated} skipped=${stats.skipped} adopted=${stats.adopted} conflict=${stats.conflict} errors=${stats.errors}`,
-      ],
-      level: "warn",
-    });
+    const threshold = errorAlertThreshold();
+    // 日志在上方已先写入，故此处查到的末尾连续 error 包含本轮。
+    const streak = client ? await consecutiveFailureCount(client, "incremental", threshold) : null;
+    if (streak === null || streak >= threshold) {
+      await pushAlert({
+        title: "❌ .cn→.com 产品增量同步失败",
+        lines: [
+          `原因：${errorMessage ?? "unknown"}`,
+          `processed=${stats.processed} created=${stats.created} updated=${stats.updated} skipped=${stats.skipped} adopted=${stats.adopted} conflict=${stats.conflict} errors=${stats.errors}`,
+          `已连续失败 ${streak ?? "未知（日志不可读）"} 次（告警阈值 ${threshold} 次，每 24 小时一轮 ≈ 连续 ${threshold} 天）；成功一轮即清零。`,
+        ],
+        level: "warn",
+      });
+    } else {
+      console.warn(
+        `[cn-sync] 增量同步连续失败 ${streak}/${threshold} 次，未达告警阈值，抑制本次企微推送`
+      );
+    }
   }
 
   return stats;
