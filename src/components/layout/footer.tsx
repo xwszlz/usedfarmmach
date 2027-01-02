@@ -5,6 +5,7 @@ import { isCnSite } from "@/config/site";
 import { getSalesEmail, getSupportEmail } from "@/config/support-email";
 import { EmailLink } from "@/components/ui/email-link";
 import { AntiFraudNotice } from "@/components/layout/anti-fraud-notice";
+import { WhatsAppChannels } from "@/components/ui/whatsapp-channels";
 
 interface FooterProps {
   locale: string;
@@ -108,6 +109,9 @@ export function Footer({ locale }: FooterProps) {
                   />
                 </li>
               )}
+              <li className="text-sm text-gray-500 dark:text-gray-400">
+                <WhatsAppChannels locale={locale} variant="inline" />
+              </li>
               <li className="text-sm text-gray-500 dark:text-gray-400">
                 {t("address")}: {t("companyAddress")}
               </li>

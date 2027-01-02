@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { EmailLink } from "@/components/ui/email-link";
+import { WhatsAppChannels } from "@/components/ui/whatsapp-channels";
 
 /**
  * 「联系我们」表单。
@@ -416,6 +417,11 @@ export function ContactClient({
             </div>
           </div>
         ))}
+      </div>
+
+      {/* WhatsApp 主号 + 备用号：游客可见，一键开聊 */}
+      <div className="mt-4">
+        <WhatsAppChannels locale={locale} />
       </div>
 
       <div className="mt-10 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900 sm:p-8">
