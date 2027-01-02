@@ -1,5 +1,6 @@
 import { Mail } from "lucide-react";
 import { getSalesEmail } from "@/config/support-email";
+import { WhatsAppChannels } from "@/components/ui/whatsapp-channels";
 
 /**
  * 平台联系邮箱（游客可见，独立于卖家自有联系方式卡片）
@@ -78,6 +79,9 @@ export function PlatformContactCard({ locale }: { locale: string }) {
           </a>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{label.hint}</p>
         </div>
+      </div>
+      <div className="mt-3">
+        <WhatsAppChannels locale={locale} />
       </div>
     </div>
   );
