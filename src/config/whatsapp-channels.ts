@@ -20,8 +20,8 @@ export interface WhatsAppChannel {
 }
 
 export const WHATSAPP_CHANNELS: readonly WhatsAppChannel[] = [
-  { role: "primary", display: "+86 17731139379", digits: "8617731139379" },
-  { role: "backup", display: "+86 15511395016", digits: "8615511395016" },
+  { role: "primary", display: "+86 15511395016", digits: "8615511395016" },
+  { role: "backup", display: "+86 17731139379", digits: "8617731139379" },
 ];
 
 /** 生成 wa.me 链接；可选预填文案 */

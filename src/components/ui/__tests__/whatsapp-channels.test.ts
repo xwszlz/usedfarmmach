@@ -29,8 +29,8 @@ describe("平台 WhatsApp 主号 + 备用号", () => {
       expect(ch.digits).toBe(`86${local}`);
       expect(ch.digits).toMatch(/^86\d{11}$/);
     }
-    expect(WHATSAPP_CHANNELS[0].digits).toBe("8617731139379");
-    expect(WHATSAPP_CHANNELS[1].digits).toBe("8615511395016");
+    expect(WHATSAPP_CHANNELS[0].digits).toBe("8615511395016");
+    expect(WHATSAPP_CHANNELS[1].digits).toBe("8617731139379");
   });
 
   it("wa.me 链接由纯数字生成，可选预填文案", () => {
