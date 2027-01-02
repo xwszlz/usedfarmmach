@@ -189,6 +189,21 @@ const nextConfig = {
         )
       );
 
+      // WhatsApp 仅面向 .com 国际站：.cn 构建期结构性替换为 disabled 占位，
+      // 使 wa.me 与两个销售号码在 .cn 产物中物理不存在（build-verify 域名基线门禁）。
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /[\\/]components[\\/]ui[\\/]whatsapp-channels$/,
+          path.resolve(__dirname, "src/components/ui/whatsapp-channels.disabled.tsx")
+        )
+      );
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /[\\/]config[\\/]whatsapp-channels$/,
+          path.resolve(__dirname, "src/config/whatsapp-channels.disabled.ts")
+        )
+      );
+
       // W1 PR-07：.cn 构建期把静态字典 map 换成只含 zh/en 的两路版本。
       // 必须在模块图层替换，不能运行时 if —— 动态 import 的 context module
       // 会把 messages/ 全目录打进 chunk 图，.dockerignore 事后挡不住。

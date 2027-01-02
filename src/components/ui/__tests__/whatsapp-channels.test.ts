@@ -66,4 +66,31 @@ describe("平台 WhatsApp 主号 + 备用号", () => {
     expect(read("src/components/layout/footer.tsx")).toContain("WhatsAppChannels");
     expect(read("src/components/layout/footer.tsx")).toContain('variant="inline"');
   });
+
+  it(".cn 构建期结构性替换：产物物理零命中 wa.me 与号码", () => {
+    const nextConfig = read("next.config.js");
+    expect(nextConfig).toContain("NormalModuleReplacementPlugin");
+    expect(nextConfig).toContain(
+      "src/components/ui/whatsapp-channels.disabled.tsx"
+    );
+    expect(nextConfig).toContain(
+      "src/config/whatsapp-channels.disabled.ts"
+    );
+    const disabledComponent = read(
+      "src/components/ui/whatsapp-channels.disabled.tsx"
+    );
+    const disabledConfig = read("src/config/whatsapp-channels.disabled.ts");
+    expect(disabledComponent).toContain("export function WhatsAppChannels");
+    for (const ch of WHATSAPP_CHANNELS) {
+      expect(disabledComponent).not.toContain(ch.display);
+      expect(disabledComponent).not.toContain(ch.digits);
+      expect(disabledConfig).not.toContain(ch.display);
+      expect(disabledConfig).not.toContain(ch.digits);
+    }
+    for (const src of [disabledComponent, disabledConfig]) {
+      // 只查代码正文，注释里说明门禁来源时允许提及 wa.me
+      const code = src.replace(/\/\*[\s\S]*?\*\//g, "");
+      expect(code).not.toContain("wa.me");
+    }
+  });
 });
